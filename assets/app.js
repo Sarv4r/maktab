@@ -270,9 +270,37 @@ const STORE_CATALOG = [
   { id: "ti_5", type: "title", name: "IlmNuri Afsonasi", price: 900, desc: "Eng kamyob oliy darajadagi unvon" }
 ];
 
-const AI_PRESETS = [
-  "Kvadrat tenglama formulasi", "Pifagor teoremasi", "Nyuton qonunlari",
-  "Kimyoviy bog'lanish turlari", "Insho rejasi tuzish", "Ingliz tili zamonlari"
+const AI_TOPICS = [
+  {
+    title: "Kvadrat tenglama formulasi",
+    matches: /kvadrat tenglama|diskriminant/,
+    answer: "ax² + bx + c = 0 tenglamada a ≠ 0. Avval D = b² − 4ac ni hisoblang. D > 0 bo‘lsa, ikkita ildiz bor: x₁,₂ = (−b ± √D) / (2a). D = 0 bo‘lsa, x = −b / (2a). D < 0 bo‘lsa, haqiqiy ildiz yo‘q.\nMasalan, x² − 5x + 6 = 0 uchun D = 25 − 24 = 1. Ildizlar 2 va 3."
+  },
+  {
+    title: "Pifagor teoremasi",
+    matches: /pifagor|gipotenuza/,
+    answer: "To‘g‘ri burchakli uchburchakda a va b — katetlar, c — gipotenuza. Ular orasidagi bog‘lanish: a² + b² = c².\nMasalan, katetlar 3 sm va 4 sm bo‘lsa, c = √(9 + 16) = 5 sm."
+  },
+  {
+    title: "Nyuton qonunlari",
+    matches: /n[yi]uton|newton/,
+    answer: "1. Natijaviy kuch nol bo‘lsa, jism tinch qoladi yoki tekis va to‘g‘ri chiziq bo‘ylab harakat qiladi.\n2. Natijaviy kuch massaning tezlanishga ko‘paytmasiga teng: F = ma. Masalan, 2 kg jismga 6 N natijaviy kuch ta’sir etsa, tezlanish 3 m/s² bo‘ladi.\n3. Ikki jism bir-biriga miqdori teng, yo‘nalishi qarama-qarshi kuchlar bilan ta’sir qiladi. Bu kuchlar turli jismlarga ta’sir qiladi."
+  },
+  {
+    title: "Kimyoviy bog‘lanish turlari",
+    matches: /kimyoviy boglanish|kovalent|ion boglanish|metall boglanish/,
+    answer: "Ion bog‘lanish qarama-qarshi zaryadlangan ionlarning tortilishidan hosil bo‘ladi, masalan, NaCl da.\nKovalent bog‘lanishda atomlar umumiy elektron juftini hosil qiladi, masalan, H₂ da.\nMetall bog‘lanishda musbat metall ionlari va erkin harakatlanuvchi elektronlar orasida tortishish bor, masalan, misda."
+  },
+  {
+    title: "Insho rejasi tuzish",
+    matches: /insho|esse rejasi/,
+    answer: "«Kitob o‘qishning foydasi» mavzusini olaylik.\n1. Kirish. Kitob o‘qish siz uchun nega muhimligini ayting.\n2. Asosiy qism. Bir fikr va bitta aniq misol keltiring: qaysi kitob qaysi masalaga qarashingizni o‘zgartirdi?\n3. Xulosa. Misolingizdan qanday xulosa chiqardingiz? Uni bir-ikki jumlada yozing."
+  },
+  {
+    title: "Ingliz tili zamonlari",
+    matches: /ingliz (tili |tilidagi )?zamon|present simple|past simple|future simple/,
+    answer: "Oddiy zamonlarni bir xil fe’l bilan solishtiring.\nPresent Simple — odat: I play football every day. Men har kuni futbol o‘ynayman.\nPast Simple — o‘tgan ish: I played football yesterday. Men kecha futbol o‘ynadim.\nFuture Simple — kelasi ish: I will play football tomorrow. Men ertaga futbol o‘ynayman."
+  }
 ];
 
 function questionPoints(question) {
@@ -1824,52 +1852,95 @@ function saveTeacherTest() {
 /* ================= 5. AI USTOZ ================= */
 function renderAI(box) {
   box.innerHTML = `
-    <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.ai} AI yordamchi</h2>
-    <p class="page-sub">Misol yechish, mavzularni tushuntirish va tezkor yordam</p></div></header>
+    <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.ai} AI ustoz</h2>
+    <p class="page-sub">Oflayn yordamchi. Mavzuni tanlang yoki arifmetik misol yozing.</p></div></header>
     <div class="card">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-        ${AI_PRESETS.map(p => `<button class="react-btn" onclick="document.getElementById('aiPrompt').value='${p}'">${p}</button>`).join("")}
+      <div class="ai-topics" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        ${AI_TOPICS.map(topic => `<button type="button" class="react-btn">${safeText(topic.title)}</button>`).join("")}
       </div>
-      <div id="aiHistory" class="ilm-ai-thread">
-        <div class="msg-bubble">
-          <div class="msg-meta"><span>IlmNuri AI</span></div>
-          <div>Assalomu alaykum, ${safeText(currentUser.name)}! Qanday savol yoki misol bor?</div>
-        </div>
+      <div id="aiHistory" class="ilm-ai-thread" role="log" aria-label="Yordamchi bilan suhbat" aria-live="polite">
+        <div class="msg-bubble"><div class="msg-meta"><span>IlmNuri</span></div>
+        <div>Assalomu alaykum, ${safeText(currentUser.name)}! Masalan, (12 + 8) × 3 ni hisoblab beraman.</div></div>
       </div>
       <form onsubmit="askAI(event)" style="display:flex;gap:8px;">
-        <input aria-label="Savol yoki misol" id="aiPrompt" placeholder="Savol yoki misol yozing..." />
-        <button type="submit" class="btn-primary" style="width:auto;margin:0;">So'rash</button>
+        <input aria-label="Savol yoki misol" id="aiPrompt" placeholder="Savol yoki misol yozing…" required />
+        <button type="submit" class="btn-primary" style="width:auto;margin:0;">So‘rash</button>
       </form>
-    </div>
-  `;
+    </div>`;
+  box.querySelector(".ai-topics").addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (button) showTutorAnswer(button.textContent);
+  });
 }
 
-function askAI(e) {
-  e.preventDefault();
-  const inp = document.getElementById("aiPrompt");
-  const q = inp.value.trim();
-  if (!q) return;
-  const hist = document.getElementById("aiHistory");
-  hist.innerHTML += `<div class="msg-bubble mine"><div class="msg-meta"><span>Siz</span></div><div>${q}</div></div>`;
-
-  let answer = "";
-  const mathMatch = q.match(/^[0-9+\-*/().\s]+$/);
-  if (mathMatch) {
-    try {
-      const res = Function('"use strict";return (' + q + ')')();
-      answer = `Natija: <strong>${q} = ${res}</strong>.`;
-    } catch { answer = "Ifodani tekshirib qayta yozing."; }
-  } else if (q.toLowerCase().includes("kvadrat")) {
-    answer = "<strong>Kvadrat tenglama:</strong> ax² + bx + c = 0. Diskriminant D = b² - 4ac. Agar D > 0 bo'lsa, x₁,₂ = (-b ± √D) / (2a).";
-  } else if (q.toLowerCase().includes("pifagor")) {
-    answer = "<strong>Pifagor teoremasi:</strong> To'g'ri burchakli uchburchakda gipotenuzaning kvadrati katetlar kvadratlari yig'indisiga teng: c² = a² + b².";
-  } else {
-    answer = `<strong>"${q}"</strong> bo'yicha tahlil: Mavzuning asosiy qoidalarini ko'rib chiqing, so'ngra Fan Testlari bo'limida savollarni yechib ball to'plang.`;
+// Precedence climbing keeps arithmetic independent of JavaScript evaluation.
+function calculateTutorExpression(expression) {
+  const tokens = expression.match(/(?:\d+(?:\.\d*)?|\.\d+)|\*\*|[^\s]/g) || [];
+  if (!tokens.length || tokens.length > 256) throw new Error("Ifodani qisqartirib, qayta yozing.");
+  const precedence = {"+":1, "-":1, "*":2, "/":2, "^":4, "**":4};
+  const invalid = () => new Error("Ifodadagi sonlar, amallar va qavslarni tekshiring.");
+  let index = 0;
+  function parse(minimum) {
+    const token = tokens[index++];
+    let value;
+    if (token === "(") {
+      value = parse(0);
+      if (tokens[index++] !== ")") throw invalid();
+    } else if (token === "+" || token === "-") {
+      value = (token === "-" ? -1 : 1) * parse(3);
+    } else if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
+      value = Number(token);
+    } else {
+      throw invalid();
+    }
+    while (precedence[tokens[index]] >= minimum) {
+      const op = tokens[index++];
+      const power = op === "^" || op === "**";
+      const right = parse(precedence[op] + (power ? 0 : 1));
+      if (op === "/" && right === 0) throw new Error("Nolga bo‘lish mumkin emas.");
+      if (power) value = value ** right;
+      else if (op === "*") value *= right;
+      else if (op === "/") value /= right;
+      else if (op === "+") value += right;
+      else value -= right;
+    }
+    if (!Number.isFinite(value)) throw new Error("Bu natijani hisoblash imkoni bo‘lmadi.");
+    return value;
   }
+  const result = parse(0);
+  if (index !== tokens.length) throw invalid();
+  return Number(result.toPrecision(15));
+}
 
-  hist.innerHTML += `<div class="msg-bubble"><div class="msg-meta"><span>IlmNuri AI</span></div><div>${answer}</div></div>`;
-  inp.value = "";
-  hist.scrollTop = hist.scrollHeight;
+function tutorAnswer(question) {
+  const text = question.toLowerCase().replace(/['‘’ʻʼ`]/g, "");
+  const expression = text.replace(/^\s*hisobla(?:ng)?\s*:?\s*/, "")
+    .replace(/[×·]/g, "*").replace(/[÷:]/g, "/").replace(/−/g, "-")
+    .replace(/(\d),(?=\d)/g, "$1.").replace(/\s*(?:=\s*)?\?*\s*$/, "").trim();
+  if (/^[\d+*/().^\s-]+$/.test(expression)) {
+    try { return `${question.replace(/[=?\s]+$/, "")} = ${calculateTutorExpression(expression)}`; }
+    catch (error) { return error.message; }
+  }
+  const topic = AI_TOPICS.find(item => item.matches.test(text));
+  return topic ? topic.answer : "Bu savol uchun tayyor javob yo‘q. Yuqoridan biror mavzuni tanlang yoki 18 ÷ (2 + 4) kabi misol yozing.";
+}
+
+function showTutorAnswer(question) {
+  const history = document.getElementById("aiHistory");
+  const answer = tutorAnswer(question);
+  for (const [label, text, style] of [["Siz",question," mine"],["IlmNuri",answer,""]]) {
+    history.insertAdjacentHTML("beforeend", `<div class="msg-bubble${style}"><div class="msg-meta"><span>${label}</span></div><div style="white-space:pre-line">${safeText(text)}</div></div>`);
+  }
+  history.scrollTop = history.scrollHeight;
+}
+
+function askAI(event) {
+  event.preventDefault();
+  const input = document.getElementById("aiPrompt");
+  const question = input.value.trim();
+  if (!question) return;
+  showTutorAnswer(question);
+  input.value = "";
 }
 
 /* ================= 6. TOP REYTING ================= */

@@ -978,3 +978,8 @@ button.member-avatar {cursor:pointer}
 .ilm-admin-filters,.ilm-admin-paging{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}
 .ilm-admin-filters select{width:auto;min-width:140px;flex:1}.ilm-admin-paging{justify-content:center}.ilm-admin-paging button:disabled{opacity:.45;cursor:default}
 @media(max-width:600px){.ilm-admin-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ilm-admin-filters select{width:100%;min-width:0}.ilm-admin-filters button{min-height:44px}.ilm-admin-paging{gap:7px}.ai-topics button{min-height:36px}.ilm-ai-thread{max-height:55dvh;overflow:auto}}
+
+/* Connection status: actionable, compact, no repeated blocking alerts */
+.ilm-cloud-status{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.5;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}
+.ilm-cloud-status[data-connected="false"]{color:var(--accent)}.ilm-cloud-status[data-connected="true"]{color:#168352}
+@media(max-width:820px){.ilm-cloud-status{max-width:90px;min-height:30px}}

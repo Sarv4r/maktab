@@ -838,6 +838,9 @@ button.member-avatar {cursor:pointer}
 @media(max-width:550px){
   #appScreen .home-header {gap:5px}
   .home-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .student-shortcuts {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .student-shortcuts > button {grid-column:span 2}
+  .student-shortcuts > button:nth-last-child(-n+2) {grid-column:span 3}
   .home-shortcuts:has(>:nth-child(3):last-child) {grid-template-columns:repeat(3,minmax(0,1fr))}
   #appScreen .home-shortcut {flex-direction:column;font-size:.8rem;line-height:1.25}
 }

@@ -1040,7 +1040,10 @@ function renderDashboard(box) {
     const claimed = currentUser.claimedMissions || [];
     box.innerHTML = header(`Salom, ${currentUser.name}`, [currentUser.grade,`${Math.floor(earned/150)+1}-daraja`,`${currentUser.streak||1} kunlik seriya`].filter(Boolean).join(" · "))
       + homeTaskList(tasks,"Topshiriladigan vazifalar","Hozircha topshiriladigan vazifa yo‘q.","Ochish")
-      + `<nav class="home-shortcuts" aria-label="Tezkor o‘tish">${action("tests","Test yechish","test")}${action("announcements","E’lonlar","news")}${action("chats","Chatlar","chat")}</nav>`
+      + `<nav class="home-shortcuts student-shortcuts" aria-label="Tezkor o‘tish">
+        ${action("tests","Test yechish","test")}${action("announcements","E’lonlar","news")}${action("chats","Chatlar","chat")}
+        ${action("store","Mukofotlar","store")}${action("ai","AI ustoz","ai")}
+      </nav>`
       + homeStats([["Balans",`${currentUser.points} ball`,`Jami ${earned} ball`],["Reyting",`${rank}-o‘rin`,`${students.length} o‘quvchi orasida`],["Sertifikat",`${Math.min(100,Math.round(currentUser.points/1200*100))}%`,"Maqsad · 1 200 ball"]])
       + `<section class="card"><h3>Kunlik missiyalar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
       ${claimed.includes(m.id)?'<span class="badge badge-green">Olingan</span>':m.done?`<button class="btn-gold" onclick="claimMission('${m.id}',${m.reward})">Ballni olish</button>`:'<span class="badge">Jarayonda</span>'}</div>`).join("")}</section>`;

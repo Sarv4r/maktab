@@ -566,7 +566,7 @@ async function pullFromCloud(silent = true, signal) {
       return true;
     } catch (error) {
       console.warn("IlmNuri sync read",error);
-      if (!silent) syncWarning();
+      if (!silent || currentUser) syncWarning();
       return false;
     }
   });
@@ -650,6 +650,7 @@ setInterval(async () => {
   }
 },4000);
 function viewDataVersion(view){
+  if(view==="profile")return JSON.stringify(currentUser && [currentUser.id,currentUser.name,currentUser.login,currentUser.profileInfo,currentUser.sharedExtras,currentUser.points,currentUser.activeFrame,currentUser.activeTitle]);
   if(view==="announcements")return JSON.stringify(DB.announcements);
   if(view==="tasks")return JSON.stringify(DB.tasks);
   if(view==="student_certs")return JSON.stringify(DB.certificates);
@@ -670,7 +671,7 @@ async function restoreSessionOnLoad() {
       await enterApp();
     }
   }
-  if (!savedUid || currentUser) loader.hidden = true;
+  loader.hidden = true;
   const synced = await pullForPage();
   if (synced && savedUid && localStorage.getItem(SESSION_KEY) === savedUid) {
     const freshUser = DB.users.find(u => u.id === savedUid);
@@ -681,6 +682,7 @@ async function restoreSessionOnLoad() {
       } else {
         updateTopbar();
         if (currentView === "ranking") renderRanking(document.getElementById("mainContent"));
+        if (currentView === "dashboard") renderDashboard(document.getElementById("mainContent"));
       }
     } else {
       localStorage.removeItem(SESSION_KEY);
@@ -1041,19 +1043,22 @@ async function navigate(viewId, openChat = false) {
   updateTopbar();
   const box = document.getElementById("mainContent");
 
-  const loadingText = {ranking:"Reyting yuklanmoqda…", admin:"Boshqaruv paneli yuklanmoqda…", chats:"Chatlar yuklanmoqda…"}[viewId];
-  if (loadingText) {
-    const delay = setTimeout(() => {
-      if (navigationVersion === version) showViewLoader(loadingText);
-    }, 150);
-    try {
-      await pullForPage();
-    } finally {
-      clearTimeout(delay);
-      if (navigationVersion === version) document.getElementById("viewLoader").hidden = true;
-    }
-    if (version !== navigationVersion || !currentUser) return;
-    updateTopbar();
+  // Render immediately and refresh the snapshot without blocking navigation.
+  if (["ranking","admin","chats","tasks","announcements","profile"].includes(viewId) && !syncJobs && navigator.onLine) {
+    const previous = viewId === "chats" ? chatListVersion() : viewDataVersion(viewId);
+    pullForPage().then(ok => {
+      if (!ok || version !== navigationVersion || !currentUser) return;
+      updateTopbar();
+      if (document.activeElement?.matches("input,textarea,select") ||
+          !document.getElementById("modalBackdrop").classList.contains("hidden")) return;
+      if (previous === (viewId === "chats" ? chatListVersion() : viewDataVersion(viewId))) return;
+      if(viewId==="ranking")renderRanking(box);
+      else if(viewId==="admin")renderAdmin(box);
+      else if(viewId==="chats")renderChats(box);
+      else if(viewId==="tasks")renderTasks(box);
+      else if(viewId==="announcements")renderAnnouncements(box);
+      else if(viewId==="profile")renderProfile(box);
+    });
   }
 
   if (currentView !== viewId) return;

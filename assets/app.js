@@ -372,6 +372,11 @@ const DEFAULT_DB = {
 let STATIC_TESTS = buildInitialTests();
 let DB = normalizeDB(JSON.parse(localStorage.getItem("maktabos_db_v4")) || JSON.parse(JSON.stringify(DEFAULT_DB)));
 
+// Only explicit account creations may add a user missing from the server.
+const pendingUserIds = new Set(DB.pendingUserIds || []);
+delete DB.pendingUserIds;
+let syncQueue = Promise.resolve();
+let syncJobs = 0;
 let currentUser = null;
 let currentView = "dashboard";
 let navigationVersion = 0;
@@ -398,8 +403,12 @@ function getTotalEarnedPoints(user) {
 }
 
 function normalizeDB(data) {
-  if (!data || typeof data !== "object") return JSON.parse(JSON.stringify(DEFAULT_DB));
-  if (!Array.isArray(data.users)) data.users = [];
+  if (!data || typeof data !== "object") data = JSON.parse(JSON.stringify(DEFAULT_DB));
+  const records = Object.values(data.users || {}).filter(u => u && typeof u.id === "string");
+  const deleted = new Set(Array.isArray(data.deletedUserIds) ? data.deletedUserIds : []);
+  for (const u of records) if (u.deleted === true) deleted.add(u.id);
+  data.deletedUserIds = [...deleted];
+  data.users = records.filter(u => !deleted.has(u.id));
   if (!Array.isArray(data.rooms) || data.rooms.length === 0) data.rooms = JSON.parse(JSON.stringify(DEFAULT_DB.rooms));
   if (!data.messages || typeof data.messages !== "object") data.messages = JSON.parse(JSON.stringify(DEFAULT_DB.messages));
   if (!data.messages["r_general"]) data.messages["r_general"] = [];
@@ -407,6 +416,10 @@ function normalizeDB(data) {
   if (!Array.isArray(data.announcements)) data.announcements = JSON.parse(JSON.stringify(DEFAULT_DB.announcements));
   if (!Array.isArray(data.certificates)) data.certificates = [];
   if (!Array.isArray(data.customTests)) data.customTests = [];
+
+  for (const room of data.rooms) {
+    room.members = Object.values(room.members || {}).filter(id => !deleted.has(id));
+  }
 
   // Update only original, system-authored labels in previously saved records.
   const general = data.rooms.find(room => room.id === "r_general");
@@ -442,11 +455,12 @@ function mergeDatabases(remoteRaw, localRaw) {
   const remote = normalizeDB(remoteRaw);
   const local = normalizeDB(localRaw);
 
+  const deletedUserIds = new Set([...remote.deletedUserIds, ...local.deletedUserIds]);
   const userMap = new Map();
   remote.users.forEach(u => userMap.set(u.id, { ...u }));
   local.users.forEach(lu => {
     if (!userMap.has(lu.id)) {
-      userMap.set(lu.id, { ...lu });
+      if (pendingUserIds.has(lu.id)) userMap.set(lu.id, { ...lu });
     } else {
       const ru = userMap.get(lu.id);
       if (currentUser && lu.id === currentUser.id) {
@@ -492,6 +506,7 @@ function mergeDatabases(remoteRaw, localRaw) {
   };
 
   return normalizeDB({
+    deletedUserIds: [...deletedUserIds],
     users: Array.from(userMap.values()),
     rooms: Array.from(roomMap.values()),
     messages: mergedMessages,
@@ -517,49 +532,90 @@ async function pullForPage() {
   }
 }
 
-async function pullFromCloud(silent = true, signal) {
-  if (!CLOUD_DB_URL) return false;
-  try {
-    const res = await fetch(CLOUD_DB_URL + "?t=" + Date.now(), {signal});
-    if (!res.ok) return false;
-    const remote = await res.json();
-    if (remote && typeof remote === "object") {
-      DB = mergeDatabases(remote, DB);
-      localStorage.setItem("maktabos_db_v4", JSON.stringify(DB));
-    } else {
-      await pushToCloud(true, signal);
-    }
-    return true;
-  } catch (err) {
-    if (!silent) notify("Server bilan aloqa o'rnatilmadi", "error");
-    return false;
+function cacheDatabase() {
+  localStorage.setItem("maktabos_db_v4", JSON.stringify({...DB, pendingUserIds:[...pendingUserIds]}));
+}
+
+// Keep a redacted record at the original ID so older clients also carry the
+// deletion through their user-by-ID merges. Active rosters never include it.
+function deletedUserRecord(id) {
+  return {id, deleted:true, role:"deleted", banned:true, name:"O‘chirilgan hisob", login:""};
+}
+
+function acceptCloudSnapshot(remote) {
+  DB = mergeDatabases(remote || {}, DB);
+  for (const id of DB.deletedUserIds) pendingUserIds.delete(id);
+  cacheDatabase();
+  if (currentUser) {
+    const active = DB.users.find(u => u.id === currentUser.id);
+    if (active && !active.banned) currentUser = active;
+    else logout();
   }
 }
 
-async function pushToCloud(skipPull = false, signal) {
-  localStorage.setItem("maktabos_db_v4", JSON.stringify(DB));
+function queueSync(job) {
+  syncJobs++;
+  const next = syncQueue.then(job).finally(() => { syncJobs--; });
+  syncQueue = next.catch(() => {});
+  return next;
+}
+
+async function pullFromCloud(silent = true, signal) {
   if (!CLOUD_DB_URL) return false;
-  try {
-    if (!skipPull) {
-      const resGet = await fetch(CLOUD_DB_URL + "?t=" + Date.now());
-      if (resGet.ok) {
-        const remote = await resGet.json();
-        if (remote && typeof remote === "object") {
-          DB = mergeDatabases(remote, DB);
-          localStorage.setItem("maktabos_db_v4", JSON.stringify(DB));
-        }
-      }
+  return queueSync(async () => {
+    try {
+      const res = await fetch(CLOUD_DB_URL, {cache:"no-store", signal:signal || AbortSignal.timeout(12000)});
+      if (!res.ok) throw new Error("Read failed");
+      acceptCloudSnapshot(await res.json());
+      return true;
+    } catch {
+      if (!silent) notify("Server bilan aloqa o‘rnatilmadi", "error");
+      return false;
     }
-    const resPut = await fetch(CLOUD_DB_URL, {
-      signal,
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(DB)
-    });
-    return resPut.ok;
-  } catch (e) {
+  });
+}
+
+async function updateCloud(change, onSaved) {
+  if (!CLOUD_DB_URL) return false;
+  return queueSync(async () => {
+    try {
+      const signal = AbortSignal.timeout(18000);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const read = await fetch(CLOUD_DB_URL, {cache:"no-store", signal, headers:{"X-Firebase-ETag":"true"}});
+        const etag = read.headers.get("ETag");
+        if (!read.ok || !etag) return false;
+        const next = change(await read.json());
+        if (!next) return false;
+        const write = await fetch(CLOUD_DB_URL, {
+          method:"PUT", signal, headers:{"Content-Type":"application/json", "If-Match":etag},
+          body:JSON.stringify(next)
+        });
+        if (write.status === 412) continue;
+        if (!write.ok) return false;
+        onSaved(next);
+        return true;
+      }
+    } catch {}
     return false;
-  }
+  });
+}
+
+async function pushToCloud(resetWeekly = false) {
+  cacheDatabase();
+  return updateCloud(remote => {
+    const merged = mergeDatabases(remote || {}, DB);
+    const {deletedUserIds, ...payload} = {...remote, ...merged};
+    delete payload.pendingUserIds;
+    if (resetWeekly) {
+      for (const user of payload.users) user.weeklyPoints = 0;
+    }
+    payload.users = [...payload.users, ...deletedUserIds.map(deletedUserRecord)];
+    return payload;
+  }, saved => {
+    for (const user of saved.users) pendingUserIds.delete(user.id);
+    if (resetWeekly) DB.users.forEach(user => { user.weeklyPoints = 0; });
+    acceptCloudSnapshot(saved);
+  });
 }
 
 function saveDB() {
@@ -575,24 +631,18 @@ async function manualCloudPull() {
 }
 
 setInterval(async () => {
-  if (!currentUser) return;
-  const oldUsersCount = DB.users.length;
+  if (!currentUser || syncJobs) return;
+  const box = document.getElementById("mainContent");
   const oldChats = currentView === "chats" ? chatListVersion() : null;
-  const updated = await pullFromCloud(true);
+  const updated = pendingUserIds.size ? await pushToCloud() : await pullFromCloud(true);
   if (updated && currentUser) {
-    const stillExists = DB.users.find(u => u.id === currentUser.id);
-    if (!stillExists || stillExists.banned) {
-      logout();
-      return;
-    }
-    currentUser = stillExists;
     updateTopbar();
     if (currentView === "chats" && chatListVersion() !== oldChats) {
       renderChats(document.getElementById("mainContent"));
-    } else if (currentView === "ranking" && DB.users.length !== oldUsersCount) {
-      renderRanking(document.getElementById("mainContent"));
-    } else if (currentView === "admin" && DB.users.length !== oldUsersCount) {
-      renderAdmin(document.getElementById("mainContent"));
+    } else if (["ranking","admin","dashboard"].includes(currentView) && box.dataset.roster !== rosterVersion()) {
+      if (currentView === "ranking") renderRanking(box);
+      else if (currentView === "admin") renderAdmin(box);
+      else renderDashboard(box);
     }
   }
 }, 4000);
@@ -771,6 +821,7 @@ async function handleRegister(e) {
     banned: false
   };
 
+  pendingUserIds.add(newUser.id);
   DB.users.push(newUser);
   if (!DB.rooms[0].members.includes(newUser.id)) {
     DB.rooms[0].members.push(newUser.id);
@@ -804,6 +855,7 @@ async function handleRegister(e) {
   btn.disabled = false;
   btn.textContent = "IlmNuriga qo‘shilish";
 
+  if (currentUser?.id !== newUser.id) return;
   localStorage.setItem(SESSION_KEY, newUser.id);
   notify(`Xush kelibsiz, ${name}!`, "success");
   enterApp();
@@ -839,6 +891,7 @@ async function handleLogin(e) {
     found.lastLoginDate = today;
     await pushToCloud(false);
   }
+  if (currentUser?.id !== found.id) return;
   localStorage.setItem(SESSION_KEY, found.id);
   notify(`Xush kelibsiz, ${found.name}!`, "success");
   enterApp();
@@ -1044,6 +1097,7 @@ function homeStats(items) {
 }
 
 function renderDashboard(box) {
+  box.dataset.roster = rosterVersion();
   const r = currentUser.role;
   const date = new Date();
   const today = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
@@ -1968,7 +2022,12 @@ function animateRankingScores(panel, formatter) {
   requestAnimationFrame(tick);
 }
 
+function rosterVersion() {
+  return JSON.stringify(DB.users.map(user => user.id));
+}
+
 function renderRanking(box) {
+  box.dataset.roster = rosterVersion();
   const weekly = rankingTab === "weekly";
   const entries = DB.users.filter(user => user.role === "student")
     .map(user => ({user, score:weekly ? user.weeklyPoints || 0 : getTotalEarnedPoints(user)}))
@@ -2548,6 +2607,7 @@ function filterAdminUsers(input) {
 }
 
 function renderAdmin(box) {
+  box.dataset.roster = rosterVersion();
   const studentsCount = DB.users.filter(u => u.role === "student").length;
   const teachersCount = DB.users.filter(u => u.role === "teacher" || u.role === "homeroom").length;
   const bannedCount = DB.users.filter(u => u.banned).length;
@@ -2646,7 +2706,7 @@ function renderAdmin(box) {
                   ` : ''}
                   ${u.id !== 'u_admin' ? `
                     <button class="btn-secondary" style="padding:6px 9px;" onclick="toggleUserBan('${u.id}')">${u.banned ? 'Ochish' : 'Bloklash'}</button>
-                    <button class="btn-accent" style="padding:6px 9px;" onclick="confirmDeleteUser('${u.id}', '${u.name}')">O'chirish</button>
+                    <button class="btn-accent" style="padding:6px 9px;" data-user-id="${safeText(u.id)}" onclick="confirmDeleteUser(this.dataset.userId)">O'chirish</button>
                   ` : ''}
                 </td>
               </tr>
@@ -2751,6 +2811,7 @@ function adminCreateUser() {
     points: 0, spentPoints: 0, weeklyPoints: 0, streak: 1, lastLoginDate: "",
     avatarImg: "", owned: [], activeFrame: "", activeTitle: "", solvedTests: [], claimedMissions: [], banned: false
   };
+  pendingUserIds.add(newU.id);
   DB.users.push(newU);
   if (!DB.rooms[0].members.includes(newU.id)) DB.rooms[0].members.push(newU.id);
   saveDB();
@@ -2962,23 +3023,39 @@ function executeResetWeekly() {
   renderAdmin(document.getElementById("mainContent"));
 }
 
-function confirmDeleteUser(uid, uname) {
+function confirmDeleteUser(uid) {
+  const user = DB.users.find(u => u.id === uid);
+  if (currentUser?.role !== "admin" || !user || uid === currentUser.id || uid === "u_admin") return;
   openModal(`
     <h3 style="color:var(--accent);margin-bottom:8px;">Foydalanuvchini O'chirish</h3>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;"><strong>${uname}</strong> hisobini tizimdan butunlay o'chirmoqchimisiz?</p>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;"><strong>${safeText(user.name)}</strong> hisobini tizimdan butunlay o'chirmoqchimisiz?</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
-      <button class="btn-accent" onclick="executeDeleteUser('${uid}')">O'chirish</button>
+      <button class="btn-accent" data-user-id="${safeText(uid)}" onclick="executeDeleteUser(this.dataset.userId, this)">O'chirish</button>
     </div>
   `);
 }
 
-function executeDeleteUser(uid) {
-  DB.users = DB.users.filter(u => u.id !== uid);
-  pushToCloud(true);
-  closeModal();
-  notify("Foydalanuvchi tizimdan o'chirildi");
-  renderAdmin(document.getElementById("mainContent"));
+async function executeDeleteUser(uid, button) {
+  const adminId = currentUser?.id;
+  if (currentUser?.role !== "admin" || uid === adminId || uid === "u_admin" || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "O‘chirilmoqda…";
+  const saved = await updateCloud(remote => {
+    const users = Object.values(remote?.users || {}).filter(Boolean);
+    if (currentUser?.id !== adminId || !users.some(u => u.id === adminId && u.role === "admin" && !u.banned && !u.deleted)) return null;
+    return {...remote, users:[...users.filter(u => u.id !== uid), deletedUserRecord(uid)]};
+  }, acceptCloudSnapshot);
+  if (currentUser?.id !== adminId) return;
+  if (!saved) {
+    button.disabled = false;
+    button.textContent = "Qayta urinish";
+    notify("O‘chirish serverda tasdiqlanmadi. Ulanishni tekshirib, qayta urining.", "error");
+    return;
+  }
+  if (button.isConnected) closeModal();
+  notify("Foydalanuvchi o‘chirildi.", "success");
+  if (currentView === "admin") renderAdmin(document.getElementById("mainContent"));
 }
 
 /* Modal Helpers */

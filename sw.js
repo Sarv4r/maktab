@@ -1,4 +1,4 @@
-const CACHE = "maktabos-public-shell-v57";
+const CACHE = "maktabos-public-shell-v58";
 const files = ["./", "./index.html", "./assets/css/supabase-app.css", "./assets/supabase-app.js", "./assets/icon-48.png", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache =>

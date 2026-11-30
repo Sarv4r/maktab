@@ -1,7 +1,7 @@
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 const sb=createClient("https://thjqulyoclnjtbvhfdli.supabase.co","sb_publishable_5JfpcLywSRpw-Dt09GyITQ_Y5emrzSY",{auth:{storageKey:"ilmnuri-auth-v2"}});
 const $=x=>document.getElementById(x),v=$("view"),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,page="home",room=null,channel=null,busy=false,seq=0,last="",poll,timer,refreshTimer,ai=[];
+let me=null,page="home",room=null,channel=null,busy=false,seq=0,last="",poll,timer,refreshTimer,ai=[],testSubject="",testOpen=null,testPage=0;
 const tabs={home:"Bosh sahifa",ann:"E’lonlar",tasks:"Vazifalar",chat:"Chatlar",tests:"Fan testlari",ranking:"Top reyting",rewards:"Mukofotlar",certs:"Sertifikatlar",ai:"AI ustoz",profile:"Profil",admin:"Admin panel"};
 const roles={student:"O‘quvchi",teacher:"O‘qituvchi",homeroom:"Sinf rahbari",admin:"Administrator"};
 const staff=()=>["admin","teacher","homeroom"].includes(me?.role),admin=()=>me?.role==="admin";
@@ -31,7 +31,20 @@ views.chat=async()=>{const [rooms,users]=await Promise.all([table("rooms"),peopl
 views.ranking=async()=>{let xs=(await people()).filter(x=>x.role==="student"&&!x.banned).sort((a,b)=>b.points+b.spent_points-a.points-a.spent_points);return card("Top reyting",rows(xs.map((x,i)=>({...x,rank:i+1})),x=>'<b>'+x.rank+'. '+esc(x.name)+'</b><p>Umumiy: '+(x.points+x.spent_points)+' ball · Haftalik: '+x.weekly_points+'</p>'));};
 views.rewards=async()=>{let [xs,owned]=await Promise.all([table("rewards"),table("user_rewards")]);return card("Mukofotlar · "+me.points+" ball",rows(xs,x=>'<b>'+esc(x.title)+'</b> · '+x.price+' ball '+(owned.some(y=>y.user_id===me.id&&y.reward_id===x.id)?"Olingan":btn("buy",x.id,"Sotib olish"))));};
 views.certs=async()=>{let [xs,users]=await Promise.all([table("certificates"),people()]);let h=admin()?card("Sertifikat berish",form("certificate",select("student_id","O‘quvchi",users.filter(x=>x.role==="student").map(x=>[x.id,x.name]))+input("title","Sertifikat nomi","text","required"),"Berish")):"";return h+card("Sertifikatlar",rows(xs,x=>'<b>'+esc(x.title)+'</b><p>'+who(users,x.student_id)+'</p>'+(admin()?btn("del-cert",x.id,"Bekor qilish"):"")));};
-views.tests=async()=>{let [xs,attempts]=await Promise.all([table("tests"),table("test_attempts")]);let h="";if(staff())h=card("Test yaratish",form("test-create",input("title","Test nomi","text","required")+input("subject","Fan","text","required")+input("grade","Sinf")+area("questions","Har qatorda: savol | variant 1 | variant 2 | variant 3 | to‘g‘ri variant raqami (1–3)"),"Yaratish"));return h+card("Fan testlari",rows(xs.filter(x=>staff()||!x.grade||x.grade===me.grade),x=>{let y='<b>'+esc(x.title)+'</b><p>'+esc(x.subject)+' · '+esc(x.grade)+'</p>';if(staff())return y;let old=attempts.find(a=>a.test_id===x.id&&a.student_id===me.id);if(old)return y+"Natija: "+old.score+" ball";let q=x.questions||[];let markup=q.map((z,i)=>'<fieldset><legend>'+esc(z.question)+'</legend>'+z.options.map((o,j)=>'<label class="choice"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(o)+'</label>').join("")+'</fieldset>').join("");return y+form("test-submit",hidden("test_id",x.id)+hidden("count",q.length)+markup,"Topshirish");}));};
+views.tests=async()=>{
+ let xs;
+ if(staff())xs=await ok(sb.from("tests").select("id,title,subject,grade,author_id").order("grade").order("subject").order("title").limit(1500));
+ else {const [specific,general]=await Promise.all([ok(sb.from("tests").select("id,title,subject,grade").eq("grade",me.grade).limit(500)),ok(sb.from("tests").select("id,title,subject,grade").eq("grade","").limit(500))]);xs=[...new Map([...specific,...general].map(x=>[x.id,x])).values()];}
+ const attempts=await table("test_attempts"),subjects=[...new Set(xs.map(x=>x.subject))].sort();
+ if(testSubject&&!subjects.includes(testSubject))testSubject="";
+ const filtered=xs.filter(x=>!testSubject||x.subject===testSubject).sort((a,b)=>a.grade.localeCompare(b.grade)||a.subject.localeCompare(b.subject)||a.title.localeCompare(b.title,undefined,{numeric:true}));
+ testPage=Math.min(testPage,Math.max(0,Math.ceil(filtered.length/20)-1));
+ let h="";
+ if(staff())h+=card("Test yaratish",form("test-create",input("title","Test nomi","text","required")+input("subject","Fan","text","required")+input("grade","Sinf")+area("questions","Har qatorda: savol | variant 1 | variant 2 | variant 3 | to‘g‘ri variant raqami (1–3)"),"Yaratish"));
+ h+=card("Fan testlari · "+filtered.length+" ta",'<div class="actions">'+btn("test-subject","","Barcha fanlar")+subjects.map(x=>btn("test-subject",x,x)).join("")+'</div>'+rows(filtered.slice(testPage*20,testPage*20+20),x=>{let old=attempts.find(a=>a.test_id===x.id&&a.student_id===me.id);return '<b>'+esc(x.title)+'</b><p>'+esc(x.subject)+' · '+esc(x.grade)+'</p>'+(staff()?"":old?"Natija: "+old.score+" ball":btn("test-open",x.id,"Testni boshlash"));})+'<div class="actions">'+(testPage>0?btn("test-prev","","Oldingi"):"")+'<span>'+(testPage+1)+' / '+Math.max(1,Math.ceil(filtered.length/20))+'</span>'+(filtered.length>(testPage+1)*20?btn("test-next","","Keyingi"):"")+'</div>');
+ if(testOpen&&!staff()&&xs.some(x=>x.id===testOpen)){const x=await ok(sb.from("tests").select("*").eq("id",testOpen).single());const q=x.questions||[];const markup=q.map((z,i)=>'<fieldset><legend>'+esc(z.question)+'</legend>'+z.options.map((o,j)=>'<label class="choice"><input type="radio" name="q'+i+'" value="'+j+'" required> '+esc(o)+'</label>').join("")+'</fieldset>').join("");h+=card(esc(x.title),form("test-submit",hidden("test_id",x.id)+hidden("count",q.length)+markup,"Topshirish")+btn("test-close","","Yopish"));}
+ return h;
+};
 views.profile=async()=>card("Profil",form("profile",input("name","Ism","text",'required maxlength=120 value="'+esc(me.name)+'"')+'<p>Login: '+esc(me.login)+' · '+esc(roles[me.role])+' · '+esc(me.grade)+'</p>'))+card("Hisob xavfsizligi",form("password",input("password","Yangi parol","password","required minlength=8 autocomplete=new-password"),"Parolni o‘zgartirish"));
 views.admin=async()=>{if(!admin())return "";let xs=await people();let h='<div class="tiles">'+card("Jami hisoblar",'<b class="stat">'+xs.length+'</b>')+card("O‘quvchilar",'<b class="stat">'+xs.filter(x=>x.role==="student").length+'</b>')+card("Bloklangan",'<b class="stat">'+xs.filter(x=>x.banned).length+'</b>')+'</div>';return h+card("Foydalanuvchilar",'<p class="muted">Jonli yangilanish · parollar ko‘rsatilmaydi</p>'+rows(xs,x=>'<b>'+esc(x.name)+'</b> · @'+esc(x.login)+'<p>'+esc(roles[x.role])+' · '+x.points+' ball · '+(x.banned?"Bloklangan":"Faol")+'</p>'+(x.id===me.id?"":'<div class="actions">'+btn("ban",x.id,x.banned?"Blokdan chiqarish":"Bloklash")+btn("role",x.id,"Rol")+btn("points",x.id,"Ball")+'</div>')));};
 views.ai=async()=>card("AI ustoz · IlmNuri yordamchisi",'<p class="muted">Faqat platformaga oid savollar.</p>'+rows(ai,x=>'<b>'+esc(x.who)+'</b><p>'+esc(x.text)+'</p>')+form("ai",input("question","Savol","text","required maxlength=500"),"So‘rash"));
@@ -48,8 +61,13 @@ case "grade":{let n=prompt("Baho (0–100)");if(n!==null)return ok(sb.rpc("grade
 case "del-ann":case "del-task":case "del-cert":if(confirm("O‘chirishni tasdiqlaysizmi?"))return ok(sb.from({"del-ann":"announcements","del-task":"tasks","del-cert":"certificates"}[a]).delete().eq("id",id));return;
 case "certificate":return ok(sb.from("certificates").insert({...d,issued_by:me.id}));
 case "buy":if(confirm("Mukofotni sotib olasizmi?"))return ok(sb.rpc("purchase_reward",{item:id}));return;
+case "test-subject":testSubject=id;testPage=0;testOpen=null;return;
+case "test-prev":testPage=Math.max(0,testPage-1);return;
+case "test-next":testPage++;return;
+case "test-open":testOpen=id;return;
+case "test-close":testOpen=null;return;
 case "test-create":{let lines=d.questions.trim().split("\n").map(s=>s.split("|").map(x=>x.trim()));if(lines.some(x=>x.length!==5||!["1","2","3"].includes(x[4])))throw Error("Savol formatini tekshiring.");return ok(sb.rpc("create_test",{title_in:d.title,subject_in:d.subject,grade_in:d.grade,questions_in:lines.map(x=>({question:x[0],options:x.slice(1,4)})),answers_in:lines.map(x=>Number(x[4])-1)}));}
-case "test-submit":{let score=await ok(sb.rpc("submit_test",{target:d.test_id,responses:Array.from({length:Number(d.count)},(_,i)=>Number(d["q"+i]))}));say("Natija: "+score+" ball");return;}
+case "test-submit":{let score=await ok(sb.rpc("submit_test",{target:d.test_id,responses:Array.from({length:Number(d.count)},(_,i)=>Number(d["q"+i]))}));testOpen=null;say("Natija: "+score+" ball");return;}
 case "profile":return ok(sb.from("profiles").update({name:d.name}).eq("id",me.id));
 case "password":return ok(sb.auth.updateUser({password:d.password}));
 case "ban":case "role":{let x=await ok(sb.from("profiles").select("role,banned").eq("id",id).single());let role=a==="role"?prompt("student, teacher, homeroom, admin",x.role):x.role;if(role===null)return;return ok(sb.rpc("manage_account",{target:id,new_role:role,new_banned:a==="ban"?!x.banned:x.banned}));}

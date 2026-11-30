@@ -970,3 +970,11 @@ button.member-avatar {cursor:pointer}
  #mainContent .page-title{font-size:clamp(20px,5.5vw,26px)}
 }
 @media(hover:none){#mainContent .card:hover,.mos-help-card:hover,.mos-tool-btn:hover{transform:none}}
+
+/* Live administration */
+.ilm-admin-live{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.ilm-admin-live[data-connected="true"]{color:#168352}
+:root[data-theme="dark"] .ilm-admin-live[data-connected="true"]{color:#85dfb4}
+.ilm-admin-filters,.ilm-admin-paging{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}
+.ilm-admin-filters select{width:auto;min-width:140px;flex:1}.ilm-admin-paging{justify-content:center}.ilm-admin-paging button:disabled{opacity:.45;cursor:default}
+@media(max-width:600px){.ilm-admin-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ilm-admin-filters select{width:100%;min-width:0}.ilm-admin-filters button{min-height:44px}.ilm-admin-paging{gap:7px}.ai-topics button{min-height:36px}.ilm-ai-thread{max-height:55dvh;overflow:auto}}

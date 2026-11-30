@@ -1,13 +1,69 @@
 <!DOCTYPE html>
-<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="theme-color" content="#214b4d"><meta name="description" content="IlmNuri — raqamli ta’lim platformasi"><title>IlmNuri — Raqamli ta’lim platformasi</title><link rel="icon" href="./assets/icon-48.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./assets/css/supabase-app.css"></head>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>IlmNuri — Akademik Raqamli Ekotizim</title>
+  <meta name="description" content="IlmNuri — o‘quvchilar, ustozlar va maktab ma’muriyati uchun yagona raqamli ta’lim platformasi. Vazifalar, testlar, chatlar va akademik tahlillar bir joyda.">
+  <meta property="og:title" content="IlmNuri — Raqamli ta’lim platformasi">
+  <meta property="og:description" content="Maktab hayotini boshqarish, o‘rganish va natijalarni kuzatish uchun yagona platforma.">
+  <meta property="og:type" content="website">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (() => {
+      let theme;
+      try { theme = localStorage.getItem("maktabos_theme_v1"); } catch {}
+      document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    })();
+  </script>
+  
+
+<!-- IlmNuri Premium Frontend Refresh | visual-only layer -->
+
+
+  <link rel="icon" type="image/png" sizes="48x48" href="./assets/icon-48.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <meta name="theme-color" content="#365fe3">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+  <link rel="stylesheet" href="./assets/css/experience.css">
+  <link rel="stylesheet" href="./assets/css/supabase-app.css">
+</head>
 <body>
-<header><a class="brand" href="./"><img src="./assets/icon-192.png" alt="" width="38" height="38"><span>IlmNuri</span></a><div class="header-actions"><span id="status" role="status">Server tekshirilmoqda…</span><button id="theme" type="button" class="secondary" aria-label="Rang mavzusini almashtirish">◐</button><button id="logout" type="button" class="secondary" hidden>Chiqish</button></div></header>
-<main id="auth"><section class="auth-card panel"><div class="auth-mark"><img src="./assets/icon-192.png" width="60" height="60" alt=""><h1>IlmNuri</h1><p class="muted">Yagona raqamli ta’lim platformasi</p></div>
-<form id="login"><h2>Hisobga kirish</h2><label>Email<input name="email" type="email" required autocomplete="email" placeholder="Email manzilingiz"></label><label>Parol<input name="password" type="password" required autocomplete="current-password" placeholder="Parolingiz"></label><button type="submit">Kirish</button><button type="button" id="showReg" class="secondary">Ro‘yxatdan o‘tish</button></form>
-<form id="register" hidden><h2>Yangi hisob</h2><label>Ism va familiya<input name="name" required maxlength="120" autocomplete="name"></label><label>Login<input name="login" required minlength="3" maxlength="40" autocomplete="username" placeholder="Lotin harflari va raqamlar"></label><label>Sinf<select name="grade" required><option value="">Sinfni tanlang</option><option>5-sinf</option><option>6-sinf</option><option>7-sinf</option><option>8-sinf</option><option>9-sinf</option><option>10-sinf</option><option>11-sinf</option></select></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Parol<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button type="submit">Hisob yaratish</button><button type="button" id="showLogin" class="secondary">Kirishga qaytish</button></form>
-<p class="muted auth-note">Hisoblar yangi xavfsiz tizimda yaratiladi. Administrator va ustoz huquqlari server orqali beriladi.</p></section></main>
-<main id="app" hidden><aside><span class="section-label">ASOSIY MENYU</span><nav id="nav" aria-label="Asosiy menyu"></nav></aside><section class="content" id="view" aria-live="polite"><div class="panel">Ma’lumotlar yuklanmoqda…</div></section></main>
-<div id="toast" role="status" hidden></div><noscript>IlmNuri ishlashi uchun JavaScript yoqilgan bo‘lishi kerak.</noscript>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("ilmnuri-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){};document.getElementById("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("ilmnuri-theme",t)}catch(e){}};</script>
+<div id="toastStack"><div id="toast" class="toast" role="status" hidden></div></div>
+<div id="authScreen" class="auth-wrap">
+ <div class="auth-card">
+  <div class="brand-logo"><img class="brand-crest" src="./assets/icon-192.png" alt=""> IlmNuri</div>
+  <p class="auth-note">O‘quvchilar, ustozlar va maktab boshqaruvi uchun akademik raqamli ekotizim</p>
+  <div class="tabs"><button id="showLogin" type="button" class="tab-btn active">Kirish</button><button id="showReg" type="button" class="tab-btn">Ro‘yxatdan o‘tish</button></div>
+  <form id="login"><label>Email<input name="email" type="email" required autocomplete="email" placeholder="Email manzilingiz"></label><label>Parol<input name="password" type="password" required autocomplete="current-password" placeholder="Parolingiz"></label><button type="submit" class="btn-primary">Kabinetga kirish</button></form>
+<form id="register" hidden><label>Ism va familiya<input name="name" required maxlength="120" autocomplete="name"></label><label>Login<input name="login" required minlength="3" maxlength="40" autocomplete="username" placeholder="Lotin harflari va raqamlar"></label><label>Sinf<select name="grade" required><option value="">Sinfni tanlang</option><option>5-sinf</option><option>6-sinf</option><option>7-sinf</option><option>8-sinf</option><option>9-sinf</option><option>10-sinf</option><option>11-sinf</option></select></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Parol<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button type="submit" class="btn-primary">IlmNuriga qo‘shilish</button></form>
+
+ </div>
+</div>
+<div id="appScreen" class="app-shell" hidden>
+ <div id="sidebarOverlay" class="sidebar-overlay"></div>
+ <aside id="sidebar" class="sidebar"><div><div class="brand-logo" style="padding:4px 8px"><img class="brand-crest" src="./assets/icon-192.png" alt=""> IlmNuri</div><nav id="navMenu" class="nav-menu" aria-label="Asosiy menyu"></nav></div></aside>
+ <div class="main-wrap">
+  <header class="topbar">
+    <div class="restored-top-user"><button class="menu-toggle" id="menuToggle" aria-label="Menyu">☰</button><div><div id="topUserName"></div><div id="topUserSub"></div></div></div>
+    <div class="restored-top-tools">
+      <button id="installBtn" type="button" class="mos-tool-btn" hidden>Ilovani o‘rnatish</button>
+      <button id="searchBtn" type="button" class="mos-tool-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><span class="mos-tool-label">Qidiruv</span></button>
+      <button id="noticeBtn" type="button" class="mos-tool-btn" aria-label="E’lonlar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+      <button id="theme" type="button" class="mos-tool-btn" aria-label="Rang mavzusini almashtirish">◐</button>
+      <span id="topRoleBadge" class="badge badge-blue"></span><button id="topAvatarHolder" type="button" class="restored-avatar" data-page="profile" aria-label="Profil"></button>
+      <span id="status" class="ilm-cloud-status" role="status">Server tekshirilmoqda…</span>
+      <button id="logout" class="btn-secondary" type="button" hidden>Chiqish</button>
+    </div>
+  </header>
+  <main id="mainContent" class="content-area"><div class="card">Ma’lumotlar yuklanmoqda…</div></main>
+ </div>
+ <nav id="mobileBottomNav" class="bottom-nav" aria-label="Mobil menyu"></nav>
+</div>
+<noscript>IlmNuri ishlashi uchun JavaScript yoqilgan bo‘lishi kerak.</noscript>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("maktabos_theme_v1")||localStorage.getItem("ilmnuri-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){};document.getElementById("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("maktabos_theme_v1",t)}catch(e){}};</script>
 <script type="module" src="./assets/supabase-app.js"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});let controlled=!!navigator.serviceWorker.controller, pending=false;function safe(){return !document.hidden&&!document.activeElement?.matches("input,textarea,select")&&![...document.querySelectorAll("input:not([type=hidden]),textarea")].some(x=>x.type==="radio"?x.checked:x.value!==x.defaultValue)&&!document.querySelector("button:disabled");}function apply(){if(!safe())return;if(pending){location.reload();return;}if(reg.waiting)reg.waiting.postMessage("activate-update");}navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled){pending=true;apply();}controlled=true;});reg.addEventListener("updatefound",()=>reg.installing?.addEventListener("statechange",apply));apply();setInterval(()=>{if(navigator.onLine)reg.update().catch(()=>{});apply()},60000);setInterval(apply,3000)}catch(e){console.warn("PWA",e)}})}</script></body></html>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});let controlled=!!navigator.serviceWorker.controller, pending=false;function safe(){return !document.hidden&&!document.activeElement?.matches("input,textarea,select")&&![...document.querySelectorAll("input:not([type=hidden]),textarea")].some(x=>x.type==="radio"?x.checked:x.value!==x.defaultValue)&&!document.querySelector("button:disabled");}function apply(){if(!safe())return;if(pending){location.reload();return;}if(reg.waiting)reg.waiting.postMessage("activate-update");}navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled){pending=true;apply();}controlled=true;});reg.addEventListener("updatefound",()=>reg.installing?.addEventListener("statechange",apply));apply();setInterval(()=>{if(navigator.onLine)reg.update().catch(()=>{});apply()},60000);setInterval(apply,3000)}catch(e){console.warn("PWA",e)}})}</script>
+<script>let installPrompt;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;document.getElementById("installBtn").hidden=false;});document.getElementById("installBtn").onclick=async()=>{if(!installPrompt)return;await installPrompt.prompt();installPrompt=null;document.getElementById("installBtn").hidden=true;};window.addEventListener("appinstalled",()=>{document.getElementById("installBtn").hidden=true;});</script>
+</body></html>

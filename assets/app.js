@@ -370,11 +370,17 @@ const DEFAULT_DB = {
 };
 
 let STATIC_TESTS = buildInitialTests();
-let DB = normalizeDB(JSON.parse(localStorage.getItem("maktabos_db_v4")) || JSON.parse(JSON.stringify(DEFAULT_DB)));
+const cloneData = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+function readCachedDB(){try{return JSON.parse(localStorage.getItem("maktabos_db_v4"));}catch{return null;}}
+let DB = normalizeDB(readCachedDB() || cloneData(DEFAULT_DB));
 
 // Only explicit account creations may add a user missing from the server.
 const pendingUserIds = new Set(DB.pendingUserIds || []);
 delete DB.pendingUserIds;
+let syncBaseline = cloneData(DB);
+syncBaseline.users = syncBaseline.users.filter(u => !pendingUserIds.has(u.id));
+let pendingChanges = [];
+let lastSyncError = 0;
 let syncQueue = Promise.resolve();
 let syncJobs = 0;
 let currentUser = null;
@@ -409,13 +415,18 @@ function normalizeDB(data) {
   for (const u of records) if (u.deleted === true) deleted.add(u.id);
   data.deletedUserIds = [...deleted];
   data.users = records.filter(u => !deleted.has(u.id));
-  if (!Array.isArray(data.rooms) || data.rooms.length === 0) data.rooms = JSON.parse(JSON.stringify(DEFAULT_DB.rooms));
+  const asList = value => Object.values(value || {}).filter(x => x != null);
+  data.rooms = asList(data.rooms);
+  if (!data.rooms.length) data.rooms = cloneData(DEFAULT_DB.rooms);
   if (!data.messages || typeof data.messages !== "object") data.messages = JSON.parse(JSON.stringify(DEFAULT_DB.messages));
-  if (!data.messages["r_general"]) data.messages["r_general"] = [];
-  if (!Array.isArray(data.tasks)) data.tasks = [];
-  if (!Array.isArray(data.announcements)) data.announcements = JSON.parse(JSON.stringify(DEFAULT_DB.announcements));
-  if (!Array.isArray(data.certificates)) data.certificates = [];
-  if (!Array.isArray(data.customTests)) data.customTests = [];
+  for (const id of Object.keys(data.messages)) data.messages[id] = asList(data.messages[id]);
+  if (!data.messages.r_general) data.messages.r_general = [];
+  data.tasks = asList(data.tasks);
+  for (const t of data.tasks) t.submissions = asList(t.submissions);
+  data.announcements = asList(data.announcements);
+  for (const a of data.announcements) a.views = asList(a.views);
+  data.certificates = asList(data.certificates);
+  data.customTests = asList(data.customTests);
 
   for (const room of data.rooms) {
     room.members = Object.values(room.members || {}).filter(id => !deleted.has(id));
@@ -451,75 +462,56 @@ function normalizeDB(data) {
   return data;
 }
 
-function mergeDatabases(remoteRaw, localRaw) {
-  const remote = normalizeDB(remoteRaw);
-  const local = normalizeDB(localRaw);
-
-  const deletedUserIds = new Set([...remote.deletedUserIds, ...local.deletedUserIds]);
-  const userMap = new Map();
-  remote.users.forEach(u => userMap.set(u.id, { ...u }));
-  local.users.forEach(lu => {
-    if (!userMap.has(lu.id)) {
-      if (pendingUserIds.has(lu.id)) userMap.set(lu.id, { ...lu });
-    } else {
-      const ru = userMap.get(lu.id);
-      if (currentUser && lu.id === currentUser.id) {
-        userMap.set(lu.id, {
-          ...ru,
-          ...lu,
-          points: lu.points,
-          spentPoints: Math.max(ru.spentPoints || 0, lu.spentPoints || 0),
-          weeklyPoints: Math.max(ru.weeklyPoints || 0, lu.weeklyPoints || 0),
-          owned: Array.from(new Set([...(ru.owned || []), ...(lu.owned || [])])),
-          solvedTests: Array.from(new Set([...(ru.solvedTests || []), ...(lu.solvedTests || [])])),
-          claimedMissions: Array.from(new Set([...(ru.claimedMissions || []), ...(lu.claimedMissions || [])]))
-        });
+// Three-way reconciliation: only locally changed fields are written.
+const sameData = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+function mergeLocalEdits(base,local,remote,field=""){
+  if(sameData(base,local)) return cloneData(remote);
+  if(local===undefined) return undefined;
+  if(Array.isArray(local)&&(Array.isArray(base)||base===undefined)){
+    const before=base||[], latest=Array.isArray(remote)?remote:[];
+    const all=[...before,...local,...latest];
+    const key=["id","studentId"].find(k=>all.length&&all.every(x=>x&&typeof x==="object"&&typeof x[k]==="string"));
+    if(key){
+      const old=new Map(before.map(x=>[x[key],x])), edited=new Map(local.map(x=>[x[key],x]));
+      const result=new Map(latest.map(x=>[x[key],cloneData(x)]));
+      for(const [id,v] of old){
+        if(!edited.has(id))result.delete(id);
+        else if(result.has(id))result.set(id,mergeLocalEdits(v,edited.get(id),result.get(id)));
       }
+      for(const [id,v] of edited)if(!old.has(id)&&!result.has(id))result.set(id,cloneData(v));
+      return [...result.values()];
     }
-  });
-
-  const roomMap = new Map();
-  remote.rooms.forEach(r => roomMap.set(r.id, { ...r }));
-  local.rooms.forEach(lr => {
-    if (!roomMap.has(lr.id)) roomMap.set(lr.id, { ...lr });
-    else {
-      const rr = roomMap.get(lr.id);
-      rr.members = Array.from(new Set([...(rr.members || []), ...(lr.members || [])]));
+    if(["members","views","owned","solvedTests","claimedMissions","deletedUserIds"].includes(field)){
+      const removed=new Set(before.filter(x=>!local.includes(x)));
+      return [...new Set([...latest.filter(x=>!removed.has(x)),...local.filter(x=>!before.includes(x))])];
     }
-  });
-
-  const mergedMessages = { ...remote.messages };
-  Object.keys(local.messages || {}).forEach(rid => {
-    const rList = mergedMessages[rid] || [];
-    const lList = local.messages[rid] || [];
-    const msgMap = new Map();
-    rList.forEach(m => msgMap.set(m.id, m));
-    lList.forEach(m => { if (!msgMap.has(m.id)) msgMap.set(m.id, m); });
-    mergedMessages[rid] = Array.from(msgMap.values());
-  });
-
-  const mergeById = (arr1, arr2) => {
-    const m = new Map();
-    arr1.forEach(x => m.set(x.id, x));
-    arr2.forEach(x => { if (!m.has(x.id)) m.set(x.id, x); });
-    return Array.from(m.values());
-  };
-
-  return normalizeDB({
-    deletedUserIds: [...deletedUserIds],
-    users: Array.from(userMap.values()),
-    rooms: Array.from(roomMap.values()),
-    messages: mergedMessages,
-    tasks: mergeById(remote.tasks, local.tasks).map(task => {
-      const localTask = local.tasks.find(t => t.id === task.id);
-      const submissions = new Map((localTask?.submissions || []).map(s => [s.studentId, s]));
-      for (const submission of task.submissions || []) submissions.set(submission.studentId, submission);
-      return { ...task, submissions: Array.from(submissions.values()) };
-    }),
-    announcements: mergeById(remote.announcements, local.announcements),
-    certificates: mergeById(remote.certificates, local.certificates),
-    customTests: mergeById(remote.customTests, local.customTests)
-  });
+    return cloneData(local);
+  }
+  if(local&&typeof local==="object"&&!Array.isArray(local)){
+    const old=base&&typeof base==="object"?base:{};
+    const result=remote&&typeof remote==="object"&&!Array.isArray(remote)?cloneData(remote):{};
+    for(const k of new Set([...Object.keys(old),...Object.keys(local)])){
+      if(["__proto__","constructor","prototype"].includes(k)||sameData(old[k],local[k]))continue;
+      const v=mergeLocalEdits(old[k],local[k],result[k],k);
+      if(v===undefined)delete result[k];else result[k]=v;
+    }
+    return result;
+  }
+  return cloneData(local);
+}
+function captureLocalChanges(){
+  const snapshot=cloneData(DB);
+  if(!sameData(syncBaseline,snapshot)){pendingChanges.push({before:syncBaseline,after:snapshot});syncBaseline=snapshot;}
+}
+function applyPending(remote,changes){
+  let result=normalizeDB(cloneData(remote)||cloneData(DEFAULT_DB));
+  const deleted=new Set(result.deletedUserIds);
+  for(const edit of changes)result=mergeLocalEdits(edit.before,edit.after,result);
+  result.deletedUserIds=[...new Set([...deleted,...(result.deletedUserIds||[])])];
+  return normalizeDB(result);
+}
+function syncWarning(){
+  if(Date.now()-lastSyncError>20000){lastSyncError=Date.now();notify("Server bilan aloqa uzildi. O‘zgarishlar hali tasdiqlanmagan.","error");}
 }
 
 async function pullForPage() {
@@ -533,7 +525,7 @@ async function pullForPage() {
 }
 
 function cacheDatabase() {
-  localStorage.setItem("maktabos_db_v4", JSON.stringify({...DB, pendingUserIds:[...pendingUserIds]}));
+  try { localStorage.setItem("maktabos_db_v4", JSON.stringify({...DB, pendingUserIds:[...pendingUserIds]})); } catch (error) { console.warn("IlmNuri cache",error); }
 }
 
 // Keep a redacted record at the original ID so older clients also carry the
@@ -543,7 +535,9 @@ function deletedUserRecord(id) {
 }
 
 function acceptCloudSnapshot(remote) {
-  DB = mergeDatabases(remote || {}, DB);
+  captureLocalChanges();
+  DB = applyPending(remote,pendingChanges);
+  syncBaseline = cloneData(DB);
   for (const id of DB.deletedUserIds) pendingUserIds.delete(id);
   cacheDatabase();
   if (currentUser) {
@@ -565,11 +559,14 @@ async function pullFromCloud(silent = true, signal) {
   return queueSync(async () => {
     try {
       const res = await fetch(CLOUD_DB_URL, {cache:"no-store", signal:signal || AbortSignal.timeout(12000)});
-      if (!res.ok) throw new Error("Read failed");
-      acceptCloudSnapshot(await res.json());
+      if (!res.ok) throw new Error("Read failed: "+res.status);
+      const snapshot = await res.json();
+      if (!snapshot || typeof snapshot !== "object") throw new Error("Empty database");
+      acceptCloudSnapshot(snapshot);
       return true;
-    } catch {
-      if (!silent) notify("Server bilan aloqa o‘rnatilmadi", "error");
+    } catch (error) {
+      console.warn("IlmNuri sync read",error);
+      if (!silent) syncWarning();
       return false;
     }
   });
@@ -601,26 +598,27 @@ async function updateCloud(change, onSaved) {
 }
 
 async function pushToCloud(resetWeekly = false) {
+  captureLocalChanges();
   cacheDatabase();
-  return updateCloud(remote => {
-    const merged = mergeDatabases(remote || {}, DB);
-    const {deletedUserIds, ...payload} = {...remote, ...merged};
+  let batch=[];
+  const ok=await updateCloud(remote=>{
+    if(!remote||typeof remote!=="object")return null;
+    batch=pendingChanges.slice();
+    const merged=applyPending(remote,batch);
+    const {deletedUserIds,...payload}={...remote,...merged};
     delete payload.pendingUserIds;
-    if (resetWeekly) {
-      for (const user of payload.users) user.weeklyPoints = 0;
-    }
-    payload.users = [...payload.users, ...deletedUserIds.map(deletedUserRecord)];
+    if(resetWeekly)for(const u of payload.users)u.weeklyPoints=0;
+    payload.users=[...payload.users,...deletedUserIds.map(deletedUserRecord)];
     return payload;
-  }, saved => {
-    for (const user of saved.users) pendingUserIds.delete(user.id);
-    if (resetWeekly) DB.users.forEach(user => { user.weeklyPoints = 0; });
+  },saved=>{
+    pendingChanges.splice(0,batch.length);
+    for(const u of saved.users)pendingUserIds.delete(u.id);
     acceptCloudSnapshot(saved);
   });
+  if(!ok)syncWarning();
+  return ok;
 }
-
-function saveDB() {
-  pushToCloud(false);
-}
+function saveDB(){return pushToCloud(false);}
 
 async function manualCloudPull() {
   const ok = await pullFromCloud(false);
@@ -631,21 +629,34 @@ async function manualCloudPull() {
 }
 
 setInterval(async () => {
-  if (!currentUser || syncJobs) return;
+  if ((!currentUser && !pendingChanges.length) || syncJobs || document.hidden || !navigator.onLine) return;
   const box = document.getElementById("mainContent");
   const oldChats = currentView === "chats" ? chatListVersion() : null;
-  const updated = pendingUserIds.size ? await pushToCloud() : await pullFromCloud(true);
+  const oldView=currentView, oldData=viewDataVersion(oldView);
+  const updated = pendingChanges.length || pendingUserIds.size ? await pushToCloud() : await pullFromCloud(true);
   if (updated && currentUser) {
     updateTopbar();
     if (currentView === "chats" && chatListVersion() !== oldChats) {
       renderChats(document.getElementById("mainContent"));
-    } else if (["ranking","admin","dashboard"].includes(currentView) && box.dataset.roster !== rosterVersion()) {
+    } else if (oldView===currentView && ["ranking","admin","dashboard"].includes(currentView) && (box.dataset.roster !== rosterVersion() || oldData!==viewDataVersion(currentView)) && !document.activeElement?.matches("input,textarea,select")) {
       if (currentView === "ranking") renderRanking(box);
       else if (currentView === "admin") renderAdmin(box);
       else renderDashboard(box);
+    } else if(oldView===currentView && oldData!==viewDataVersion(currentView) && !document.activeElement?.matches("input,textarea,select") && document.getElementById("modalBackdrop").classList.contains("hidden")){
+      if(currentView==="announcements")renderAnnouncements(box);
+      if(currentView==="tasks")renderTasks(box);
+      if(currentView==="student_certs")renderStudentCertsForTeacher(box);
     }
   }
-}, 4000);
+},4000);
+function viewDataVersion(view){
+  if(view==="announcements")return JSON.stringify(DB.announcements);
+  if(view==="tasks")return JSON.stringify(DB.tasks);
+  if(view==="student_certs")return JSON.stringify(DB.certificates);
+  if(view==="dashboard")return JSON.stringify([DB.tasks,DB.announcements,rosterVersion()]);
+  if(view==="admin")return JSON.stringify([DB.tasks,DB.rooms,DB.certificates,DB.announcements,rosterVersion()]);
+  return rosterVersion();
+}
 
 async function restoreSessionOnLoad() {
   const loader = document.getElementById("bootLoader");
@@ -785,7 +796,7 @@ async function handleRegister(e) {
   btn.disabled = true;
   btn.textContent = "Saqlanmoqda...";
 
-  await pullFromCloud(true);
+  if (!await pullFromCloud(false)) { btn.disabled=false; btn.textContent="IlmNuriga qo‘shilish"; return; }
 
   const name = document.getElementById("regName").value.trim();
   const role = document.getElementById("regRole").value;
@@ -851,9 +862,10 @@ async function handleRegister(e) {
   }
 
   currentUser = newUser;
-  await pushToCloud(false);
+  const registered=await pushToCloud(false);
   btn.disabled = false;
   btn.textContent = "IlmNuriga qo‘shilish";
+  if(!registered){currentUser=null;return;}
 
   if (currentUser?.id !== newUser.id) return;
   localStorage.setItem(SESSION_KEY, newUser.id);
@@ -867,7 +879,7 @@ async function handleLogin(e) {
   btn.disabled = true;
   btn.textContent = "Tekshirilmoqda...";
 
-  await pullFromCloud(true);
+  if (!await pullFromCloud(false)) { btn.disabled=false; btn.textContent="Kabinetga Kirish"; return; }
 
   const login = document.getElementById("loginUser").value.trim();
   const pass = document.getElementById("loginPass").value.trim();
@@ -2023,7 +2035,7 @@ function animateRankingScores(panel, formatter) {
 }
 
 function rosterVersion() {
-  return JSON.stringify(DB.users.map(user => user.id));
+  return JSON.stringify(DB.users.map(u=>[u.id,u.name,u.role,u.grade,u.points,u.weeklyPoints,u.spentPoints,u.banned,u.activeFrame,u.activeTitle]));
 }
 
 function renderRanking(box) {

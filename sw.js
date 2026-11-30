@@ -1,4 +1,4 @@
-const CACHE = "maktabos-public-shell-v51";
+const CACHE = "maktabos-public-shell-v52";
 const files = ["./", "./index.html", "./assets/css/styles.css", "./assets/css/experience.css",
   "./assets/app.js", "./assets/experience.js", "./assets/phone.js", "./assets/icon-48.png", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
@@ -18,8 +18,23 @@ self.addEventListener("activate", event => {
 });
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || !event.request.url.startsWith(self.registration.scope)) return;
-  const path = event.request.mode === "navigate" ? "./index.html" : event.request;
-  event.respondWith(caches.open(CACHE).then(async cache => await cache.match(path) || fetch(event.request)));
+  const url = new URL(event.request.url);
+  const navigation = event.request.mode === "navigate";
+  const path = navigation ? "./index.html" : files.find(file => new URL(file,self.registration.scope).pathname === url.pathname);
+  if(!path)return;
+  event.respondWith((async()=>{
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(event.request,{cache:"no-cache"});
+      if(response.ok) { await cache.put(path,response.clone()); return response; }
+      const fallback=await cache.match(path);
+      return fallback||response;
+    } catch(error) {
+      const fallback=await cache.match(path);
+      if(fallback)return fallback;
+      throw error;
+    }
+  })());
 });
 self.addEventListener("push", event => {
   event.waitUntil(self.registration.showNotification("IlmNuri", {

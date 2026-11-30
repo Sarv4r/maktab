@@ -24,25 +24,33 @@ if ("serviceWorker" in navigator) {
         workerRegistration = active;
         syncPhonePrompt();
       });
-      let reload = false;
-      const offerUpdate = () => {
-        if (!reg.waiting || !navigator.serviceWorker.controller || document.querySelector("#appUpdate")) return;
-        const button = document.createElement("button");
-        button.id = "appUpdate";
-        button.className = "btn-primary";
-        button.textContent = "Yangi versiya tayyor · Yangilash";
-        button.onclick = () => { reload = true; reg.waiting?.postMessage("activate-update"); };
-        document.body.append(button);
+      let activating=false, reloadPending=false, reloadTimer=null;
+      let hadController=Boolean(navigator.serviceWorker.controller);
+      const safeToReload=()=>{
+        if(document.hidden || !navigator.onLine || syncJobs || pendingChanges.length || pendingUserIds.size)return false;
+        if(!document.getElementById("modalBackdrop").classList.contains("hidden"))return false;
+        if(document.activeElement?.matches("input,textarea,select,[contenteditable=true]"))return false;
+        if(Array.from(document.querySelectorAll("input:not([type=checkbox]):not([type=radio]),textarea")).some(el=>el.value.trim()&&el.value!==el.defaultValue))return false;
+        if(currentUser && ["chats","tests","ai","tasks"].includes(currentView))return false;
+        return true;
       };
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (reload) location.reload();
+      const applyUpdate=()=>{
+        if(!safeToReload())return;
+        if(reloadPending){location.reload();return;}
+        if(reg.waiting&&!activating&&hadController){activating=true;reg.waiting.postMessage("activate-update");}
+      };
+      navigator.serviceWorker.addEventListener("controllerchange",()=>{
+        if(hadController){reloadPending=true;applyUpdate();}
+        hadController=true;activating=false;
       });
-      const observe = () => reg.installing?.addEventListener("statechange", offerUpdate);
-      reg.addEventListener("updatefound", observe);
-      observe(); offerUpdate();
-      const check = () => reg.update().catch(() => {});
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
-      setInterval(check, 60 * 60 * 1000);
+      const observe=()=>reg.installing?.addEventListener("statechange",applyUpdate);
+      reg.addEventListener("updatefound",observe);
+      observe();applyUpdate();
+      const check=()=>{if(navigator.onLine)reg.update().catch(()=>{});applyUpdate();};
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
+      window.addEventListener("online",check);
+      setInterval(check,60*1000);
+      reloadTimer=setInterval(applyUpdate,3000);
     } catch { /* The site remains usable without offline storage. */ }
   });
 }

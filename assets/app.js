@@ -357,9 +357,11 @@ let DB = normalizeDB(readCachedDB() || cloneData(DEFAULT_DB));
 // Only explicit account creations may add a user missing from the server.
 const pendingUserIds = new Set(DB.pendingUserIds || []);
 delete DB.pendingUserIds;
-let syncBaseline = cloneData(DB);
-syncBaseline.users = syncBaseline.users.filter(u => !pendingUserIds.has(u.id));
-let pendingChanges = [];
+const restoredChanges=Array.isArray(DB.pendingChanges)?DB.pendingChanges.filter(x=>x&&x.before&&x.after):[];
+delete DB.pendingChanges;
+let syncBaseline=cloneData(DB);
+if(!restoredChanges.length)syncBaseline.users=syncBaseline.users.filter(u=>!pendingUserIds.has(u.id));
+let pendingChanges=restoredChanges;
 let lastSyncError = 0;
 let syncQueue = Promise.resolve();
 let syncJobs = 0;
@@ -375,6 +377,7 @@ let adminSearch = "";
 let adminRoleFilter = "all";
 let adminStatusFilter="all",adminSort="name",adminPage=1;
 let lastCloudSync=0,cloudConnected=false;
+let cloudIssue="",cloudFailures=0,nextCloudRetry=0;
 
 function calculateSpentPoints(user) {
   if (typeof user.spentPoints === "number" && user.spentPoints > 0) return user.spentPoints;
@@ -492,9 +495,49 @@ function applyPending(remote,changes){
   result.deletedUserIds=[...new Set([...deleted,...(result.deletedUserIds||[])])];
   return normalizeDB(result);
 }
-function syncWarning(){
-  if(Date.now()-lastSyncError>20000){lastSyncError=Date.now();notify("Server bilan aloqa uzildi. O‘zgarishlar hali tasdiqlanmagan.","error");}
+function cloudHTTPError(response,operation){
+  const error=new Error(operation+" HTTP "+response.status);
+  error.status=response.status;error.operation=operation;return error;
 }
+function recordCloudFailure(error){
+  cloudConnected=false;
+  const status=error?.status;
+  if(!navigator.onLine)cloudIssue="Internet ulanmagan";
+  else if(status===401||status===403)cloudIssue="Firebase ruxsati rad etildi (HTTP "+status+"). Authentication va Rules tekshirilishi kerak";
+  else if(status===404)cloudIssue="Firebase bazasi topilmadi (HTTP 404)";
+  else if(status===400)cloudIssue="Firebase so‘rovni qabul qilmadi (HTTP 400)";
+  else if(status===429)cloudIssue="So‘rovlar chegarasiga yetildi (HTTP 429)";
+  else if(status>=500)cloudIssue="Firebase vaqtincha ishlamayapti (HTTP "+status+")";
+  else if(error?.name==="TimeoutError"||error?.name==="AbortError")cloudIssue="Server javobi kechikdi";
+  else if(error?.message==="Missing ETag")cloudIssue="Server versiya identifikatorini bermadi (ETag)";
+  else if(error?.message==="Empty database")cloudIssue="Serverdagi baza bo‘sh; yozish xavfsizlik uchun to‘xtatildi";
+  else if(error?.message==="Conflict")cloudIssue="Bir vaqtdagi o‘zgarishlar to‘qnashdi; qayta uriniladi";
+  else if(error instanceof TypeError)cloudIssue="Firebase tarmoq so‘rovi bajarilmadi (internet, DNS yoki CORS)";
+  else cloudIssue="Sinxronizatsiya xatosi ("+(error?.operation||"ma’lumotni qayta ishlash")+")";
+  cloudFailures++;
+  nextCloudRetry=Date.now()+Math.min(60000,2000*2**Math.min(cloudFailures,5));
+  console.warn("IlmNuri Firebase:",error);
+  updateCloudIndicator();
+}
+function markCloudSuccess(){
+  lastCloudSync=Date.now();cloudConnected=true;cloudIssue="";cloudFailures=0;nextCloudRetry=0;lastSyncError=0;updateCloudIndicator();
+}
+function updateCloudIndicator(){
+ const button=document.getElementById("cloudConnectionStatus");if(!button)return;
+ button.dataset.connected=String(cloudConnected);
+ button.textContent=cloudConnected?(pendingChanges.length?"Sinxronlanmoqda…":"● Server ulangan"):"● "+(cloudIssue||"Server tekshirilmoqda");
+ button.title=cloudIssue||"Server bilan ulanish holati";
+}
+function syncWarning(){
+ updateCloudIndicator();
+ if(!lastSyncError||Date.now()-lastSyncError>120000){lastSyncError=Date.now();notify(cloudIssue||"Server bilan sinxronizatsiya tasdiqlanmadi.","error");}
+}
+async function retryCloudNow(){
+ nextCloudRetry=0;
+ const ok=pendingChanges.length||pendingUserIds.size?await pushToCloud():await pullFromCloud(false);
+ if(ok&&currentUser){notify("Server bilan aloqa tiklandi.","success");navigate(currentView);}
+}
+
 
 async function pullForPage() {
   const controller = new AbortController();
@@ -507,7 +550,7 @@ async function pullForPage() {
 }
 
 function cacheDatabase() {
-  try { localStorage.setItem("maktabos_db_v4", JSON.stringify({...DB, pendingUserIds:[...pendingUserIds]})); } catch (error) { console.warn("IlmNuri cache",error); }
+  try { localStorage.setItem("maktabos_db_v4", JSON.stringify({...DB,pendingUserIds:[...pendingUserIds],pendingChanges})); } catch (error) { console.warn("IlmNuri cache",error); }
 }
 
 // Keep a redacted record at the original ID so older clients also carry the
@@ -541,15 +584,14 @@ async function pullFromCloud(silent = true, signal) {
   return queueSync(async () => {
     try {
       const res = await fetch(CLOUD_DB_URL, {cache:"no-store", signal:signal || AbortSignal.timeout(12000)});
-      if (!res.ok) throw new Error("Read failed: "+res.status);
+      if (!res.ok) throw cloudHTTPError(res,"read");
       const snapshot = await res.json();
       if (!snapshot || typeof snapshot !== "object") throw new Error("Empty database");
       acceptCloudSnapshot(snapshot);
-      lastCloudSync=Date.now();cloudConnected=true;
+      markCloudSuccess();
       return true;
     } catch (error) {
-      cloudConnected=false;
-      console.warn("IlmNuri sync read",error);
+      recordCloudFailure(error);
       if (!silent || currentUser) syncWarning();
       return false;
     }
@@ -564,7 +606,8 @@ async function updateCloud(change, onSaved) {
       for (let attempt = 0; attempt < 4; attempt++) {
         const read = await fetch(CLOUD_DB_URL, {cache:"no-store", signal, headers:{"X-Firebase-ETag":"true"}});
         const etag = read.headers.get("ETag");
-        if (!read.ok || !etag) return false;
+        if(!read.ok)throw cloudHTTPError(read,"read");
+        if(!etag)throw new Error("Missing ETag");
         const next = change(await read.json());
         if (!next) return false;
         const write = await fetch(CLOUD_DB_URL, {
@@ -572,11 +615,13 @@ async function updateCloud(change, onSaved) {
           body:JSON.stringify(next)
         });
         if (write.status === 412) continue;
-        if (!write.ok) return false;
+        if(!write.ok)throw cloudHTTPError(write,"write");
         onSaved(next);
+        markCloudSuccess();
         return true;
       }
-    } catch {}
+      throw new Error("Conflict");
+    } catch(error){recordCloudFailure(error);}
     return false;
   });
 }
@@ -586,7 +631,7 @@ async function pushToCloud(resetWeekly = false) {
   cacheDatabase();
   let batch=[];
   const ok=await updateCloud(remote=>{
-    if(!remote||typeof remote!=="object")return null;
+    if(!remote||typeof remote!=="object")throw new Error("Empty database");
     batch=pendingChanges.slice();
     const merged=applyPending(remote,batch);
     const {deletedUserIds,...payload}={...remote,...merged};
@@ -602,7 +647,11 @@ async function pushToCloud(resetWeekly = false) {
   if(!ok)syncWarning();
   return ok;
 }
-function saveDB(){return pushToCloud(false);}
+function saveDB(){
+ captureLocalChanges();cacheDatabase();
+ if(!navigator.onLine||Date.now()<nextCloudRetry){updateCloudIndicator();return Promise.resolve(false);}
+ return pushToCloud(false);
+}
 
 async function manualCloudPull() {
   const ok = await pullFromCloud(false);
@@ -615,6 +664,7 @@ async function manualCloudPull() {
 let refreshRunning=false,lastRefreshAttempt=0;
 async function refreshSharedData(force=false){
  if((!currentUser&&!pendingChanges.length)||syncJobs||refreshRunning||document.hidden||!navigator.onLine)return;
+ if(!force&&Date.now()<nextCloudRetry)return;
  if(!force&&Date.now()-lastRefreshAttempt<(currentView==="admin"?1800:4000))return;
  lastRefreshAttempt=Date.now();refreshRunning=true;
  try{
@@ -632,12 +682,13 @@ async function refreshSharedData(force=false){
  }finally{refreshRunning=false;updateAdminSyncStatus();}
 }
 setInterval(()=>refreshSharedData(),2000);
-window.addEventListener("online",()=>refreshSharedData(true));
+window.addEventListener("online",()=>{nextCloudRetry=0;refreshSharedData(true);});
+window.addEventListener("offline",()=>{cloudConnected=false;cloudIssue="Internet ulanmagan";updateCloudIndicator();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSharedData(true);});
 function updateAdminSyncStatus(){
  const node=document.getElementById("adminLiveStatus");if(!node)return;
  node.dataset.connected=String(cloudConnected);
- node.textContent=cloudConnected?"● Server ulangan · "+new Date(lastCloudSync).toLocaleTimeString("uz-UZ"):"● Server bilan aloqa tekshirilmoqda";
+ node.textContent=cloudConnected?"● Server ulangan · "+new Date(lastCloudSync).toLocaleTimeString("uz-UZ"):"● "+(cloudIssue||"Server bilan aloqa tekshirilmoqda");
 }
 function viewDataVersion(view){
   if(view==="profile")return JSON.stringify(currentUser && [currentUser.id,currentUser.name,currentUser.login,currentUser.profileInfo,currentUser.sharedExtras,currentUser.points,currentUser.activeFrame,currentUser.activeTitle]);
@@ -651,6 +702,7 @@ function viewDataVersion(view){
 
 async function restoreSessionOnLoad() {
   const loader = document.getElementById("bootLoader");
+  updateCloudIndicator();
   const verifyId = new URLSearchParams(location.search).get('verify');
   if (verifyId) { loader.hidden = true; return showCertificateVerification(verifyId); }
   const savedUid = localStorage.getItem(SESSION_KEY);
@@ -928,6 +980,7 @@ function toggleMobileSidebar() {
 }
 
 function updateTopbar() {
+  updateCloudIndicator();
   currentUser = DB.users.find(u => u.id === currentUser.id) || currentUser;
   document.getElementById("topUserName").innerHTML = memberLink(currentUser.id, currentUser.name);
   let sub = "";

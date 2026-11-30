@@ -271,38 +271,18 @@ const STORE_CATALOG = [
 ];
 
 const AI_TOPICS = [
-  {
-    title: "Kvadrat tenglama formulasi",
-    matches: /kvadrat tenglama|diskriminant/,
-    answer: "ax² + bx + c = 0 tenglamada a ≠ 0. Avval D = b² − 4ac ni hisoblang. D > 0 bo‘lsa, ikkita ildiz bor: x₁,₂ = (−b ± √D) / (2a). D = 0 bo‘lsa, x = −b / (2a). D < 0 bo‘lsa, haqiqiy ildiz yo‘q.\nMasalan, x² − 5x + 6 = 0 uchun D = 25 − 24 = 1. Ildizlar 2 va 3."
-  },
-  {
-    title: "Pifagor teoremasi",
-    matches: /pifagor|gipotenuza/,
-    answer: "To‘g‘ri burchakli uchburchakda a va b — katetlar, c — gipotenuza. Ular orasidagi bog‘lanish: a² + b² = c².\nMasalan, katetlar 3 sm va 4 sm bo‘lsa, c = √(9 + 16) = 5 sm."
-  },
-  {
-    title: "Nyuton qonunlari",
-    matches: /n[yi]uton|newton/,
-    answer: "1. Natijaviy kuch nol bo‘lsa, jism tinch qoladi yoki tekis va to‘g‘ri chiziq bo‘ylab harakat qiladi.\n2. Natijaviy kuch massaning tezlanishga ko‘paytmasiga teng: F = ma. Masalan, 2 kg jismga 6 N natijaviy kuch ta’sir etsa, tezlanish 3 m/s² bo‘ladi.\n3. Ikki jism bir-biriga miqdori teng, yo‘nalishi qarama-qarshi kuchlar bilan ta’sir qiladi. Bu kuchlar turli jismlarga ta’sir qiladi."
-  },
-  {
-    title: "Kimyoviy bog‘lanish turlari",
-    matches: /kimyoviy boglanish|kovalent|ion boglanish|metall boglanish/,
-    answer: "Ion bog‘lanish qarama-qarshi zaryadlangan ionlarning tortilishidan hosil bo‘ladi, masalan, NaCl da.\nKovalent bog‘lanishda atomlar umumiy elektron juftini hosil qiladi, masalan, H₂ da.\nMetall bog‘lanishda musbat metall ionlari va erkin harakatlanuvchi elektronlar orasida tortishish bor, masalan, misda."
-  },
-  {
-    title: "Insho rejasi tuzish",
-    matches: /insho|esse rejasi/,
-    answer: "«Kitob o‘qishning foydasi» mavzusini olaylik.\n1. Kirish. Kitob o‘qish siz uchun nega muhimligini ayting.\n2. Asosiy qism. Bir fikr va bitta aniq misol keltiring: qaysi kitob qaysi masalaga qarashingizni o‘zgartirdi?\n3. Xulosa. Misolingizdan qanday xulosa chiqardingiz? Uni bir-ikki jumlada yozing."
-  },
-  {
-    title: "Ingliz tili zamonlari",
-    matches: /ingliz (tili |tilidagi )?zamon|present simple|past simple|future simple/,
-    answer: "Oddiy zamonlarni bir xil fe’l bilan solishtiring.\nPresent Simple — odat: I play football every day. Men har kuni futbol o‘ynayman.\nPast Simple — o‘tgan ish: I played football yesterday. Men kecha futbol o‘ynadim.\nFuture Simple — kelasi ish: I will play football tomorrow. Men ertaga futbol o‘ynayman."
-  }
+ {title:"IlmNuri nima?",matches:/ilmnuri|platforma|sayt haqida/,answer:"IlmNuri — o‘quvchilar, ustozlar va maktab ma’muriyati uchun raqamli ta’lim platformasi. Unda vazifalar, testlar, chatlar, e’lonlar, reyting va mukofotlar mavjud."},
+ {title:"Ball yig‘ish",matches:/ball|ochko|missiya/,answer:"Fan testlari, vazifalar va kunlik missiyalar orqali ball to‘plang. Joriy balans profilingizda ko‘rinadi."},
+ {title:"Reyting",matches:/reyting|top reyting/,answer:"Top reyting bo‘limida haftalik va umumiy natijalarni kuzating."},
+ {title:"Sertifikat",matches:/sertifikat|diplom/,answer:"1200 ball yig‘ib mukofotlar bo‘limida sertifikat olish imkoniyati mavjud."},
+ {title:"Vazifalar",matches:/vazifa|topshiriq/,answer:"Vazifalar bo‘limida ustoz topshiriqlari va muddatlar ko‘rinadi. Vazifani ochib javobingizni yuboring."},
+ {title:"Testlar",matches:/test/,answer:"Testlar bo‘limida sinf va fan bo‘yicha test tanlang. Ballar test yakunida hisoblanadi."},
+ {title:"Chat va guruhlar",matches:/chat|guruh|kanal/,answer:"Chatlar bo‘limida sizga tegishli suhbatlar mavjud. Yangi suhbat uchun + tugmasini bosing."},
+ {title:"Profil sozlamalari",matches:/profil|avatar|login|parol|sozlama/,answer:"Profil bo‘limida ma’lumotlar, avatar va sozlamalarni boshqaring. Parolingizni hech kimga bermang."},
+ {title:"E’lonlar",matches:/elon|bildirishnoma/,answer:"Maktab e’lonlari bo‘limida rasmiy xabarlar joylanadi. Telefon bildirishnomalarini shu bo‘lim orqali yoqing."},
+ {title:"Ilovani o‘rnatish",matches:/ornat|pwa|yangilanish/,answer:"Profil orqali Ilovani o‘rnatish tugmasidan foydalaning. Yangi versiyalar avtomatik tekshiriladi."},
+ {title:"Mukofotlar",matches:/mukofot|ramka|unvon/,answer:"Mukofotlar bo‘limida ballga ramka va unvon oling, profil orqali faollashtiring."}
 ];
-
 function questionPoints(question) {
   return Number.isInteger(question.points) && question.points >= 5 && question.points <= 10 ? question.points : 10;
 }
@@ -393,6 +373,8 @@ let rankingTab = "weekly";
 let adminTab = "users";
 let adminSearch = "";
 let adminRoleFilter = "all";
+let adminStatusFilter="all",adminSort="name",adminPage=1;
+let lastCloudSync=0,cloudConnected=false;
 
 function calculateSpentPoints(user) {
   if (typeof user.spentPoints === "number" && user.spentPoints > 0) return user.spentPoints;
@@ -563,8 +545,10 @@ async function pullFromCloud(silent = true, signal) {
       const snapshot = await res.json();
       if (!snapshot || typeof snapshot !== "object") throw new Error("Empty database");
       acceptCloudSnapshot(snapshot);
+      lastCloudSync=Date.now();cloudConnected=true;
       return true;
     } catch (error) {
+      cloudConnected=false;
       console.warn("IlmNuri sync read",error);
       if (!silent || currentUser) syncWarning();
       return false;
@@ -628,27 +612,33 @@ async function manualCloudPull() {
   }
 }
 
-setInterval(async () => {
-  if ((!currentUser && !pendingChanges.length) || syncJobs || document.hidden || !navigator.onLine) return;
-  const box = document.getElementById("mainContent");
-  const oldChats = currentView === "chats" ? chatListVersion() : null;
-  const oldView=currentView, oldData=viewDataVersion(oldView);
-  const updated = pendingChanges.length || pendingUserIds.size ? await pushToCloud() : await pullFromCloud(true);
-  if (updated && currentUser) {
-    updateTopbar();
-    if (currentView === "chats" && chatListVersion() !== oldChats) {
-      renderChats(document.getElementById("mainContent"));
-    } else if (oldView===currentView && ["ranking","admin","dashboard"].includes(currentView) && (box.dataset.roster !== rosterVersion() || oldData!==viewDataVersion(currentView)) && !document.activeElement?.matches("input,textarea,select")) {
-      if (currentView === "ranking") renderRanking(box);
-      else if (currentView === "admin") renderAdmin(box);
-      else renderDashboard(box);
-    } else if(oldView===currentView && oldData!==viewDataVersion(currentView) && !document.activeElement?.matches("input,textarea,select") && document.getElementById("modalBackdrop").classList.contains("hidden")){
-      if(currentView==="announcements")renderAnnouncements(box);
-      if(currentView==="tasks")renderTasks(box);
-      if(currentView==="student_certs")renderStudentCertsForTeacher(box);
-    }
+let refreshRunning=false,lastRefreshAttempt=0;
+async function refreshSharedData(force=false){
+ if((!currentUser&&!pendingChanges.length)||syncJobs||refreshRunning||document.hidden||!navigator.onLine)return;
+ if(!force&&Date.now()-lastRefreshAttempt<(currentView==="admin"?1800:4000))return;
+ lastRefreshAttempt=Date.now();refreshRunning=true;
+ try{
+  const ok=pendingChanges.length||pendingUserIds.size?await pushToCloud():await pullFromCloud(true);
+  if(ok&&currentUser){
+   updateTopbar();
+   const box=document.getElementById("mainContent"),view=currentView,version=view==="chats"?chatListVersion():viewDataVersion(view);
+   const field=document.activeElement,preserve=view==="admin"&&field?.matches("[oninput='filterAdminUsers(this)']"),cursor=preserve?field.selectionStart:null;
+   if(document.getElementById("modalBackdrop").classList.contains("hidden")&&(!field?.matches("input,textarea,select,[contenteditable=true]")||preserve)&&box.dataset.liveVersion!==version){
+    const renderers={admin:renderAdmin,ranking:renderRanking,dashboard:renderDashboard,chats:renderChats,tasks:renderTasks,announcements:renderAnnouncements,student_certs:renderStudentCertsForTeacher,profile:renderProfile};
+    if(renderers[view]){renderers[view](box);box.dataset.liveVersion=version;}
+    if(preserve){const input=box.querySelector("[oninput='filterAdminUsers(this)']");input?.focus({preventScroll:true});input?.setSelectionRange(cursor,cursor);}
+   }
   }
-},4000);
+ }finally{refreshRunning=false;updateAdminSyncStatus();}
+}
+setInterval(()=>refreshSharedData(),2000);
+window.addEventListener("online",()=>refreshSharedData(true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSharedData(true);});
+function updateAdminSyncStatus(){
+ const node=document.getElementById("adminLiveStatus");if(!node)return;
+ node.dataset.connected=String(cloudConnected);
+ node.textContent=cloudConnected?"● Server ulangan · "+new Date(lastCloudSync).toLocaleTimeString("uz-UZ"):"● Server bilan aloqa tekshirilmoqda";
+}
 function viewDataVersion(view){
   if(view==="profile")return JSON.stringify(currentUser && [currentUser.id,currentUser.name,currentUser.login,currentUser.profileInfo,currentUser.sharedExtras,currentUser.points,currentUser.activeFrame,currentUser.activeTitle]);
   if(view==="announcements")return JSON.stringify(DB.announcements);
@@ -1034,6 +1024,7 @@ function showViewLoader(label) {
 
 async function navigate(viewId, openChat = false) {
   const version = resetViewLoader();
+  if(viewId==="admin"&&currentUser?.role!=="admin")viewId="dashboard";
   if (viewId !== "chats" || currentView !== "chats") chatThreadOpen = openChat;
   currentView = viewId;
   document.getElementById("sidebar").classList.remove("open");
@@ -1077,6 +1068,7 @@ async function navigate(viewId, openChat = false) {
   else if (viewId === "announcements") renderAnnouncements(box);
   else if (viewId === "profile") renderProfile(box);
   else if (viewId === "admin") renderAdmin(box);
+  box.dataset.liveVersion=viewId==="chats"?chatListVersion():viewDataVersion(viewId);
 }
 
 /* ================= 1. BOSH SAHIFA ================= */
@@ -1924,17 +1916,17 @@ function saveTeacherTest() {
 function renderAI(box) {
   box.innerHTML = `
     <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.ai} AI ustoz</h2>
-    <p class="page-sub">Oflayn yordamchi. Mavzuni tanlang yoki arifmetik misol yozing.</p></div></header>
+    <p class="page-sub">IlmNuri platformasi bo‘yicha yordamchi · Faqat saytga oid savollar.</p></div></header>
     <div class="card">
       <div class="ai-topics" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
         ${AI_TOPICS.map(topic => `<button type="button" class="react-btn">${safeText(topic.title)}</button>`).join("")}
       </div>
       <div id="aiHistory" class="ilm-ai-thread" role="log" aria-label="Yordamchi bilan suhbat" aria-live="polite">
         <div class="msg-bubble"><div class="msg-meta"><span>IlmNuri</span></div>
-        <div>Assalomu alaykum, ${safeText(currentUser.name)}! Masalan, (12 + 8) × 3 ni hisoblab beraman.</div></div>
+        <div>Assalomu alaykum, ${safeText(currentUser.name)}! IlmNuri bo‘yicha savol bering: vazifalar, reyting, ballar, profil yoki sozlamalar.</div></div>
       </div>
       <form onsubmit="askAI(event)" style="display:flex;gap:8px;">
-        <input aria-label="Savol yoki misol" id="aiPrompt" placeholder="Savol yoki misol yozing…" required />
+        <input aria-label="IlmNuri bo‘yicha savol" id="aiPrompt" maxlength="500" placeholder="IlmNuri haqida so‘rang…" required />
         <button type="submit" class="btn-primary" style="width:auto;margin:0;">So‘rash</button>
       </form>
     </div>`;
@@ -1944,58 +1936,19 @@ function renderAI(box) {
   });
 }
 
-// Precedence climbing keeps arithmetic independent of JavaScript evaluation.
-function calculateTutorExpression(expression) {
-  const tokens = expression.match(/(?:\d+(?:\.\d*)?|\.\d+)|\*\*|[^\s]/g) || [];
-  if (!tokens.length || tokens.length > 256) throw new Error("Ifodani qisqartirib, qayta yozing.");
-  const precedence = {"+":1, "-":1, "*":2, "/":2, "^":4, "**":4};
-  const invalid = () => new Error("Ifodadagi sonlar, amallar va qavslarni tekshiring.");
-  let index = 0;
-  function parse(minimum) {
-    const token = tokens[index++];
-    let value;
-    if (token === "(") {
-      value = parse(0);
-      if (tokens[index++] !== ")") throw invalid();
-    } else if (token === "+" || token === "-") {
-      value = (token === "-" ? -1 : 1) * parse(3);
-    } else if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
-      value = Number(token);
-    } else {
-      throw invalid();
-    }
-    while (precedence[tokens[index]] >= minimum) {
-      const op = tokens[index++];
-      const power = op === "^" || op === "**";
-      const right = parse(precedence[op] + (power ? 0 : 1));
-      if (op === "/" && right === 0) throw new Error("Nolga bo‘lish mumkin emas.");
-      if (power) value = value ** right;
-      else if (op === "*") value *= right;
-      else if (op === "/") value /= right;
-      else if (op === "+") value += right;
-      else value -= right;
-    }
-    if (!Number.isFinite(value)) throw new Error("Bu natijani hisoblash imkoni bo‘lmadi.");
-    return value;
-  }
-  const result = parse(0);
-  if (index !== tokens.length) throw invalid();
-  return Number(result.toPrecision(15));
+function tutorAnswer(question){
+ const q=String(question).toLowerCase().replace(/['‘’ʻʼ`]/g,"").trim();
+ if(/^(salom|assalomu alaykum|rahmat)[!?. ]*$/.test(q))return "IlmNuri bo‘yicha yordam berishga tayyorman.";
+ if(/maxfiy|api.?key|token|parol.*(boshqa|hamma|admin)/.test(q))return "Maxfiy ma’lumotlar va boshqa foydalanuvchilarning parollarini ko‘rsatmayman.";
+ if(/mening|menda|qancha|nechta|qoldi/.test(q)&&currentUser){
+  if(/ball|balans/.test(q))return "Joriy balansingiz: "+(currentUser.points||0)+" ball. Haftalik ball: "+(currentUser.weeklyPoints||0)+".";
+  if(/sertifikat/.test(q))return "Sertifikatlaringiz: "+DB.certificates.filter(c=>c.studentId===currentUser.id).length+" ta.";
+  if(/foydalanuvchi|oquvchi/.test(q)&&currentUser.role==="admin")return "Jami "+DB.users.length+" foydalanuvchi.";
+ }
+ if(/admin|boshqaruv panel/.test(q))return currentUser?.role==="admin"?"Boshqaruv panelida foydalanuvchilar, vazifalar, e’lonlar, sertifikatlar va chatlarni boshqaring.":"Boshqaruv paneli faqat administratorlar uchun.";
+ const topic=AI_TOPICS.find(t=>t.matches.test(q));
+ return topic?topic.answer:"Men faqat IlmNuri platformasi va uning funksiyalari haqida javob beraman. Savolingizni sayt bo‘limiga bog‘lab yozing.";
 }
-
-function tutorAnswer(question) {
-  const text = question.toLowerCase().replace(/['‘’ʻʼ`]/g, "");
-  const expression = text.replace(/^\s*hisobla(?:ng)?\s*:?\s*/, "")
-    .replace(/[×·]/g, "*").replace(/[÷:]/g, "/").replace(/−/g, "-")
-    .replace(/(\d),(?=\d)/g, "$1.").replace(/\s*(?:=\s*)?\?*\s*$/, "").trim();
-  if (/^[\d+*/().^\s-]+$/.test(expression)) {
-    try { return `${question.replace(/[=?\s]+$/, "")} = ${calculateTutorExpression(expression)}`; }
-    catch (error) { return error.message; }
-  }
-  const topic = AI_TOPICS.find(item => item.matches.test(text));
-  return topic ? topic.answer : "Bu savol uchun tayyor javob yo‘q. Yuqoridan biror mavzuni tanlang yoki 18 ÷ (2 + 4) kabi misol yozing.";
-}
-
 function showTutorAnswer(question) {
   const history = document.getElementById("aiHistory");
   const answer = tutorAnswer(question);
@@ -2612,7 +2565,7 @@ function deleteAnn(id) {
 
 /* ================= 11. SUPER ADMIN PANELI ================= */
 function filterAdminUsers(input) {
-  adminSearch = input.value;
+  adminSearch = input.value;adminPage=1;
   const cursor = input.selectionStart;
   const box = document.getElementById("mainContent");
   renderAdmin(box);
@@ -2624,23 +2577,25 @@ function filterAdminUsers(input) {
 }
 
 function renderAdmin(box) {
+  if(currentUser?.role!=="admin")return;
   box.dataset.roster = rosterVersion();
+  box.dataset.liveVersion=viewDataVersion("admin");
   const studentsCount = DB.users.filter(u => u.role === "student").length;
   const teachersCount = DB.users.filter(u => u.role === "teacher" || u.role === "homeroom").length;
   const bannedCount = DB.users.filter(u => u.banned).length;
 
   const filteredUsers = DB.users.filter(u => {
-    const matchesSearch = u.name.toLowerCase().includes(adminSearch.toLowerCase()) ||
-                          u.login.toLowerCase().includes(adminSearch.toLowerCase());
+    const matchesSearch = [u.name,u.login,u.grade].some(v=>String(v||"").toLowerCase().includes(adminSearch.toLowerCase()));
     const matchesRole = adminRoleFilter === "all" || u.role === adminRoleFilter;
-    return matchesSearch && matchesRole;
-  });
-
+    return matchesSearch && matchesRole && (adminStatusFilter==="all"||(adminStatusFilter==="banned")===Boolean(u.banned));
+  }).sort((a,b)=>adminSort==="points"?(b.points||0)-(a.points||0):String(a.name).localeCompare(String(b.name),"uz"));
+  const totalPages=Math.max(1,Math.ceil(filteredUsers.length/25));adminPage=Math.min(adminPage,totalPages);
+  const pageUsers=filteredUsers.slice((adminPage-1)*25,adminPage*25);
   box.innerHTML = `
     <header class="ilm-page-head">
       <div>
         <h2 class="page-title">${ICONS.admin} Boshqaruv paneli</h2>
-        <p class="page-sub" style="margin:0;">Barcha foydalanuvchilar, ballar va tizim boshqaruvi</p>
+        <p class="page-sub" style="margin:0;">Barcha foydalanuvchilar, ballar va tizim boshqaruvi</p><span id="adminLiveStatus" class="ilm-admin-live" role="status"></span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-secondary" onclick="manualCloudPull()">Yangilash</button>
@@ -2679,28 +2634,29 @@ function renderAdmin(box) {
     ${adminTab === 'users' ? `
       <div class="card" style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
         <input type="text" placeholder="Ism yoki login bo'yicha qidirish..." aria-label="Foydalanuvchini qidirish" value="${safeText(adminSearch)}" oninput="filterAdminUsers(this)" style="flex:2;min-width:200px;" />
-        <select onchange="adminRoleFilter=this.value;renderAdmin(document.getElementById('mainContent'))" style="flex:1;min-width:150px;">
-          <option value="all" ${adminRoleFilter === 'all' ? 'selected' : ''}>Barcha rollar</option>
+        <select onchange="adminRoleFilter=this.value;adminPage=1;renderAdmin(document.getElementById('mainContent'))" style="flex:1;min-width:150px;">
+          <option value="all" ${adminRoleFilter === 'all' ? 'selected' : ''}>Barcha rollar</option><option value="admin" ${adminRoleFilter==="admin"?"selected":""}>Administratorlar</option>
           <option value="student" ${adminRoleFilter === 'student' ? 'selected' : ''}>O'quvchilar</option>
           <option value="teacher" ${adminRoleFilter === 'teacher' ? 'selected' : ''}>Fan o'qituvchilari</option>
           <option value="homeroom" ${adminRoleFilter === 'homeroom' ? 'selected' : ''}>Sinf rahbarlari</option>
         </select>
       </div>
 
+      <div class="ilm-admin-filters"><select aria-label="Hisob holati" onchange="adminStatusFilter=this.value;adminPage=1;renderAdmin(document.getElementById('mainContent'))">${[["all","Barcha holatlar"],["active","Faol"],["banned","Bloklangan"]].map(([k,v])=>`<option value="${k}" ${adminStatusFilter===k?"selected":""}>${v}</option>`).join("")}</select><select aria-label="Saralash" onchange="adminSort=this.value;adminPage=1;renderAdmin(document.getElementById('mainContent'))">${[["name","Ism bo‘yicha"],["points","Ball bo‘yicha"]].map(([k,v])=>`<option value="${k}" ${adminSort===k?"selected":""}>${v}</option>`).join("")}</select><span>${filteredUsers.length} natija</span><button class="btn-secondary" onclick="exportAdminUsers()">CSV hisobot</button></div>
       <div class="card" style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:760px;">
           <thead>
             <tr style="border-bottom:1.5px solid var(--border);color:var(--muted);font-size:12px;">
               <th style="padding:10px;">Foydalanuvchi</th>
               <th style="padding:10px;">Rol / Sinf</th>
-              <th style="padding:10px;">Login / Parol</th>
+              <th style="padding:10px;">Login</th>
               <th style="padding:10px;">Balans / Jami</th>
               <th style="padding:10px;">Holat</th>
               <th style="padding:10px;">Boshqaruv</th>
             </tr>
           </thead>
           <tbody>
-            ${filteredUsers.map(u => `
+            ${pageUsers.map(u => `
               <tr style="border-bottom:1px solid var(--border-soft);${u.banned ? 'background:#FFF1F2;' : ''}">
                 <td style="padding:10px;display:flex;align-items:center;gap:8px;">
                   ${renderAvatarHTML(u, 32, 12)}
@@ -2710,7 +2666,7 @@ function renderAdmin(box) {
                   </div>
                 </td>
                 <td style="padding:10px;">${u.role} ${u.grade || u.subject || ''}</td>
-                <td style="padding:10px;"><code>${u.login}</code> / <code>${u.pass}</code></td>
+                <td style="padding:10px;"><code>${safeText(u.login)}</code></td>
                 <td style="padding:10px;"><strong>${u.points}</strong> / ${getTotalEarnedPoints(u)}</td>
                 <td style="padding:10px;">
                   ${u.banned ? `<span class="badge badge-red">Bloklangan</span>` : `<span class="badge badge-green">Faol</span>`}
@@ -2733,6 +2689,7 @@ function renderAdmin(box) {
       </div>
     ` : ''}
 
+    ${adminTab==="users"?`<div class="ilm-admin-paging"><button class="btn-secondary" ${adminPage===1?"disabled":""} onclick="adminPage--;renderAdmin(document.getElementById('mainContent'))">Oldingi</button><span>${adminPage} / ${totalPages} sahifa</span><button class="btn-secondary" ${adminPage===totalPages?"disabled":""} onclick="adminPage++;renderAdmin(document.getElementById('mainContent'))">Keyingi</button></div>`:""}
     ${adminTab === 'rooms' ? `
       <div class="card">
         <h3 style="color:var(--text);font-size:16px;margin-bottom:12px;">Barcha Guruh va Kanallar</h3>
@@ -2781,8 +2738,15 @@ function renderAdmin(box) {
       </div>
     ` : ''}
   `;
+  updateAdminSyncStatus();
 }
 
+function exportAdminUsers(){
+ if(currentUser?.role!=="admin")return;
+ const csv=v=>'"'+String(v??"").replace(/^[=+@-]/,"'function openAdminCreateUserModal() {").replace(/"/g,'""')+'"';
+ const rows=[["Ism","Login","Rol","Sinf","Ball","Holat"],...DB.users.map(u=>[u.name,u.login,u.role,u.grade,u.points,u.banned?"Bloklangan":"Faol"])];
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(row=>row.map(csv).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="IlmNuri-foydalanuvchilar.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function openAdminCreateUserModal() {
   openModal(`
     <h3 style="color:var(--text);margin-bottom:12px;">Yangi Foydalanuvchi Qo'shish</h3>
@@ -2842,9 +2806,9 @@ function openAdminEditUserModal(uid) {
   if (!u) return;
   openModal(`
     <h3 style="color:var(--text);margin-bottom:12px;">Foydalanuvchini Tahrirlash</h3>
-    <div class="form-group"><label>Ism Familiya</label><input id="admEdName" value="${u.name}" /></div>
-    <div class="form-group"><label>Login</label><input id="admEdLogin" value="${u.login}" /></div>
-    <div class="form-group"><label>Parol</label><input id="admEdPass" value="${u.pass}" /></div>
+    <div class="form-group"><label>Ism Familiya</label><input id="admEdName" value="${safeText(u.name)}" /></div>
+    <div class="form-group"><label>Login</label><input id="admEdLogin" value="${safeText(u.login)}" /></div>
+    <div class="form-group"><label>Parol</label><input id="admEdPass" type="password" autocomplete="new-password" placeholder="Yangi parol (ixtiyoriy)" /></div>
     ${u.role !== 'admin' ? `
       <div class="form-group"><label>Sinf</label>
         <select id="admEdGrade">${CLASSES.map(c => `<option value="${c}" ${c === u.grade ? 'selected' : ''}>${c}</option>`).join("")}</select>

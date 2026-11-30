@@ -199,6 +199,18 @@ window.addEventListener("appinstalled", () => {
   if (button) { button.disabled = true; button.lastElementChild.textContent = "Ilova o‘rnatilgan"; }
 });
 function adaptTables(){document.querySelectorAll("#mainContent table,#modalCard table").forEach(table=>{if(table.parentElement.classList.contains("mos-table-scroll"))return;const wrap=document.createElement("div");wrap.className="mos-table-scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Jadval");table.before(wrap);wrap.append(table)});const meta=document.querySelector("meta[name=theme-color]");if(meta)meta.content=document.documentElement.dataset.theme==="dark"?"#182235":"#ffffff";}
-let iconQueued=false;const iconObserver=new MutationObserver(()=>{if(iconQueued)return;iconQueued=true;requestAnimationFrame(()=>{iconQueued=false;replaceIcons();adaptTables()})});iconObserver.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+let iconQueued=false;
+const observeOptions={childList:true,subtree:true};
+const iconObserver=new MutationObserver(records=>{
+  if(iconQueued || !records.some(r=>r.addedNodes.length))return;
+  iconQueued=true;
+  requestAnimationFrame(()=>{
+    iconQueued=false;
+    iconObserver.disconnect();
+    try { replaceIcons(); adaptTables(); }
+    finally { iconObserver.observe(document.body,observeOptions); }
+  });
+});
+iconObserver.observe(document.body,observeOptions);
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{mountNav();mountTools();},{once:true});else{mountNav();mountTools();}
 })();

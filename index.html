@@ -1,13 +1,79 @@
 <!DOCTYPE html>
-<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="theme-color" content="#214b4d"><meta name="description" content="IlmNuri — raqamli ta’lim platformasi"><title>IlmNuri — Raqamli ta’lim platformasi</title><link rel="icon" href="./assets/icon-48.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./assets/css/supabase-app.css"></head>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#214b4d">
+  <meta name="description" content="IlmNuri — raqamli ta’lim platformasi">
+  <title>IlmNuri — Raqamli ta’lim platformasi</title>
+  <link rel="icon" href="./assets/icon-48.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+  <link rel="stylesheet" href="./assets/css/experience.css">
+  <link rel="stylesheet" href="./assets/css/supabase-app.css">
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem("ilmnuri-theme") ||
+        localStorage.getItem("maktabos_theme_v1") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch {}
+  </script>
+</head>
 <body>
-<header><a class="brand" href="./"><img src="./assets/icon-192.png" alt="" width="38" height="38"><span>IlmNuri</span></a><div class="header-actions"><span id="status" role="status">Server tekshirilmoqda…</span><button id="theme" type="button" class="secondary" aria-label="Rang mavzusini almashtirish">◐</button><button id="logout" type="button" class="secondary" hidden>Chiqish</button></div></header>
-<main id="auth"><section class="auth-card panel"><div class="auth-mark"><img src="./assets/icon-192.png" width="60" height="60" alt=""><h1>IlmNuri</h1><p class="muted">Yagona raqamli ta’lim platformasi</p></div>
-<form id="login"><h2>Hisobga kirish</h2><label>Email<input name="email" type="email" required autocomplete="email" placeholder="Email manzilingiz"></label><label>Parol<input name="password" type="password" required autocomplete="current-password" placeholder="Parolingiz"></label><button type="submit">Kirish</button><button type="button" id="showReg" class="secondary">Ro‘yxatdan o‘tish</button></form>
-<form id="register" hidden><h2>Yangi hisob</h2><label>Ism va familiya<input name="name" required maxlength="120" autocomplete="name"></label><label>Login<input name="login" required minlength="3" maxlength="40" autocomplete="username" placeholder="Lotin harflari va raqamlar"></label><label>Sinf<select name="grade" required><option value="">Sinfni tanlang</option><option>5-sinf</option><option>6-sinf</option><option>7-sinf</option><option>8-sinf</option><option>9-sinf</option><option>10-sinf</option><option>11-sinf</option></select></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Parol<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button type="submit">Hisob yaratish</button><button type="button" id="showLogin" class="secondary">Kirishga qaytish</button></form>
-<p class="muted auth-note">Hisoblar yangi xavfsiz tizimda yaratiladi. Administrator va ustoz huquqlari server orqali beriladi.</p></section></main>
-<main id="app" hidden><aside><span class="section-label">ASOSIY MENYU</span><nav id="nav" aria-label="Asosiy menyu"></nav></aside><section class="content" id="view" aria-live="polite"><div class="panel">Ma’lumotlar yuklanmoqda…</div></section></main>
-<div id="toast" role="status" hidden></div><noscript>IlmNuri ishlashi uchun JavaScript yoqilgan bo‘lishi kerak.</noscript>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("ilmnuri-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){};document.getElementById("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("ilmnuri-theme",t)}catch(e){}};</script>
-<script type="module" src="./assets/supabase-app.js"></script>
+  <main id="authScreen" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand-logo"><img class="brand-crest" src="./assets/icon-192.png" alt=""> IlmNuri</div>
+      <h1 class="auth-intro">O‘quvchilar, ustozlar va maktab boshqaruvi uchun raqamli ta’lim platformasi</h1>
+      <div class="tabs" aria-label="Hisob">
+        <button type="button" class="tab-btn active" id="showLogin" aria-pressed="true">Kirish</button>
+        <button type="button" class="tab-btn" id="showReg" aria-pressed="false">Ro‘yxatdan o‘tish</button>
+      </div>
+      <form id="login" method="post" onsubmit="return false">
+        <label class="form-group">Email<input type="email" name="email" autocomplete="email" required placeholder="Email manzilingiz"></label>
+        <label class="form-group">Parol<input type="password" name="password" autocomplete="current-password" required placeholder="Parolingizni kiriting"></label>
+        <button type="submit" class="btn-primary">Kabinetga kirish</button>
+      </form>
+      <form id="register" method="post" onsubmit="return false" hidden>
+        <label class="form-group">Ism va familiya<input name="name" required maxlength="120" autocomplete="name"></label>
+        <label class="form-group">Login<input name="login" required minlength="3" maxlength="40" autocomplete="username"></label>
+        <label class="form-group">Sinf<select name="grade" required><option value="">Sinfni tanlang</option><option>5-sinf</option><option>6-sinf</option><option>7-sinf</option><option>8-sinf</option><option>9-sinf</option><option>10-sinf</option><option>11-sinf</option></select></label>
+        <label class="form-group">Email<input type="email" name="email" required autocomplete="email"></label>
+        <label class="form-group">Parol<input type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="Kamida 8 ta belgi"></label>
+        <button type="submit" class="btn-primary">IlmNuriga qo‘shilish</button>
+      </form>
+      <p id="authStatus" role="status">Server tekshirilmoqda…</p>
+    </section>
+  </main>
+  <div id="appScreen" class="app-shell" hidden>
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="brand-logo"><img class="brand-crest" src="./assets/icon-192.png" alt=""> IlmNuri</div>
+        <nav class="nav-menu" id="nav" aria-label="Asosiy menyu"></nav>
+      </div>
+    </aside>
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="shell-account">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Menyuni ochish">☰</button>
+          <div><strong id="topUserName"></strong><small id="topUserSub"></small></div>
+        </div>
+        <div class="shell-tools">
+          <button type="button" class="mos-tool-btn" id="sectionSearch" aria-label="Bo‘limlarni qidirish"></button>
+          <button type="button" class="mos-tool-btn" data-page="ann" id="notices" aria-label="Maktab e’lonlari"></button>
+          <button type="button" class="mos-tool-btn" id="theme" aria-label="Rang rejimini almashtirish"></button>
+          <button type="button" data-page="profile" id="topAvatarHolder" aria-label="Profilni ochish"></button>
+        </div>
+      </header>
+      <div id="viewLoader" class="ilm-view-loader" hidden>
+        <div class="ilm-loader" role="status"><span class="ilm-loader-mark" aria-hidden="true"><img src="./assets/icon-192.png" width="54" height="54" alt=""></span><strong>IlmNuri</strong><span class="ilm-loader-message">Yuklanmoqda…</span></div>
+      </div>
+      <main id="mainContent" class="content-area" tabindex="-1"></main>
+    </div>
+    <nav class="bottom-nav" id="mobileBottomNav" aria-label="Tezkor menyu"></nav>
+  </div>
+  <dialog id="shellDialog"><div id="dialogBody"></div><button type="button" id="dialogClose" class="btn-secondary">Yopish</button></dialog>
+  <div id="toastStack"><div id="toast" class="toast" role="status" hidden></div></div>
+  <noscript>IlmNuri ishlashi uchun JavaScript’ni yoqing.</noscript>
+  <script type="module" src="./assets/supabase-app.js" onerror="document.getElementById('authStatus').textContent='Ilovani yuklab bo‘lmadi. Internetga ulanib sahifani qayta oching.'"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});let controlled=!!navigator.serviceWorker.controller, pending=false;function safe(){return !document.hidden&&!document.activeElement?.matches("input,textarea,select")&&![...document.querySelectorAll("input:not([type=hidden]),textarea")].some(x=>x.type==="radio"?x.checked:x.value!==x.defaultValue)&&!document.querySelector("button:disabled");}function apply(){if(!safe())return;if(pending){location.reload();return;}if(reg.waiting)reg.waiting.postMessage("activate-update");}navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled){pending=true;apply();}controlled=true;});reg.addEventListener("updatefound",()=>reg.installing?.addEventListener("statechange",apply));apply();setInterval(()=>{if(navigator.onLine)reg.update().catch(()=>{});apply()},60000);setInterval(apply,3000)}catch(e){console.warn("PWA",e)}})}</script></body></html>

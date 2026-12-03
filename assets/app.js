@@ -182,7 +182,7 @@ function openMember(id) {
     ${certificates.map(c=>`<button class="btn-secondary" data-certificate="${safeText(c.id)}">${safeText(c.title)}</button>`).join("")}
     ${!awards.length && !certificates.length ? "<p>Hali mukofot olinmagan.</p>" : ""}</div>
     <div class="member-actions"><button class="btn-secondary" onclick="closeModal()">Yopish</button>
-    ${id === currentUser.id ? '<button class="btn-primary" onclick="openEditProfileModal()">Ma’lumot kiritish</button>' : `<button class="btn-primary" data-chat="${safeText(id)}">Chat yozish</button>`}</div>`);
+    ${id === currentUser.id ? '<button class="btn-primary" onclick="openEditProfileModal()">Profilni tahrirlash</button>' : `<button class="btn-primary" data-chat="${safeText(id)}">Chat yozish</button>`}</div>`);
 }
 
 document.addEventListener("click", event => {
@@ -1348,7 +1348,7 @@ function openPasswordModal() {
     <h3>Parolni almashtirish</h3>
     <input type="text" class="visually-hidden" name="username" autocomplete="username" value="${safeText(currentUser.login)}" tabindex="-1" aria-hidden="true">
     <div class="form-group"><label for="currentPass">Amaldagi parol</label><div class="auth-password"><input type="password" id="currentPass" autocomplete="current-password" required><button type="button" class="auth-reveal" aria-controls="currentPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div></div>
-    <div class="form-group"><label for="newPass">Yangi parol</label><div class="auth-password"><input type="password" id="newPass" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="newPasswordHint" required><button type="button" class="auth-reveal" aria-controls="newPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div><small class="auth-hint" id="newPasswordHint">Kamida 15 belgi kiriting.</small></div>
+    <div class="form-group"><label for="newPass">Yangi parol</label><div class="auth-password"><input type="password" id="newPass" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="newPasswordHint" required><button type="button" class="auth-reveal" aria-controls="newPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div><small class="auth-hint" id="newPasswordHint">Kamida 8 belgi kiriting.</small></div>
     <p class="auth-feedback" role="alert" hidden></p>
     <div class="password-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Bekor qilish</button><button type="submit" class="btn-primary">Parolni saqlash</button></div>
   </form>`);
@@ -1713,7 +1713,7 @@ function openAdminCreateUserModal() {
       <select id="admNewSubj">${SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join("")}</select>
     </div>
     <div class="form-group"><label>Login</label><input id="admNewLogin" placeholder="Login" /></div>
-    <div class="form-group"><label for="admNewPass">Parol</label><div class="auth-password"><input type="password" id="admNewPass" autocomplete="new-password" minlength="15" maxlength="128" placeholder="Kamida 15 belgi" required><button type="button" class="auth-reveal" aria-controls="admNewPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div></div>
+    <div class="form-group"><label for="admNewPass">Parol</label><div class="auth-password"><input type="password" id="admNewPass" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Kamida 8 belgi" required><button type="button" class="auth-reveal" aria-controls="admNewPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
       <button class="btn-primary" style="width:auto;margin:0;" onclick="adminCreateUser()">Yaratish</button>

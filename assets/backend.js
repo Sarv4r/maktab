@@ -89,7 +89,7 @@ async function restoreSessionOnLoad() {
   }
 }
 function validateNewPassword(password) {
-  if (Array.from(password).length < 15) throw Error("Yangi parol kamida 15 belgidan iborat bo‘lishi kerak.");
+  if (Array.from(password).length < 8) throw Error("Yangi parol kamida 8 belgidan iborat bo‘lishi kerak.");
   if (new TextEncoder().encode(password).length > 72) throw Error("Parol juda uzun. Qisqaroq parol tanlang.");
 }
 async function usernameSession(login,password) {

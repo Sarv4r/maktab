@@ -59,6 +59,7 @@
       <button id="tabRegBtn" aria-pressed="false" aria-controls="registerForm" class="tab-btn" onclick="switchAuthTab('register')">Ro‘yxatdan o‘tish</button>
     </div>
 
+    <div class="access-panels">
     <!-- LOGIN FORM -->
     <form id="loginForm" onsubmit="handleLogin(event)">
       <div class="form-group">
@@ -98,12 +99,18 @@
       </div>
       <div class="form-group">
         <label for="regPass">Parol yarating</label>
-        <div class="auth-password"><input type="password" id="regPass" name="password" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="passwordHint" required><button type="button" class="auth-reveal" aria-controls="regPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div>
+        <div class="auth-password"><input type="password" id="regPass" name="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="passwordHint" required><button type="button" class="auth-reveal" aria-controls="regPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div>
       </div>
-      <small id="passwordHint" class="auth-hint password-help">Kamida 15 belgi. Bir nechta so‘zdan iborat parol ishlatishingiz mumkin.</small>
+      <small id="passwordHint" class="auth-hint password-help">Kamida 8 belgi. Bir nechta so‘zdan iborat parol ishlatishingiz mumkin.</small>
       <p id="regFeedback" class="auth-feedback" role="alert" hidden></p>
       <button type="submit" id="regSubmitBtn" class="btn-primary">IlmNuriga qo‘shilish</button>
     </form>
+    </div>
+    <details class="privacy-note"><summary>Maxfiylik siyosati</summary>
+      <p>IlmNuri hisobingizni yuritish uchun login, ism va sinfni saqlaydi. Profilingiz, ballaringiz va mukofotlaringizni tizimga kirgan boshqa foydalanuvchilar ko‘rishi mumkin.</p>
+      <p>Chat xabarlarini suhbat a’zolari o‘qiydi. Hisoblar, test natijalari va xabarlar Supabase orqali saqlanadi. Brauzer kirish seansi, mavzu va qoralamalarni qurilmada saqlaydi.</p>
+      <p>Profil ma’lumotlarini sozlamalarda tahrirlashingiz mumkin. Hisobni o‘chirish uchun IlmNuri administratoriga murojaat qiling.</p>
+    </details>
     </div>
   </div>
 </div>

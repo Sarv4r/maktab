@@ -1056,3 +1056,21 @@ button.member-avatar {cursor:pointer}
 @media screen and (min-width:2300px), screen and (min-width:1000px) and (min-resolution:1.6dppx) {
   :root {--ilm-library:url("../library-3840.webp")}
 }
+
+/* Reserve the taller form's intrinsic height so the tabs keep their position. */
+.access-panels {display:grid;align-items:start}
+.access-panels>form {grid-area:1/1;min-width:0}
+.access-panels>form.hidden {display:block!important;visibility:hidden;pointer-events:none}
+#authScreen {min-height:100svh}
+#authScreen .auth-card {animation:none}
+.privacy-note {margin-top:1rem;color:var(--muted);font-size:.87rem;line-height:1.55}
+.privacy-note summary {cursor:pointer;color:var(--ilm-ink);font-weight:600}
+#modalCard:has(.member-head) {padding:clamp(16px,3vw,28px);background:var(--surface)}
+#modalCard .member-head {background:var(--ilm-banner);color:white;padding:1.2rem;border:0;border-radius:16px;gap:1rem}
+#modalCard .member-head h2 {color:white;margin:0;overflow-wrap:anywhere}
+#modalCard .member-head p {color:#ddf3ee;margin:.3rem 0 0}
+#modalCard .member-stats {display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:1rem 0}
+#modalCard .member-stats>div {background:var(--ilm-soft);color:var(--ilm-ink);border-radius:12px;padding:.85rem}
+#modalCard .member-stats dd {margin:.2rem 0 0;font-weight:700}
+#modalCard .member-actions {gap:.65rem;margin-top:1.1rem}
+@media(max-width:999px){#authScreen {align-items:flex-start;padding-top:clamp(1rem,5svh,3rem)}}

@@ -35,7 +35,7 @@ return result;
 }
 function openSearch(){
   if(!user())return;
-  window.openModal('<div class="mos-search-head"><span aria-hidden="true">⌕</span><input id="mosSearchInput" aria-label="Qidiruv so‘zi" placeholder="Ism, vazifa yoki e’lonni qidiring..." autocomplete="off"><button type="button" class="btn-secondary" aria-label="Qidiruvni yopish" onclick="closeModal()">✕</button></div><div id="mosSearchResults" class="mos-search-results"></div>');
+  window.openModal('<div class="mos-search-head"><span aria-hidden="true">⌕</span><input id="mosSearchInput" aria-label="Qidiruv so‘zi" placeholder="Ism, vazifa yoki e’lonni qidiring..." autocomplete="off"><button type="button" class="btn-secondary" aria-label="Qidiruvni yopish" onclick="closeModal()">✕</button></div><div id="globalGroupMatch" class="group-match" aria-live="polite"></div><div id="mosSearchResults" class="mos-search-results"></div>');
   const modal=$("#modalCard"),input=$("#mosSearchInput"),results=$("#mosSearchResults");
   modal.setAttribute("role","dialog");
   modal.setAttribute("aria-modal","true");
@@ -43,6 +43,7 @@ function openSearch(){
   const headings={"Foydalanuvchi":"Foydalanuvchilar","Kanal":"Chatlar","Vazifa":"Vazifalar","E’lon":"E’lonlar"};
   function render(){
     const query=input.value.trim();
+    lookupGroup(input,$("#globalGroupMatch"));
     searchResults=catalog(query);
     results.scrollTop=0;
     results.innerHTML=searchResults.map((x,i)=>{

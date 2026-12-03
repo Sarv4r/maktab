@@ -533,7 +533,7 @@ function openChatCreateMenu() {
   openModal(`<section class="ilm-new-chat" role="dialog" aria-modal="true" aria-labelledby="newChatHeading">
     <h3 id="newChatHeading">Yangi suhbat</h3>
     <button type="button" onclick="openDirectChatModal()">${ICONS.user}<span>Shaxsiy chat</span></button>
-    <button type="button" onclick="openCreateRoomModal('group')">${ICONS.chat}<span>Guruh yaratish</span></button>
+    ${mayCreateGroup() ? `<button type="button" onclick="groupEditor()">${ICONS.chat}<span>Guruh yaratish</span></button>` : ""}
     ${currentUser.role!=="student" ? `<button type="button" onclick="openCreateRoomModal('channel')">${ICONS.news}<span>Kanal yaratish</span></button>` : ""}
     <button type="button" class="btn-secondary" onclick="closeModal();document.querySelector('.ilm-chat-fab')?.focus()">Bekor qilish</button>
   </section>`);
@@ -573,7 +573,7 @@ function renderChats(box) {
       <aside class="chat-sidebar" data-filter="${activeFilter}">
         <header class="ilm-chat-title"><h2>Chatlar</h2></header>
         <label class="ilm-room-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input id="chatRoomSearch" class="ilm-chat-search" type="search" aria-label="Chatlarni qidirish" placeholder="Chatlarni qidirish" oninput="filterChatList(this)"></label>
+          <input id="chatRoomSearch" class="ilm-chat-search" type="search" aria-label="Chatlarni qidirish" placeholder="Chat yoki @guruh_username" oninput="filterChatList(this);lookupGroup(this,document.getElementById('groupMatch'))"></label><div id="groupMatch" class="group-match" aria-live="polite"></div>
         <div class="ilm-chat-filters" role="group" aria-label="Chat turi">${filters.map(([key,label]) => 
           `<button type="button" data-filter="${key}" aria-pressed="${key===activeFilter}" onclick="filterChatList(this)">${label}${counts[key] ? ` <span>${counts[key]}</span>` : ""}</button>`).join("")}</div>
         <div class="chat-list">
@@ -597,7 +597,7 @@ function renderChats(box) {
             <div class="ilm-thread-title"><strong>${contact ? memberLink(contact.id,contact.name) : safeText(activeRoom.name)}</strong>
               <small>${kind(activeRoom)}${activeRoom.type==="direct" ? "" : " · "+(activeRoom.id===generalId ? DB.users.length : activeRoom.members?.length || 0)+" a’zo"}${activeRoom.desc && activeRoom.desc !== kind(activeRoom) ? " · "+safeText(activeRoom.desc) : ""}</small></div>
             <details class="ilm-chat-menu"><summary aria-label="Suhbat amallari">⋮</summary><div>
-              <button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}
+              ${activeRoom.type==="group" && mayCreateGroup() && activeRoom.creatorId===currentUser.id ? `<button data-id="${safeText(activeRoom.id)}" onclick="groupEditor(this.dataset.id)">A’zolar va so‘rovlar</button>`:""}<button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}
             </div></details>
           </header>
           ${activeRoom.pinned ? `
@@ -666,6 +666,7 @@ function renderChats(box) {
   }
   const search = box.querySelector("#chatRoomSearch");
   search.value = query;
+  if(query)lookupGroup(search,box.querySelector("#groupMatch"));
   filterChatList(search);
   const filterBar = box.querySelector(".ilm-chat-filters");
   filterBar.scrollLeft = filterScroll;
@@ -694,11 +695,11 @@ function clearReply() {
 
 function openCreateRoomModal(type = "group") {
   openModal(`
-    <h3 style="margin-bottom:14px;color:var(--text);">Yangi Guruh yoki Kanal</h3>
+    <h3 style="margin-bottom:14px;color:var(--text);">Yangi kanal</h3>
     <div class="form-group"><label>Nomi</label><input id="newRoomName" placeholder="Masalan: 9-sinf Fizika klubi" /></div>
     <div class="form-group"><label>Turi</label>
       <select id="newRoomType">
-        <option value="group">Guruh</option>
+        
         ${currentUser.role!=="student" ? '<option value="channel" '+(type==="channel"?"selected":"")+'>Kanal</option>' : ""}
       </select>
     </div>

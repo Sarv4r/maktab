@@ -1075,3 +1075,10 @@ button.member-avatar {cursor:pointer}
 #modalCard .member-actions {gap:.65rem;margin-top:1.1rem}
 @media(max-width:999px){#authScreen {align-items:flex-start;padding-top:clamp(1rem,5svh,3rem)}}
 #authScreen .tab-btn {transform:none;transition:background-color .15s,color .15s; border:1px solid transparent}
+
+#groupEditor {display:grid;gap:1rem} #groupEditor .form-group {display:grid;gap:.35rem;margin:0}
+#groupEditor fieldset,.group-inbox {padding:.8rem;border:1px solid var(--border);border-radius:12px}
+.group-picks {max-height:32dvh;overflow:auto}.group-picks label:not([hidden]),.group-request,.group-match:not(:empty){display:flex;gap:.7rem;align-items:center;padding:.65rem;flex-wrap:wrap}
+.group-picks input[type=checkbox]{width:1.2rem;height:1.2rem}.group-picks small {display:block;color:var(--muted)}
+.group-request button {padding:.5rem;border:1px solid var(--border);background:var(--surface);color:var(--ilm-ink);border-radius:7px}
+.group-match:not(:empty){background:var(--ilm-soft);justify-content:space-between;border-radius:10px;margin:.45rem}.group-match strong{overflow-wrap:anywhere}

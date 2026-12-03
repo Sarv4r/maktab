@@ -473,7 +473,7 @@ button.member-avatar {cursor:pointer}
   #appScreen #mainContent[data-page="admin"] tbody td:first-child .member-avatar {width:40px!important;height:40px!important}
   #appScreen #mainContent[data-page="admin"] tbody td:first-child > div {padding-left:0;min-width:0;max-width:100%}
   #appScreen #mainContent[data-page="admin"] tbody td:nth-child(2)::before {content:"Rol / Sinf"}
-  #appScreen #mainContent[data-page="admin"] tbody td:nth-child(3)::before {content:"Login / Parol"}
+  #appScreen #mainContent[data-page="admin"] tbody td:nth-child(3)::before {content:"Foydalanuvchi nomi"}
   #appScreen #mainContent[data-page="admin"] tbody td:nth-child(4)::before {content:"Balans / Jami"}
   #appScreen #mainContent[data-page="admin"] tbody td:nth-child(5)::before {content:"Holat"}
   #appScreen #mainContent[data-page="admin"] tbody td:nth-child(n+2):nth-child(-n+5)::before {display:block;font-size:11px;font-weight:600;color:var(--workspace-muted);margin-bottom:4px}
@@ -945,12 +945,114 @@ button.member-avatar {cursor:pointer}
 
 #authScreen .form-group label {font-weight:600}
 #authScreen input,#authScreen select {min-height:46px}
-#authScreen .auth-password {position:relative}
-#authScreen .auth-password input {padding-inline-end:88px;width:100%}
-#authScreen .auth-reveal {position:absolute;inset-block:2px;inset-inline-end:3px;padding:0 12px;border:0;background:transparent;color:var(--ilm-ink);border-radius:8px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
 #authScreen .auth-hint {display:block;margin:6px 0 0;color:var(--muted);font-size:.8rem;line-height:1.45}
 #authScreen .auth-feedback {margin:0 0 12px;color:var(--accent);font-size:.9rem}
 #authScreen button:focus-visible {outline:2px solid var(--ilm-ink);outline-offset:2px}
 #authScreen button:disabled {opacity:.7;cursor:wait}
 @media(max-width:600px){#authScreen input,#authScreen select {font-size:16px}}
 @media(prefers-reduced-motion:reduce){#authScreen .auth-card {animation:none}}
+
+.ilm-symbols {position:absolute;pointer-events:none;overflow:hidden}
+.auth-password {position:relative;display:grid;align-items:center}
+.auth-password input {width:100%;min-width:0;min-height:3rem;padding-inline-end:3.4rem}
+.auth-reveal {position:absolute;inset-inline-end:.2rem;inset-block:0;margin-block:auto;width:2.75rem;height:2.75rem;display:grid;place-items:center;color:var(--ilm-ink);background:transparent;border:0;border-radius:.6rem;cursor:pointer}
+.auth-reveal svg,.lock-icon {width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.auth-reveal:hover,.auth-reveal:focus-visible {background:var(--ilm-soft)}
+.auth-reveal:focus-visible {outline:2px solid var(--ilm-ink);outline-offset:-2px}
+.auth-reveal .hide-icon,.auth-reveal[aria-pressed="true"] .show-icon {display:none}
+.auth-reveal[aria-pressed="true"] .hide-icon {display:inline}
+#changePasswordForm h3 {margin:0 0 1.25rem}
+#changePasswordForm .auth-hint {display:block;margin-top:.45rem;color:var(--muted);font-size:.875rem}
+#changePasswordForm .auth-feedback {color:var(--accent);margin-block:.75rem}
+.password-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.password-actions button {width:auto;margin:0}
+.visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#authScreen .password-help {margin-block:-.4rem 1rem}
+:root {
+  --bg:#f4f9fc;--text:#14273d;--muted:#506079;
+  --ilm-accent:#087369;--ilm-ink:#075d55;--ilm-soft:#dcf6ee;--ilm-rule:#b5dcd3;
+  --ilm-banner:linear-gradient(115deg,#11334a 4%,#124e58 58%,#0b7169);
+  --ilm-halo:#bceee4;--ilm-sky:#deedfc;--ilm-light:#fff3d3;
+}
+:root[data-theme="dark"] {
+  --bg:#0c1928;--text:#f0f7ff;--muted:#b0c1d3;
+  --ilm-accent:#18665f;--ilm-ink:#9cebd9;--ilm-soft:#173d3c;--ilm-rule:#33635f;
+  --ilm-banner:linear-gradient(115deg,#122b42,#16474e 65%,#19544f);
+  --ilm-halo:#164039;--ilm-sky:#172b45;--ilm-light:#302d27;
+}
+#authScreen {
+  align-items:safe center;
+  background:radial-gradient(ellipse at 12% 16%,var(--ilm-halo),transparent 50%),
+             radial-gradient(ellipse at 88% 84%,var(--ilm-sky),transparent 49%),
+             radial-gradient(ellipse at 100% 0%,var(--ilm-light),transparent 40%),var(--bg);
+}
+#authScreen .auth-card {width:min(100%,29.5rem);max-width:none;padding:clamp(1.3rem,4vw,2.45rem);border-radius:1.35rem;border-top:4px solid #d6ac61;box-shadow:0 1.25rem 4.8rem #183e491a}
+#authScreen .brand-crest {width:2.85rem;height:2.85rem}
+#authScreen .tabs {margin-block:1.45rem}
+#authScreen .form-group :is(input,select),#changePasswordForm input:not(.visually-hidden) {font-size:1rem}
+#authScreen .access-brand p {margin:.65rem 0 0;font-size:.95rem;line-height:1.55;color:var(--muted)}
+#authScreen .btn-primary {min-height:2.95rem;font-size:.95rem;box-shadow:0 4px 14px #08736920}
+#authScreen .btn-primary:hover {filter:brightness(1.08)}
+#appScreen .ilm-page-head,#appScreen #mainContent .mos-hero,#appScreen :is(.profile-summary,.ilm-test-head,.ilm-ranking-head) {background:var(--ilm-banner)}
+#appScreen .card,#appScreen .account-panel {border-color:var(--border-soft)}
+@media screen and (min-width:1600px) {
+  html {font-size:clamp(100%,.65vw,150%)}
+  #appScreen {--workspace-sidebar:clamp(17rem,15vw,20rem)}
+  #appScreen #mainContent {max-width:96rem;padding:clamp(2rem,2.6vw,4rem)}
+  #appScreen .topbar {min-height:4.4rem;padding-inline:2.2rem}
+  #appScreen .sidebar {padding:1.6rem 1rem}
+  #appScreen .sidebar .brand-logo {font-size:1.5rem}
+  #appScreen .nav-item {font-size:1rem;min-height:2.95rem;padding-inline:.9rem}
+  #appScreen .nav-item-left svg {width:1.25rem;height:1.25rem}
+  #appScreen .home-shortcut,#appScreen .ilm-test-row button {min-height:2.9rem}
+  #appScreen .account-profile {max-width:49rem}
+  #appScreen .card {padding:1.35rem}
+  #authScreen .tab-btn,#authScreen label {font-size:.95rem}
+  #authScreen .auth-card {padding:2.4rem}
+  #authScreen .tab-btn,#authScreen .form-group :is(input,select) {min-height:2.9rem}
+}
+
+/* Stockholm Public Library photograph by Susan Q Yin (Unsplash, 2JIvboGLeho).
+   Responsive, locally hosted WebP artwork is loaded only in layouts that display it. */
+@media screen and (min-width:1000px) {
+  :root {--ilm-library:url("../library-1200.webp")}
+  #authScreen .auth-card {
+    display:grid;grid-template-columns:minmax(0,1.08fr) minmax(22rem,.92fr);
+    width:min(90vw,68rem);min-height:31rem;overflow:hidden;padding:0;
+    border:1px solid var(--ilm-rule);border-radius:1.5rem;
+    box-shadow:0 1.8rem 5.5rem rgb(16 51 58 / .16);
+  }
+  #authScreen .access-brand {
+    position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;
+    padding:clamp(2rem,3.8vw,4.2rem);background:#103c42;color:white;
+  }
+  #authScreen .access-brand::before,#authScreen .access-brand::after {
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  }
+  #authScreen .access-brand::before {background:var(--ilm-library) center/cover no-repeat}
+  #authScreen .access-brand::after {background:linear-gradient(180deg,rgba(8,32,37,.04) 12%,rgba(7,37,43,.26) 42%,#082c34 100%)}
+  #authScreen .access-brand .brand-logo {flex-direction:column;align-items:flex-start;gap:.9rem;margin:0;color:#fff;font-size:clamp(2.65rem,4.9vw,4.35rem);line-height:1.05}
+  #authScreen .access-brand .brand-crest {width:3.3rem;height:3.3rem;border:1px solid rgb(255 255 255 / .38);border-radius:.85rem}
+  #authScreen .access-brand p {margin:.85rem 0 0;max-width:28ch;color:#e5f8f4;font-size:1.05rem}
+  #authScreen .access-forms {align-self:center;padding:clamp(1.8rem,3.4vw,3.4rem);min-width:0}
+  #authScreen .tabs {margin:0 0 1.55rem}
+  #appScreen .ilm-page-head.home-header {
+    min-height:8.8rem;align-content:center;padding:1.8rem 2.2rem;
+    background:linear-gradient(95deg,#103a46 15%,rgba(10,66,69,.96) 48%,rgba(5,34,37,.74) 100%),var(--ilm-library) 50% 47%/cover;
+  }
+}
+@media screen and (min-width:1600px) {
+  #appScreen #mainContent[data-page="dashboard"] {max-width:84rem}
+  #appScreen .home-stats {margin:1.1rem 0;padding:1.2rem 0}
+  #appScreen .home-stats div {padding-inline:1.35rem}
+  #appScreen .home-shortcuts {gap:.85rem;margin-block:1.05rem}
+  #appScreen .home-shortcut svg {width:1.25rem;height:1.25rem}
+  #appScreen .ilm-tests,#appScreen .ilm-ranking {max-width:53rem}
+  #appScreen .ilm-test-row {padding:1rem 1.25rem}
+  #appScreen .profile-summary,#appScreen .ilm-test-head,#appScreen .ilm-ranking-head {padding:1.7rem 2rem}
+  #appScreen .topbar .mos-tool-btn {min-width:2.7rem;min-height:2.7rem}
+  #authScreen .auth-card {padding:0}
+}
+@media screen and (min-width:2300px), screen and (min-width:1000px) and (min-resolution:1.6dppx) {
+  :root {--ilm-library:url("../library-3840.webp")}
+}

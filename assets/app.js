@@ -198,11 +198,15 @@ function togglePassword(button) {
   const field=document.getElementById(button.getAttribute("aria-controls"));
   const reveal=field.type === "password";
   field.type=reveal ? "text" : "password";
-  button.textContent=reveal ? "Yashirish" : "Ko‘rsatish";
+
   button.setAttribute("aria-pressed", String(reveal));
   button.setAttribute("aria-label", reveal ? "Parolni yashirish" : "Parolni ko‘rsatish");
 }
+function concealPasswords(container) {
+  container.querySelectorAll('.auth-reveal[aria-pressed="true"]').forEach(togglePassword);
+}
 function switchAuthTab(tab) {
+  concealPasswords(document.getElementById("authScreen"));
   document.getElementById("tabRegBtn").setAttribute("aria-pressed",String(tab==="register"));
   document.getElementById("tabLoginBtn").setAttribute("aria-pressed",String(tab==="login"));
   document.querySelectorAll(".auth-feedback").forEach(el=>{el.hidden=true;});
@@ -1223,7 +1227,7 @@ function renderProfile(box) {
     <article class="account-profile" data-owner="${safeText(currentUser.id)}">
       <header class="profile-summary">
         <div class="profile-heading">
-          <div class="profile-brand"><img src="./assets/icon-48.png" width="24" height="24" alt="">IlmNuri</div>
+          <div class="profile-brand"><img src="./assets/icon-48.png" srcset="./assets/icon-48.png 1x, ./assets/icon-192.png 3x" width="24" height="24" alt="">IlmNuri</div>
           <label class="profile-camera" title="Profil rasmini almashtirish">${ICONS.camera}<span>Rasm</span>
             <input type="file" aria-label="Profil rasmini tanlash" accept="image/*" onchange="uploadProfilePhoto(event)">
           </label>
@@ -1244,6 +1248,7 @@ function renderProfile(box) {
         <fieldset class="profile-sharing"><legend>Boshqalarga profilda ko‘rsatish</legend>
           ${extraProfileFields.map(([key,label]) => `<label><span>${label}</span><input type="checkbox" ${Object.hasOwn(currentUser.sharedExtras || {},key) ? "checked" : ""} onchange="setExtraVisibility('${key}',this)"></label>`).join("")}
         </fieldset>
+        <button type="button" class="account-action" onclick="openPasswordModal()"><span class="account-icon"><svg class="lock-icon" aria-hidden="true"><use href="#password-key"></use></svg></span>Parolni almashtirish</button>
         <button type="button" class="account-action" id="profileNightMode" aria-pressed="${document.documentElement.dataset.theme === 'dark'}" onclick="document.getElementById('themeToggleBtn').click()">
           <span class="account-icon"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z"/></svg></span>Tungi rejim<span class="profile-switch" aria-hidden="true"></span>
         </button>
@@ -1338,6 +1343,18 @@ function toggleProfileSettings(button) {
 
 
 
+function openPasswordModal() {
+  openModal(`<form id="changePasswordForm" onsubmit="changePassword(event)">
+    <h3>Parolni almashtirish</h3>
+    <input type="text" class="visually-hidden" name="username" autocomplete="username" value="${safeText(currentUser.login)}" tabindex="-1" aria-hidden="true">
+    <div class="form-group"><label for="currentPass">Amaldagi parol</label><div class="auth-password"><input type="password" id="currentPass" autocomplete="current-password" required><button type="button" class="auth-reveal" aria-controls="currentPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div></div>
+    <div class="form-group"><label for="newPass">Yangi parol</label><div class="auth-password"><input type="password" id="newPass" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="newPasswordHint" required><button type="button" class="auth-reveal" aria-controls="newPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div><small class="auth-hint" id="newPasswordHint">Kamida 15 belgi kiriting.</small></div>
+    <p class="auth-feedback" role="alert" hidden></p>
+    <div class="password-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Bekor qilish</button><button type="submit" class="btn-primary">Parolni saqlash</button></div>
+  </form>`);
+  document.getElementById("currentPass").focus();
+}
+
 function openEditProfileModal() {
   const extras = ownProfileExtras();
   const today = new Date();
@@ -1349,7 +1366,6 @@ function openEditProfileModal() {
     ${profileFields.map(([k,label]) => `<div class="form-group"><label for="profile-${k}">${label}</label><textarea rows="2" maxlength="320" id="profile-${k}">${safeText(currentUser.profileInfo?.[k])}</textarea></div>`).join("")}
     <div class="form-group"><label>Ism va Familiya</label><input id="edName" value="${safeText(currentUser.name)}" /></div>
     <div class="form-group"><label>Login</label><input id="edLogin" minlength="3" maxlength="40" autocapitalize="none" value="${safeText(currentUser.login)}" /></div>
-    <div class="form-group"><label>Yangi Parol</label><input id="edPass" type="password" autocomplete="new-password" placeholder="O‘zgartirish uchun kiriting" /></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
       <button class="btn-primary" style="width:auto;margin:0;" onclick="saveProfileEdit()">Saqlash</button>
@@ -1697,7 +1713,7 @@ function openAdminCreateUserModal() {
       <select id="admNewSubj">${SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join("")}</select>
     </div>
     <div class="form-group"><label>Login</label><input id="admNewLogin" placeholder="Login" /></div>
-    <div class="form-group"><label>Parol</label><input id="admNewPass" placeholder="Parol" /></div>
+    <div class="form-group"><label for="admNewPass">Parol</label><div class="auth-password"><input type="password" id="admNewPass" autocomplete="new-password" minlength="15" maxlength="128" placeholder="Kamida 15 belgi" required><button type="button" class="auth-reveal" aria-controls="admNewPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
       <button class="btn-primary" style="width:auto;margin:0;" onclick="adminCreateUser()">Yaratish</button>
@@ -1821,7 +1837,12 @@ function openModal(html) {
   document.getElementById("modalCard").innerHTML = html;
   document.getElementById("modalBackdrop").classList.remove("hidden");
 }
-function closeModal() { document.getElementById("modalBackdrop").classList.add("hidden"); }
+function closeModal() {
+  const card=document.getElementById("modalCard");
+  concealPasswords(card);
+  card.querySelectorAll('input[type="password"]').forEach(input=>{input.value="";});
+  document.getElementById("modalBackdrop").classList.add("hidden");
+}
 function closeModalOnBg(e) { if (e.target.id === "modalBackdrop") closeModal(); }
 
 /* IlmNuri premium theme switch */

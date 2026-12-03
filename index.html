@@ -29,6 +29,11 @@
   <link rel="stylesheet" href="./assets/css/experience.css">
 </head>
 <body>
+<svg class="ilm-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="eye-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="eye-hidden" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 5.1c.5-.1 1-.1 1.4-.1 6.5 0 10 7 10 7a20 20 0 0 1-3 3.8M6.5 6.7A21 21 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.1-1.2M10 10a3 3 0 0 0 4 4"/></symbol>
+  <symbol id="password-key" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+</svg>
 
 <div id="bootLoader" class="ilm-boot-loader">
   <div class="ilm-loader" role="status" aria-live="polite" aria-atomic="true">
@@ -44,9 +49,11 @@
 <!-- ================= AUTH SCREEN ================= -->
 <div id="authScreen" class="auth-wrap">
   <div class="auth-card">
-    <div class="brand-logo" role="heading" aria-level="1"><img class="brand-crest" src="./assets/icon-192.png" alt=""> IlmNuri</div>
-    <p style="font-size:13px;color:var(--muted);">O‘quvchilar va ustozlar uchun raqamli ta’lim platformasi.</p>
-
+    <header class="access-brand">
+      <h1 class="brand-logo"><img class="brand-crest" src="./assets/icon-192.png" srcset="./assets/icon-192.png 192w, ./assets/icon-512.png 512w" sizes="(min-width: 2400px) 80px, 48px" width="48" height="48" alt="">IlmNuri</h1>
+      <p>O‘quvchilar va ustozlar uchun raqamli ta’lim platformasi.</p>
+    </header>
+    <div class="access-forms">
     <div class="tabs" role="group" aria-label="Hisobga kirish usuli">
       <button id="tabLoginBtn" aria-pressed="true" aria-controls="loginForm" class="tab-btn active" onclick="switchAuthTab('login')">Kirish</button>
       <button id="tabRegBtn" aria-pressed="false" aria-controls="registerForm" class="tab-btn" onclick="switchAuthTab('register')">Ro‘yxatdan o‘tish</button>
@@ -56,11 +63,11 @@
     <form id="loginForm" onsubmit="handleLogin(event)">
       <div class="form-group">
         <label for="loginUser">Foydalanuvchi nomi</label>
-        <input type="text" id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false" name="username" placeholder="Foydalanuvchi nomingiz" required />
+        <input type="text" id="loginUser" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" name="username" placeholder="Foydalanuvchi nomingiz" required />
       </div>
       <div class="form-group">
         <label for="loginPass">Parol</label>
-        <div class="auth-password"><input type="password" id="loginPass" autocomplete="current-password" placeholder="Parolingizni kiriting" required /><button type="button" class="auth-reveal" aria-controls="loginPass" aria-pressed="false" aria-label="Parolni ko‘rsatish" onclick="togglePassword(this)">Ko‘rsatish</button></div>
+        <div class="auth-password"><input type="password" id="loginPass" name="password" autocomplete="current-password" required><button type="button" class="auth-reveal" aria-controls="loginPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div>
       </div>
       <p id="loginFeedback" class="auth-feedback" role="alert" hidden></p>
       <button type="submit" id="loginSubmitBtn" class="btn-primary">Kabinetga kirish</button>
@@ -91,11 +98,13 @@
       </div>
       <div class="form-group">
         <label for="regPass">Parol yarating</label>
-        <div class="auth-password"><input type="password" id="regPass" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Kamida 8 ta belgi" required /><button type="button" class="auth-reveal" aria-controls="regPass" aria-pressed="false" aria-label="Parolni ko‘rsatish" onclick="togglePassword(this)">Ko‘rsatish</button></div>
+        <div class="auth-password"><input type="password" id="regPass" name="password" autocomplete="new-password" minlength="15" maxlength="128" aria-describedby="passwordHint" required><button type="button" class="auth-reveal" aria-controls="regPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div>
       </div>
+      <small id="passwordHint" class="auth-hint password-help">Kamida 15 belgi. Bir nechta so‘zdan iborat parol ishlatishingiz mumkin.</small>
       <p id="regFeedback" class="auth-feedback" role="alert" hidden></p>
       <button type="submit" id="regSubmitBtn" class="btn-primary">IlmNuriga qo‘shilish</button>
     </form>
+    </div>
   </div>
 </div>
 
@@ -105,7 +114,7 @@
 
   <aside id="sidebar" class="sidebar">
     <div>
-      <div class="brand-logo" style="padding:4px 8px;"><img class="brand-crest" src="./assets/icon-192.png" alt=""> IlmNuri</div>
+      <div class="brand-logo" style="padding:4px 8px;"><img class="brand-crest" src="./assets/icon-192.png" srcset="./assets/icon-192.png 192w, ./assets/icon-512.png 512w" sizes="(min-width: 2400px) 72px, 48px" alt=""> IlmNuri</div>
       <nav id="navMenu" class="nav-menu"></nav>
     </div>
   </aside>
@@ -142,7 +151,7 @@
   <div id="modalCard" class="modal-card"></div>
 </div>
 
-<script async src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script async crossorigin="anonymous" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="./assets/app.js"></script>
 <script src="./assets/vendor/supabase.min.js"></script>
 <script src="./assets/backend.js"></script>

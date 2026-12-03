@@ -1,6 +1,7 @@
-const CACHE = "maktabos-public-shell-v61";
+const CACHE = "maktabos-public-shell-v62";
 const files = ["./", "./index.html", "./assets/css/styles.css", "./assets/css/experience.css",
   "./assets/app.js", "./assets/backend.js", "./assets/vendor/supabase.min.js", "./assets/experience.js", "./assets/phone.js", "./assets/icon-48.png", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.webmanifest"];
+const runtimeFiles = [...files, "./assets/library-1200.webp", "./assets/library-3840.webp"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache =>
     cache.addAll(files.map(path => new Request(path, {cache:"reload"})))));
@@ -20,7 +21,7 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || !event.request.url.startsWith(self.registration.scope)) return;
   const url = new URL(event.request.url);
   const navigation = event.request.mode === "navigate";
-  const path = navigation ? "./index.html" : files.find(file => new URL(file,self.registration.scope).pathname === url.pathname);
+  const path = navigation ? "./index.html" : runtimeFiles.find(file => new URL(file,self.registration.scope).pathname === url.pathname);
   if(!path)return;
   event.respondWith((async()=>{
     const cache = await caches.open(CACHE);

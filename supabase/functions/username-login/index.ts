@@ -18,8 +18,17 @@ Deno.serve(async req => {
     const payload = await req.json().catch(() => null);
     const login = typeof payload?.login === "string" ? payload.login.trim().toLowerCase() : "";
     const password = payload?.password;
-    if (!login || login.length > 100 || typeof password !== "string" || !password || password.length > 4096) return invalid();
+    if (!/^[a-z0-9_.-]{3,40}$/.test(login) || typeof password !== "string" || !password || password.length > 4096) return invalid();
     const privileged = {apikey:service, Authorization:"Bearer "+service};
+    const reservation = await fetch(base+"/rest/v1/rpc/reserve_username_login", {
+      method:"POST", headers:{...privileged,"Content-Type":"application/json"}, body:JSON.stringify({handle:login})
+    });
+    if (!reservation.ok) throw Error("login window");
+    const retry = await reservation.json();
+    if (!Number.isInteger(retry) || retry < 0) throw Error("login window");
+    if (retry > 0) return new Response(JSON.stringify({error:"Urinishlar chegarasiga yetildi. "+Math.ceil(retry/60)+" daqiqadan so‘ng qayta urining."}), {
+      status:429, headers:{...headers,"Retry-After":String(retry)}
+    });
     const query = new URLSearchParams({select:"id,banned",login:"eq."+login,limit:"1"});
     const roster = await fetch(base+"/rest/v1/profiles?"+query, {headers:privileged});
     if (!roster.ok) throw Error("profiles");

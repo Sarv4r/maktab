@@ -88,6 +88,42 @@ async function restoreSessionOnLoad() {
     await enterApp();
   }
 }
+function validateNewPassword(password) {
+  if (Array.from(password).length < 15) throw Error("Yangi parol kamida 15 belgidan iborat bo‘lishi kerak.");
+  if (new TextEncoder().encode(password).length > 72) throw Error("Parol juda uzun. Qisqaroq parol tanlang.");
+}
+async function usernameSession(login,password) {
+  const {data,error}=await client.functions.invoke("username-login",{body:{login,password}});
+  if(error){
+    const response=await error.context?.json?.().catch(()=>null);
+    throw Error(response?.error || "Kirish xizmatiga ulanib bo‘lmadi.");
+  }
+  return data;
+}
+async function changePassword(event) {
+  event.preventDefault();
+  const form=event.target;
+  const submit=form.querySelector('[type="submit"]');
+  const feedback=form.querySelector('[role="alert"]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  feedback.hidden=true;
+  try {
+    const password=rawValue("newPass"), current=rawValue("currentPass");
+    validateNewPassword(password);
+    if(password===current)throw Error("Yangi parol amaldagi paroldan farq qilishi kerak.");
+    const actor=sessionId;
+    const tokens=await usernameSession(currentUser.login,current);
+    const identity=await checked(client.auth.getUser(tokens.access_token));
+    if(identity.user.id!==actor || sessionId!==actor)throw Error("Yana tizimga kiring.");
+    await checked(client.auth.setSession(tokens));
+    await checked(client.auth.updateUser({password,current_password:current}));
+    if(form.isConnected)closeModal();
+    notify("Parol yangilandi.","success");
+  }catch(error){
+    feedback.textContent=error.message;feedback.hidden=false;
+  }finally{submit.disabled=false;}
+}
 async function handleAccess(e,create) {
   e.preventDefault();
   const btn=e.target.querySelector('button[type="submit"]');
@@ -103,17 +139,17 @@ async function handleAccess(e,create) {
     const login=formValue(create?"regLogin":"loginUser").toLowerCase();
     const password=rawValue(create?"regPass":"loginPass");
     if(!/^[a-z0-9_.-]{3,40}$/.test(login))throw Error("Foydalanuvchi nomi 3–40 belgidan iborat bo‘lishi kerak. Lotin harflari, raqam, nuqta yoki chiziqcha ishlating.");
-    if(create && (!formValue("regName") || password.length<8))throw Error("Ism va kamida 8 belgili parol kiriting.");
     if(create){
+      if(!formValue("regName"))throw Error("Ism va familiyangizni kiriting.");
+      validateNewPassword(password);
       const data=await checked(client.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,
         options:{data:{login,name:formValue("regName"),grade:formValue("regClass")}}}));
       if(!data.session)throw Error("Hisob tasdiqlanmadi.");
     }else{
-      const {data,error}=await client.functions.invoke("username-login",{body:{login,password}});
-      if(error){const message=await error.context?.json?.().catch(()=>null);throw Error(message?.error||"Kirish xizmatiga ulanib bo‘lmadi.");}
-      await checked(client.auth.setSession(data));
+      await checked(client.auth.setSession(await usernameSession(login,password)));
     }
     await restoreSessionOnLoad();
+    concealPasswords(e.target);
     e.target.reset();
   }catch(err){
     const text=err.message||"";
@@ -229,12 +265,9 @@ function saveProfileEdit(){
   const extras={};for(const [key] of extraProfileFields){const input=document.getElementById("extra-"+key);if(!input.reportValidity())return;extras[key]=input.value.trim();}
   const shared=Object.fromEntries(Object.keys(currentUser.sharedExtras).map(key=>[key,extras[key]||""]));
   const details=Object.fromEntries(profileFields.map(([k])=>[k,formValue("profile-"+k)]));
-  const password=rawValue("edPass");
   return change(async()=>{
-    if(password && password.length<8)throw Error("Parol kamida 8 belgidan iborat bo‘lishi kerak.");
     await rpc("classic_edit_profile",{display_name:formValue("edName"),handle:formValue("edLogin"),details:{...currentUser.profileInfo,...details,sharedExtras:shared}});
     localStorage.setItem("ilmnuri.profile."+sessionId,JSON.stringify(extras));
-    if(password)await checked(client.auth.updateUser({password}));
   },{message:"Profil saqlandi."});
 }
 function saveAnn(id){const record={title:formValue("annTitle"),body:formValue("annBody")};
@@ -259,6 +292,7 @@ async function adminCreateUser(){
   const login=formValue("admNewLogin").toLowerCase(),name=formValue("admNewName"),password=rawValue("admNewPass"),role=formValue("admNewRole"),grade=formValue("admNewGrade"),subject=formValue("admNewSubj");
   if(!name||!login||!password)return;
   return change(async()=>{
+    validateNewPassword(password);
     const signup=window.supabase.createClient(supabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"ilmnuri-create-account"}});
     const {user}=await checked(signup.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,options:{data:{name,login,grade}}}));
     await rpc("manage_account",{target:user.id,new_role:role,new_banned:false});

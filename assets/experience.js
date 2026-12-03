@@ -23,7 +23,7 @@ const roles={admin:"Administrator",student:"O‘quvchi",teacher:"O‘qituvchi",h
 const types={direct:"Shaxsiy chat",group:"Guruh",channel:"Kanal"};
 const query=q.trim().toLowerCase();
 if(!query)return [];
-(d.tasks||[]).forEach(x=>items.push({kind:"Vazifa",icon:"📚",title:x.title,detail:[x.subject||"Fan",x.teacherName].filter(Boolean).join(" · "),view:"tasks",terms:[x.title,x.subject,x.desc,x.teacherName]}));(d.announcements||[]).forEach(x=>items.push({kind:"E’lon",icon:"📢",title:x.title,detail:x.author||"Ma’muriyat",view:"announcements",terms:[x.title,x.body,x.author]}));(d.rooms||[]).filter(r=>u.role==="admin" || r.id==="r_general" || r.members?.includes(u.id)).forEach(x=>items.push({kind:"Kanal",icon:"💬",title:x.name,detail:types[x.type]||"Chat",roomId:x.id,view:"chats",terms:[x.name,x.desc]}));(d.users||[]).forEach(x=>items.push({kind:"Foydalanuvchi",icon:"👤",title:x.name,detail:[x.login && "@"+x.login,roles[x.role],x.grade||x.subject].filter(Boolean).join(" · "),memberId:x.id,terms:[x.name,x.login,x.login && "@"+x.login,x.grade,x.subject]}));const matches=items.filter(x=>x.terms.some(t=>String(t||"").toLowerCase().includes(query)));
+(d.tasks||[]).forEach(x=>items.push({kind:"Vazifa",icon:"📚",title:x.title,detail:[x.subject||"Fan",x.teacherName].filter(Boolean).join(" · "),view:"tasks",terms:[x.title,x.subject,x.desc,x.teacherName]}));(d.announcements||[]).forEach(x=>items.push({kind:"E’lon",icon:"📢",title:x.title,detail:x.author||"Ma’muriyat",view:"announcements",terms:[x.title,x.body,x.author]}));(d.rooms||[]).filter(r=>u.role==="admin" || r.is_public || r.creatorId===u.id || r.members?.includes(u.id)).forEach(x=>items.push({kind:"Kanal",icon:"💬",title:x.name,detail:types[x.type]||"Chat",roomId:x.id,view:"chats",terms:[x.name,x.desc]}));(d.users||[]).forEach(x=>items.push({kind:"Foydalanuvchi",icon:"👤",title:x.name,detail:[x.login && "@"+x.login,roles[x.role],x.grade||x.subject].filter(Boolean).join(" · "),memberId:x.id,terms:[x.name,x.login,x.login && "@"+x.login,x.grade,x.subject]}));const matches=items.filter(x=>x.terms.some(t=>String(t||"").toLowerCase().includes(query)));
 const result=[];
 for(const kind of ["Foydalanuvchi","Kanal","Vazifa","E’lon"]){
   const group=matches.filter(x=>x.kind===kind);
@@ -199,18 +199,6 @@ window.addEventListener("appinstalled", () => {
   if (button) { button.disabled = true; button.lastElementChild.textContent = "Ilova o‘rnatilgan"; }
 });
 function adaptTables(){document.querySelectorAll("#mainContent table,#modalCard table").forEach(table=>{if(table.parentElement.classList.contains("mos-table-scroll"))return;const wrap=document.createElement("div");wrap.className="mos-table-scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Jadval");table.before(wrap);wrap.append(table)});const meta=document.querySelector("meta[name=theme-color]");if(meta)meta.content=document.documentElement.dataset.theme==="dark"?"#182235":"#ffffff";}
-let iconQueued=false;
-const observeOptions={childList:true,subtree:true};
-const iconObserver=new MutationObserver(records=>{
-  if(iconQueued || !records.some(r=>r.addedNodes.length))return;
-  iconQueued=true;
-  requestAnimationFrame(()=>{
-    iconQueued=false;
-    iconObserver.disconnect();
-    try { replaceIcons(); adaptTables(); }
-    finally { iconObserver.observe(document.body,observeOptions); }
-  });
-});
-iconObserver.observe(document.body,observeOptions);
+let iconQueued=false;const iconObserver=new MutationObserver(()=>{if(iconQueued)return;iconQueued=true;requestAnimationFrame(()=>{iconQueued=false;replaceIcons();adaptTables()})});iconObserver.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{mountNav();mountTools();},{once:true});else{mountNav();mountTools();}
 })();

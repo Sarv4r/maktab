@@ -694,3 +694,4 @@ a{transition:color .2s ease}
 .theme-toggle:hover {transform:translateY(-1px);box-shadow:var(--shadow)}
 :root[data-theme="dark"] .theme-toggle {background:#202d43;border-color:#34435d;color:#f4d58b}
 @media(max-width:520px){.topbar{gap:8px}.theme-toggle{width:35px;height:35px;flex-basis:35px}}
+

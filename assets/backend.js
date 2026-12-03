@@ -1,0 +1,294 @@
+// The classic screens consume a view of the rows that Supabase permits this session to read.
+let client, sessionId, generalId, reading, busyWrite=false, testCache=null;
+const formValue=id=>document.getElementById(id).value.trim();
+const rawValue=id=>document.getElementById(id).value;
+const supabaseUrl="https://thjqulyoclnjtbvhfdli.supabase.co";
+const publishableKey="sb_publishable_5JfpcLywSRpw-Dt09GyITQ_Y5emrzSY";
+function connectBackend(){
+  if(!client)client=window.supabase.createClient(supabaseUrl,publishableKey,{auth:{storageKey:"ilmnuri-auth-v2"}});
+}
+async function checked(query) {
+  const {data,error}=await query;
+  if(error) throw Error(error.message);
+  return data;
+}
+async function allRows(table,columns="*",key="id") {
+  const list=[];
+  for(let start=0;;start+=500) {
+    const rows=await checked(client.from(table).select(columns).order(key).range(start,start+499));
+    list.push(...rows); if(rows.length<500) return list;
+  }
+}
+async function testCatalogue() {
+  if (!testCache) testCache=allRows("tests","id,author_id,title,grade,subject").catch(e=>{testCache=null;throw e;});
+  return testCache;
+}
+async function loadSnapshot(actor) {
+  const [profiles,rooms,members,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards]=await Promise.all([
+    allRows("profiles"),allRows("rooms"),allRows("room_members","*","room_id"),
+    checked(client.from("messages").select("id,sender_id,room_id,body,created_at,reply_to,media_type").order("created_at",{ascending:false}).limit(300)),
+    allRows("message_reactions","*","message_id"),allRows("tasks"),allRows("submissions"),allRows("announcements"),allRows("announcement_views","*","announcement_id"),
+    allRows("certificates"),allRows("user_rewards","*","user_id"),allRows("test_attempts"),
+    checked(client.from("point_events").select("reason,created_at").eq("user_id",actor).like("reason","m_*").order("created_at",{ascending:false}).limit(100)),
+    testCatalogue(),allRows("rewards")
+  ]);
+  if(actor!==sessionId)return false;
+  generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
+  const uid=id=>profiles.find(p=>p.id===id);
+  const day=new Date().toISOString().slice(0,10);
+  const userRows=profiles.map(p=>{
+    const info=p.profile_info||{};
+    return {...p,profileInfo:info,sharedExtras:info.sharedExtras||{},activeTitle:info.activeTitle||"",activeFrame:info.activeFrame||"",
+      avatarImg:p.avatar_url||"",weeklyPoints:p.weekly_points,spentPoints:p.spent_points,
+      claimedMissions:p.id===actor?missions.map(m=>m.reason):[],owned:owned.filter(o=>o.user_id===p.id).map(o=>o.reward_id),
+      testMistakes:p.id===actor?Object.fromEntries(attempts.filter(a=>a.student_id===actor && a.missed_indices?.length).map(a=>[a.test_id,a.missed_indices])):{},
+      solvedTests:attempts.filter(a=>a.student_id===p.id).map(a=>a.test_id),
+      testedToday:attempts.some(a=>a.student_id===p.id&&a.created_at.startsWith(day))};
+  });
+  const messages={};
+  for(const m of msgs.reverse()) {
+    const reactedBy={Ajoyib:[],Foydali:[]};for(const r of reactions)if(r.message_id===m.id)reactedBy[r.reaction]?.push(r.user_id);
+    (messages[m.room_id]||=[]).push({id:m.id,text:m.body,senderId:m.sender_id,senderName:uid(m.sender_id)?.name||"Foydalanuvchi",
+      time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type});
+  }
+  for(const room of rooms) messages[room.id] ||= [];
+  for(const r of rewards){
+    const existing=STORE_CATALOG.find(i=>i.id===r.id);
+    if(existing) existing.price=r.price;
+    else STORE_CATALOG.push({id:r.id,type:r.kind,name:r.title,price:r.price,desc:"",gifKey:""});
+  }
+  DB={users:userRows,rooms:rooms.map(r=>({...r,type:r.kind,desc:r.description,creatorId:r.creator_id,creator:uid(r.creator_id)?.name||"IlmNuri",
+    members:members.filter(m=>m.room_id===r.id).map(m=>m.user_id)})),messages,
+    tasks:tasks.map(t=>({...t,desc:t.body,maxPoints:t.max_points,teacherId:t.teacher_id,teacherName:uid(t.teacher_id)?.name,
+      submissions:subs.filter(s=>s.task_id===t.id).map(s=>({...s,grade:s.score,answer:s.body,studentId:s.student_id,studentName:uid(s.student_id)?.name}))})),
+    announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name,date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
+    certificates:certs.map(c=>({...c,studentId:c.student_id,studentName:uid(c.student_id)?.name,grade:uid(c.student_id)?.grade,date:c.created_at.slice(0,10)})),
+    customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name,questions:quizQuestions.get(t.id)||[]}))};
+  currentUser=DB.users.find(p=>p.id===actor);
+  if(!currentUser||currentUser.banned){await logout();return false;}
+  if(!DB.rooms.some(r=>r.id===activeRoomId))activeRoomId=generalId||DB.rooms[0]?.id||"";
+  return true;
+}
+const quizQuestions=new Map();
+async function pullForPage() {
+  if(!sessionId)return false;
+  if(!reading)reading=loadSnapshot(sessionId).finally(()=>{reading=null;});
+  return reading;
+}
+async function restoreSessionOnLoad() {
+  const verify=new URLSearchParams(location.search).get("verify");
+  if(!verify && !localStorage.getItem("ilmnuri-auth-v2"))return;
+  await connectBackend();
+  if(verify)return showCertificateVerification(verify);
+  const {session}=await checked(client.auth.getSession());
+  if(!session)return;
+  sessionId=session.user.id;
+  if(await pullForPage()){
+    filterTestGrade=currentUser.grade||"9-sinf";
+    await enterApp();
+  }
+}
+async function handleAccess(e,create) {
+  e.preventDefault();
+  const btn=e.target.querySelector('button[type="submit"]');
+  if(btn.disabled)return;
+  const feedback=document.getElementById(create?"regFeedback":"loginFeedback");
+  const label=btn.textContent;
+  feedback.hidden=true;
+  btn.disabled=true;
+  btn.textContent=create?"Hisob yaratilmoqda…":"Kirilmoqda…";
+  e.target.setAttribute("aria-busy","true");
+  try {
+    await connectBackend();
+    const login=formValue(create?"regLogin":"loginUser").toLowerCase();
+    const password=rawValue(create?"regPass":"loginPass");
+    if(!/^[a-z0-9_.-]{3,40}$/.test(login))throw Error("Foydalanuvchi nomi 3–40 belgidan iborat bo‘lishi kerak. Lotin harflari, raqam, nuqta yoki chiziqcha ishlating.");
+    if(create && (!formValue("regName") || password.length<8))throw Error("Ism va kamida 8 belgili parol kiriting.");
+    if(create){
+      const data=await checked(client.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,
+        options:{data:{login,name:formValue("regName"),grade:formValue("regClass")}}}));
+      if(!data.session)throw Error("Hisob tasdiqlanmadi.");
+    }else{
+      const {data,error}=await client.functions.invoke("username-login",{body:{login,password}});
+      if(error){const message=await error.context?.json?.().catch(()=>null);throw Error(message?.error||"Kirish xizmatiga ulanib bo‘lmadi.");}
+      await checked(client.auth.setSession(data));
+    }
+    await restoreSessionOnLoad();
+    e.target.reset();
+  }catch(err){
+    const text=err.message||"";
+    feedback.textContent=/database error saving new user|duplicate|already registered/i.test(text)?"Bu foydalanuvchi nomi band bo‘lishi mumkin. Boshqa nom tanlang.":
+      /fetch|network|module|timeout/i.test(text)?"Ulanib bo‘lmadi. Internetni tekshirib, qayta urining.":
+      /rate limit|too many/i.test(text)?"Urinishlar ko‘payib ketdi. Birozdan so‘ng qayta urining.":text;
+    feedback.hidden=false;
+  }finally{btn.disabled=false;btn.textContent=label;e.target.removeAttribute("aria-busy");}
+}
+function handleLogin(e){return handleAccess(e,false);}
+function handleRegister(e){return handleAccess(e,true);}
+async function logout(){
+  try{await checked(client.auth.signOut({scope:"local"}));} catch(e){notify(e.message,"error");return;}
+  await window.disconnectPhoneAlerts?.();
+  sessionId=null;currentUser=null;DB=emptyModel();quizQuestions.clear();testCache=null;
+  location.reload();
+}
+async function manualCloudPull(){try{testCache=null;await pullForPage();await navigate(currentView);}catch(e){notify(e.message,"error");}}
+async function change(work,{close=true,after,message}={}){
+  if(busyWrite||!currentUser)return;
+  busyWrite=true;
+  try{
+    if(reading)await reading;
+    const result=await work();
+    await pullForPage();
+    if(!currentUser)return;
+    if(close)closeModal();
+    if(after)await after(result);
+    else {updateTopbar();await navigate(currentView,currentView==="chats"&&chatThreadOpen);}
+    if(message)notify(message,"success");
+  }catch(err){notify(err.message||"Saqlashda xato yuz berdi.","error");}
+  finally{busyWrite=false;}
+}
+const rpc=(name,params)=>checked(client.rpc(name,params));
+const add=(table,data)=>checked(client.from(table).insert(data));
+const edit=(table,id,data)=>checked(client.from(table).update(data).eq("id",id).select("id").single());
+const removeRow=(table,id)=>checked(client.from(table).delete().eq("id",id).select("id").single());
+setInterval(async()=>{
+  if(!sessionId||reading||busyWrite||document.hidden||!currentUser||!document.getElementById("modalBackdrop").classList.contains("hidden"))return;
+  try{
+    const before=JSON.stringify([DB.users,DB.rooms,DB.messages,DB.tasks,DB.announcements,DB.certificates]);
+    if(!await pullForPage()||!currentUser)return;
+    if(before===JSON.stringify([DB.users,DB.rooms,DB.messages,DB.tasks,DB.announcements,DB.certificates]))return;
+    updateTopbar();
+    window.deliverAnnouncements?.();
+    if(currentView==="chats")renderChats(document.getElementById("mainContent"));
+    else if(!document.activeElement?.matches("input,select,textarea")&&["ranking","dashboard","admin","announcements"].includes(currentView))await navigate(currentView);
+  }catch{}
+},15000);
+function claimMission(id){return change(()=>rpc("classic_claim",{mission:id.split("_")[1]}),{message:"Missiya saqlandi."});}
+function sendMessage(e){
+  e.preventDefault();const input=document.getElementById("chatInput"),text=input.value.trim();
+  if(!text)return;
+  return change(async()=>{await add("messages",{room_id:activeRoomId,sender_id:sessionId,body:text,reply_to:replyTarget});
+    if(input.value.trim()===text){input.value="";updateChatDraft(input);}replyTarget=null;},{close:false});
+}
+function sendMediaFile(e,type){
+  const file=e.target.files[0],room=activeRoomId;
+  if(!file)return;
+  if(!file.type.startsWith(type+"/")||file.size>2*1024*1024)return notify("Mos turdagi 2 MB gacha fayl tanlang.","error");
+  return change(async()=>{
+    const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});
+    await add("messages",{room_id:room,sender_id:sessionId,body:file.name,media_type:type,media_url:url,reply_to:replyTarget});
+  },{close:false});
+}
+const mediaCache=new Map();
+async function hydrateMedia(){
+  const nodes=[...document.querySelectorAll("[data-msg-media]")];
+  const ids=nodes.map(n=>n.dataset.msgMedia).filter(id=>!mediaCache.has(id));
+  try{
+    if(ids.length)for(const m of await checked(client.from("messages").select("id,media_url,media_type").in("id",ids))){
+      if(["image","audio","video"].includes(m.media_type)&&m.media_url?.startsWith("data:"+m.media_type+"/")) mediaCache.set(m.id,m.media_url);
+    }
+    for(const n of nodes)if(n.isConnected&&mediaCache.has(n.dataset.msgMedia))n.src=mediaCache.get(n.dataset.msgMedia);
+  }catch(e){notify(e.message,"error");}
+}
+function reactMsg(id,key){
+  const has=DB.messages[activeRoomId]?.find(m=>m.id===id)?.reactedBy[key]?.includes(sessionId);
+  const row={message_id:id,user_id:sessionId,reaction:key};
+  return change(()=>has?checked(client.from("message_reactions").delete().match(row)):add("message_reactions",row),{close:false});
+}
+function pinMsg(txt){return change(()=>edit("rooms",activeRoomId,{pinned:txt}),{close:false});}
+function deleteMsg(id){return change(()=>removeRow("messages",id),{close:false});}
+function postPoll(){const text=formValue("pollQ");if(text)return change(()=>add("messages",{room_id:activeRoomId,sender_id:sessionId,body:"SO‘ROVNOMA: "+text}));}
+function createConversation(type,name,description,peer=null){
+  return change(()=>rpc("classic_room",{label:name,room_kind:type,description_in:description,peer}),{
+    after:async id=>{activeRoomId=id;replyTarget=null;await navigate("chats",true);revealCreatedChat(type);}
+  });
+}
+function createRoom(){const n=formValue("newRoomName");if(n)return createConversation(formValue("newRoomType"),n,formValue("newRoomDesc"));}
+function startDirectChat(id){const other=DB.users.find(u=>u.id===id);if(other)return createConversation("direct",currentUser.name+" & "+other.name,"Shaxsiy suhbat",id);}
+function createTask(){return change(()=>add("tasks",{title:formValue("taskTitle"),body:formValue("taskDesc"),subject:formValue("taskSubj"),
+  max_points:Math.max(1,Math.min(60,Number(formValue("taskMax"))||60)),deadline:formValue("taskDate")||null,teacher_id:sessionId,grade:""}));}
+function submitTask(id){const answer=formValue("ans_"+id);if(!answer)return;
+  return change(async()=>{await add("submissions",{task_id:id,student_id:sessionId,body:answer});localStorage.removeItem(taskDraftKey(id));});
+}
+function gradeTask(id,student){const task=DB.tasks.find(t=>t.id===id),sub=task?.submissions.find(s=>s.studentId===student);
+  if(sub)return change(()=>rpc("grade_submission",{target:sub.id,mark:Math.max(0,Math.min(task.maxPoints,Number(formValue("grd_"+id+"_"+student))))}));
+}
+function buyItem(itemId){return change(()=>rpc("purchase_reward",{item:itemId}),{message:"Mukofot olindi."});}
+function saveAppearance(patch){return edit("profiles",sessionId,{profile_info:{...currentUser.profileInfo,...patch}});}
+function equipFrame(key){return change(()=>saveAppearance({activeFrame:key}));}
+function equipTitle(name){return change(()=>saveAppearance({activeTitle:name}));}
+function uploadProfilePhoto(e){const file=e.target.files[0];if(!file)return;
+  if(!file.type.startsWith("image/")||file.size>1024*1024)return notify("1 MB gacha rasm tanlang.","error");
+  return change(async()=>{const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});await edit("profiles",sessionId,{avatar_url:url});});
+}
+function removeProfilePhoto(){return change(()=>edit("profiles",sessionId,{avatar_url:""}));}
+function setExtraVisibility(key,input){const shared={...currentUser.sharedExtras};
+  if(input.checked)shared[key]=ownProfileExtras()[key]||"";else delete shared[key];return change(()=>saveAppearance({sharedExtras:shared}));
+}
+function saveProfileEdit(){
+  const extras={};for(const [key] of extraProfileFields){const input=document.getElementById("extra-"+key);if(!input.reportValidity())return;extras[key]=input.value.trim();}
+  const shared=Object.fromEntries(Object.keys(currentUser.sharedExtras).map(key=>[key,extras[key]||""]));
+  const details=Object.fromEntries(profileFields.map(([k])=>[k,formValue("profile-"+k)]));
+  const password=rawValue("edPass");
+  return change(async()=>{
+    if(password && password.length<8)throw Error("Parol kamida 8 belgidan iborat bo‘lishi kerak.");
+    await rpc("classic_edit_profile",{display_name:formValue("edName"),handle:formValue("edLogin"),details:{...currentUser.profileInfo,...details,sharedExtras:shared}});
+    localStorage.setItem("ilmnuri.profile."+sessionId,JSON.stringify(extras));
+    if(password)await checked(client.auth.updateUser({password}));
+  },{message:"Profil saqlandi."});
+}
+function saveAnn(id){const record={title:formValue("annTitle"),body:formValue("annBody")};
+  return change(()=>id?edit("announcements",id,record):add("announcements",{...record,author_id:sessionId}));
+}
+function deleteAnn(id){return change(()=>removeRow("announcements",id));}
+function markCertDelivered(id){return change(()=>rpc("classic_deliver",{target:id}));}
+function adminDeleteRoom(id){return change(()=>removeRow("rooms",id));}
+function adminDeleteCert(id){return change(()=>removeRow("certificates",id));}
+function adminDeleteTask(id){return change(()=>removeRow("tasks",id));}
+function executeResetWeekly(){return change(()=>rpc("classic_reset_week",{}));}
+function executeDeleteUser(id){return change(()=>rpc("classic_delete_user",{target:id}));}
+function adminSaveUserEdit(id){return change(()=>rpc("classic_admin_edit",{target:id,display_name:formValue("admEdName"),handle:formValue("admEdLogin"),
+ school_grade:document.getElementById("admEdGrade")?.value||"",school_subject:document.getElementById("admEdSubj")?.value||""}));}
+function applyAdminPoints(id){return change(()=>rpc("adjust_points",{target:id,amount:Number(formValue("admPtsDelta")),explanation:"Admin paneli"}));}
+function adminGrantCert(id){const item=STORE_CATALOG.find(i=>i.id===formValue("admCertSelect"));
+  if(item)return change(()=>add("certificates",{student_id:id,title:item.name,issued_by:sessionId,delivered:true}));
+}
+function toggleUserBan(id){const user=DB.users.find(u=>u.id===id);if(user)return change(()=>rpc("manage_account",{target:id,new_role:user.role,new_banned:!user.banned}));}
+function sendAdminBroadcast(){const body=formValue("admBroadMsg");if(body)return change(()=>add("messages",DB.rooms.map(r=>({room_id:r.id,sender_id:sessionId,body}))));}
+async function adminCreateUser(){
+  const login=formValue("admNewLogin").toLowerCase(),name=formValue("admNewName"),password=rawValue("admNewPass"),role=formValue("admNewRole"),grade=formValue("admNewGrade"),subject=formValue("admNewSubj");
+  if(!name||!login||!password)return;
+  return change(async()=>{
+    const signup=window.supabase.createClient(supabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"ilmnuri-create-account"}});
+    const {user}=await checked(signup.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,options:{data:{name,login,grade}}}));
+    await rpc("manage_account",{target:user.id,new_role:role,new_banned:false});
+    await rpc("classic_admin_edit",{target:user.id,display_name:name,handle:login,school_grade:grade,school_subject:subject});
+  });
+}
+async function loadTestGroup(grade,subject){
+  const rows=await checked(client.from("tests").select("id,questions").in("grade",[grade,""]).eq("subject",subject));
+  for(const row of rows)quizQuestions.set(row.id,(row.questions||[]).map(q=>({q:q.question,options:q.options,points:q.points||10})));
+  for(const t of DB.customTests)t.questions=quizQuestions.get(t.id)||[];
+}
+let testLoadVersion=0;
+async function renderTests(box){
+  const v=++testLoadVersion;
+  try{await loadTestGroup(filterTestGrade,filterTestSubj);if(currentView==="tests"&&v===testLoadVersion)paintTests(box);}
+  catch(e){notify(e.message,"error");}
+}
+function finishTest(id,practice=false){
+  const t=DB.customTests.find(t=>t.id===id);
+  if(!t)return;
+  const indices=practice ? currentUser.testMistakes?.[id] || [] : t.questions.map((_,i)=>i);
+  const responses=Array(t.questions.length).fill(null);
+  for(const i of indices){
+    const choice=document.querySelector('input[name="q_'+i+'"]:checked');
+    if(!choice)return notify("Har bir savolga javob belgilang.","info");
+    responses[i]=Number(choice.value);
+  }
+  return change(()=>rpc("classic_finish_test",{target:id,responses,practice}),{after:async result=>{
+    await navigate("tests");
+    const summary=practice?"Mashq yakunlandi":Number(result.score)+" ball";
+    openModal('<section class="ilm-quiz"><header class="ilm-test-head"><h3>Test natijasi</h3></header><div class="ilm-score"><strong>'+summary+'</strong><p>Xatolar soni: '+Number(result.missed)+'</p></div><button class="btn-secondary" onclick="closeModal()">Yopish</button></section>');
+  }});
+}

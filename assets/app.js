@@ -1,6 +1,3 @@
-const CLOUD_DB_URL = "https://maktabos-7172b-default-rtdb.firebaseio.com/maktabos_db.json";
-const SESSION_KEY = "maktabos_active_uid_v1";
-
 const ICONS = {
   home: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
   chat: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
@@ -40,216 +37,6 @@ const SUBJECTS = [
   "Huquqshunoslik", "Iqtisodiyot asoslari", "Astronomiya"
 ];
 
-const SUBJECT_QUESTION_BANK = {
-  "Matematika": [
-    {"q":"Kvadrat tenglama ax² + bx + c = 0 ning diskriminanti qaysi formula bilan topiladi?","options":["D = b² - 4ac","D = b² + 4ac","D = a² - 4bc","D = 2b - 4ac"],"correct":0,"points":7},
-    {"q":"To'g'ri burchakli uchburchakning katetlari 6 sm va 8 sm bo'lsa, gipotenuzani toping.","options":["10 sm","14 sm","12 sm","48 sm"],"correct":0,"points":8},
-    {"q":"Logarifm log₂(32) ning qiymati nechaga teng?","options":["5","4","6","16"],"correct":0,"points":7},
-    {"q":"Aylana uzunligi L qaysi formula orqali hisoblanadi?","options":["L = 2πR","L = πR²","L = 4πR","L = πR"],"correct":0,"points":6},
-    {"q":"7 ning kvadrati nechaga teng?","options":["49","14","21"],"correct":0,"points":5},
-    {"q":"80 ning choragi nechaga teng?","options":["20","40","16"],"correct":0,"points":6},
-    {"q":"3x + 4 = 19 bo‘lsa, x ni toping.","options":["5","6","4"],"correct":0,"points":7},
-    {"q":"Tomonlari 5 va 9 sm bo‘lgan to‘g‘ri to‘rtburchakning perimetri qancha?","options":["28 sm","45 sm","14 sm"],"correct":0,"points":7},
-    {"q":"240 ning 15 foizi qancha?","options":["36","24","48"],"correct":0,"points":8},
-    {"q":"Ikki sonning yig‘indisi 35, ayirmasi 7. Katta son nechaga teng?","options":["21","18","28"],"correct":0,"points":9},
-    {"q":"Narx avval 20% oshib, keyin 20% pasaydi. U dastlabki narxning necha foizi bo‘ldi?","options":["96%","100%","80%"],"correct":0,"points":10},
-    {"q":"2/3 va 1/4 yig‘indisini toping.","options":["11/12","3/7","5/12"],"correct":0,"points":8}
-  ],
-  "Fizika": [
-    {"q":"Nyutonning ikkinchi qonuni formulasi qaysi?","options":["F = m · a","F = m / a","E = m · c²","P = m · g · h"],"correct":0,"points":6},
-    {"q":"Xalqaro birliklar tizimida (SI) elektr tok kuchining birligi nima?","options":["Amper (A)","Volt (V)","Om (Ω)","Vatt (W)"],"correct":0,"points":5},
-    {"q":"Yorug'likning vakuumdagi tarqalish tezligi taxminan nechaga teng?","options":["300 000 km/s","150 000 km/s","340 m/s","3 000 km/s"],"correct":0,"points":6},
-    {"q":"Zichlikni topish formulasi qaysi?","options":["ρ = m / V","ρ = m · V","ρ = V / m","ρ = F / S"],"correct":0,"points":6},
-    {"q":"Harorat qaysi asbob bilan o‘lchanadi?","options":["Termometr","Ampermetr","Dinamometr"],"correct":0,"points":5},
-    {"q":"Bir kilovatt necha vatt?","options":["1000","100","10"],"correct":0,"points":6},
-    {"q":"60 metrni 12 sekundda bosib o‘tgan jismning o‘rtacha tezligi qancha?","options":["5 m/s","12 m/s","72 m/s"],"correct":0,"points":7},
-    {"q":"Massasi 3 kg jismga 2 m/s² tezlanish beradigan natijaviy kuch qancha?","options":["6 N","1,5 N","5 N"],"correct":0,"points":7},
-    {"q":"12 V kuchlanish 4 Ω qarshilikka berilsa, tok kuchi qancha?","options":["3 A","48 A","8 A"],"correct":0,"points":8},
-    {"q":"2 A tok 6 Ω qarshilikdan o‘tayotganda ajraladigan quvvat qancha?","options":["24 W","12 W","3 W"],"correct":0,"points":9},
-    {"q":"Tinch holatdan 2 m/s² doimiy tezlanish bilan 4 s harakatlangan jism qancha yo‘l bosadi?","options":["16 m","8 m","32 m"],"correct":0,"points":10},
-    {"q":"200 g modda 50 sm³ hajm egallaydi. Zichligi qancha?","options":["4 g/sm³","0,25 g/sm³","150 g/sm³"],"correct":0,"points":8}
-  ],
-  "Kimyo": [
-    {"q":"Suvning kimyoviy formulasi qaysi?","options":["H₂O","CO₂","NaCl","H₂SO₄"],"correct":0,"points":5},
-    {"q":"Mendeleyev davriy jadvalida Kislorodning tartib raqami necha?","options":["8","6","16","12"],"correct":0,"points":6},
-    {"q":"Osh tuzining kimyoviy nomi nima?","options":["Natriy xlorid (NaCl)","Kaliy permanganat","Kalsiy karbonat","Sulfat kislota"],"correct":0,"points":5},
-    {"q":"Havoning asosiy qismini (taxminan 78%) qaysi gaz tashkil qiladi?","options":["Azot (N₂)","Kislorod (O₂)","Vodorod (H₂)","Geliy (He)"],"correct":0,"points":6},
-    {"q":"Fe qaysi element belgisi?","options":["Temir","Ftor","Fosfor"],"correct":0,"points":5},
-    {"q":"CO₂ molekulasida nechta kislorod atomi bor?","options":["2","1","3"],"correct":0,"points":6},
-    {"q":"CaCO₃ formula birligida jami nechta atom bor?","options":["5","3","4"],"correct":0,"points":7},
-    {"q":"Neytral atomda protonlar soni qaysi zarrachalar soniga teng?","options":["Elektronlar","Neytronlar","Molekulalar"],"correct":0,"points":7},
-    {"q":"2H₂ + O₂ → 2H₂O bo‘yicha 4 mol H₂ uchun necha mol O₂ kerak?","options":["2","4","8"],"correct":0,"points":8},
-    {"q":"NaCl eritmasida 5 g tuz va 45 g suv bor. Tuzning massa ulushi qancha?","options":["10%","5%","20%"],"correct":0,"points":9},
-    {"q":"12 g uglerod 32 g kislorod bilan to‘liq reaksiyaga kirishdi. Necha gramm CO₂ hosil bo‘ldi?","options":["44 g","20 g","32 g"],"correct":0,"points":10},
-    {"q":"H=1 va O=16 bo‘lsa, suvning molyar massasi qancha?","options":["18 g/mol","17 g/mol","32 g/mol"],"correct":0,"points":8}
-  ],
-  "Biologiya": [
-    {"q":"O'simliklarda fotosintez jarayoni hujayraning qaysi organoidida kechadi?","options":["Xloroplastlarda","Mitoxondriyada","Ribosomada","Yadroda"],"correct":0,"points":6},
-    {"q":"Odam yuragi nechta kameradan iborat?","options":["4 ta","2 ta","3 ta","5 ta"],"correct":0,"points":5},
-    {"q":"Irsiy axborotni saqlovchi va nasldan-naslga o'tkazuvchi molekula nima?","options":["DNK","Kraxmal","Glyukoza","Sellyuloza"],"correct":0,"points":6},
-    {"q":"Qonning ivishida qaysi qon shaklli elementlari ishtirok etadi?","options":["Trombotsitlar","Eritrotsitlar","Leykotsitlar","Plazma"],"correct":0,"points":7},
-    {"q":"O‘simlik tuproqdan suvni asosan qaysi a’zosi orqali oladi?","options":["Ildiz","Gul","Urug‘"],"correct":0,"points":5},
-    {"q":"Odam tanasida gaz almashinuvi asosan qaysi a’zoda sodir bo‘ladi?","options":["O‘pka","Jigar","Buyrak"],"correct":0,"points":6},
-    {"q":"Qaysi juftlik bir turga mansub organizmlar guruhini va uning yashash hududini ta’riflaydi?","options":["Populyatsiya — bir hududdagi bir tur vakillari","Ekotizim — faqat bir tur","Tur — bitta organizm"],"correct":0,"points":7},
-    {"q":"Eritrotsitlar tarkibida kislorodni tashuvchi oqsil nima?","options":["Gemoglobin","Insulin","Keratin"],"correct":0,"points":7},
-    {"q":"Barg og‘izchalari yopilganda suv bug‘lanishi odatda qanday o‘zgaradi?","options":["Kamayadi","Ko‘payadi","Doim ikki baravar bo‘ladi"],"correct":0,"points":8},
-    {"q":"O‘t → chigirtka → qurbaqa zanjirida chigirtkalar keskin kamaysa, dastlab qurbaqaga qanday ta’sir qiladi?","options":["Ozuqasi kamayadi","Ozuqasi ortadi","Fotosintezi tezlashadi"],"correct":0,"points":9},
-    {"q":"Ikki geterozigota Aa × Aa chatishtirilsa, aa genotipining kutilgan ulushi qancha?","options":["25%","50%","75%"],"correct":0,"points":10},
-    {"q":"Fotosintez tajribasida yorug‘lik ta’sirini tekshirish uchun nimani o‘zgartirish kerak?","options":["Faqat yorug‘lik sharoitini","Suv va haroratni birga","Faqat o‘simlik turini"],"correct":0,"points":8}
-  ],
-  "Informatika va IT": [
-    {"q":"1 kibibayt (KiB) necha baytga teng?","options":["1024 bayt","1000 bayt","512 bayt","256 bayt"],"correct":0,"points":6},
-    {"q":"Veb-sahifalarning tuzilishini yaratish uchun qaysi belgilash tili ishlatiladi?","options":["HTML","Python","SQL","C++"],"correct":0,"points":5},
-    {"q":"Ikkilik sanoq tizimida qaysi raqamlar ishlatiladi?","options":["0 va 1","1 va 2","0 dan 9 gacha","0 dan 7 gacha"],"correct":0,"points":5},
-    {"q":"Kompyuterning vaqtinchalik tezkor xotirasi nima deb ataladi?","options":["RAM (OZU)","HDD","SSD","CPU"],"correct":0,"points":5},
-    {"q":"CSS nimani belgilaydi?","options":["Sahifa ko‘rinishini","Tarmoq manzilini","Protsessor tezligini"],"correct":0,"points":5},
-    {"q":"Bir bayt necha bit?","options":["8","4","16"],"correct":0,"points":6},
-    {"q":"Ikkilik 101 soni o‘nlikda qancha?","options":["5","3","6"],"correct":0,"points":7},
-    {"q":"JavaScriptda 17 % 5 ifodasi nimaga teng?","options":["2","3","5"],"correct":0,"points":7},
-    {"q":"[3, 7, 9] massivida indeks 1 dagi qiymat qancha?","options":["7","3","9"],"correct":0,"points":8},
-    {"q":"s=0 bo‘lsa, 1 dan 4 gacha barcha butun sonlarni s ga qo‘shgach s qancha bo‘ladi?","options":["10","6","15"],"correct":0,"points":9},
-    {"q":"Tashqi sikl 3 marta, har safar ichki sikl 4 marta ishlasa, ichki amal jami necha marta bajariladi?","options":["12","7","16"],"correct":0,"points":10},
-    {"q":"CSS gridda 3 ta teng ustun uchun qaysi qiymat mos?","options":["repeat(3, 1fr)","repeat(1, 3px)","auto 3px"],"correct":0,"points":8}
-  ],
-  "Ona tili": [
-    {"q":"O'zbek tilida nechta unli tovush bor?","options":["6 ta","5 ta","8 ta","10 ta"],"correct":0,"points":5},
-    {"q":"Kim? Nima? Qayer? so'roqlariga javob bo'luvchi so'z turkumi qaysi?","options":["Ot","Sifat","Fe'l","Ravish"],"correct":0,"points":6},
-    {"q":"Gapning bosh bo'laklari qaysilar?","options":["Ega va kesim","Aniqlovchi va to'ldiruvchi","Hol va undalma","Sifat va son"],"correct":0,"points":6},
-    {"q":"Ma'nodosh so'zlar tilshunoslikda nima deb ataladi?","options":["Sinonimlar","Antonimlar","Omonimlar","Paronimlar"],"correct":0,"points":6},
-    {"q":"«Uzun» so‘zining zid ma’nolisi qaysi?","options":["Qisqa","Baland","Yirik"],"correct":0,"points":5},
-    {"q":"«Bolalar» so‘zidagi -lar nimani bildiradi?","options":["Ko‘plikni","Egalikni","Kelishikni"],"correct":0,"points":6},
-    {"q":"«Men kitobni o‘qidim» gapida tushum kelishigidagi so‘z qaysi?","options":["Kitobni","Men","O‘qidim"],"correct":0,"points":7},
-    {"q":"«U sekin yurdi» gapida «sekin» qaysi so‘roqqa javob bo‘ladi?","options":["Qanday tarzda?","Qayerga?","Qachon?"],"correct":0,"points":7},
-    {"q":"«Bog‘imizda» so‘zidagi -imiz qanday qo‘shimcha?","options":["Egalik","Ko‘plik","Kelishik"],"correct":0,"points":8},
-    {"q":"«Bahor keldi va gullar ochildi» gapida nechta grammatik asos bor?","options":["2","1","3"],"correct":0,"points":9},
-    {"q":"«Bolalarimizdan» so‘zidagi qo‘shimchalar qaysi tartibda?","options":["Ko‘plik, egalik, kelishik","Egalik, ko‘plik, kelishik","Kelishik, egalik, ko‘plik"],"correct":0,"points":10},
-    {"q":"«Yoz» so‘zi faslni ham, yozish buyrug‘ini ham bildiradi. Bu qanday hodisa?","options":["Shakldoshlik","Zid ma’nolilik","Ma’nodoshlik"],"correct":0,"points":8}
-  ],
-  "Adabiyot": [
-    {"q":"'Xamsa' asarining muallifi kim?","options":["Alisher Navoiy","Zahiriddin Muhammad Bobur","Abdulla Qodiriy","Cho'lpon"],"correct":0,"points":6},
-    {"q":"'O'tkan kunlar' romani kimning qalamiga mansub?","options":["Abdulla Qodiriy","Oybek","G'afur G'ulom","O'tkir Hoshimov"],"correct":0,"points":5},
-    {"q":"'Boburnoma' asari qaysi janrda yozilgan?","options":["Memuar (esdalik) nasr","Doston","Drama","Masal"],"correct":0,"points":7},
-    {"q":"'Shum bola' qissasining muallifi kim?","options":["G'afur G'ulom","Xudoyberdi To'xtaboyev","Said Ahmad","Erkin Vohidov"],"correct":0,"points":6},
-    {"q":"Ikki misradan tashkil topgan she’riy birlik nima?","options":["Bayt","Bob","Parda"],"correct":0,"points":5},
-    {"q":"Dramada qahramonlarning o‘zaro suhbati nima deyiladi?","options":["Dialog","Portret","Manzara"],"correct":0,"points":6},
-    {"q":"«Yuzi oydek» birikmasida qaysi vosita qo‘llangan?","options":["O‘xshatish","Mubolag‘a","Tazod"],"correct":0,"points":7},
-    {"q":"Masalning yakunida odatda nima ifodalanadi?","options":["Ibratli xulosa","Muallif manzili","Asar mundarijasi"],"correct":0,"points":7},
-    {"q":"«Shamol daraxtga sir aytdi» satrida qanday tasvir vositasi bor?","options":["Jonlantirish","Tazod","Sanash"],"correct":0,"points":8},
-    {"q":"«Kulgan yuzim, yig‘lagan dilim» satrida asosiy badiiy usul qaysi?","options":["Tazod","Tashbeh","Takror"],"correct":0,"points":9},
-    {"q":"Hikoyachi voqeani «men» tilidan aytsa va faqat o‘zi ko‘rganini bilsa, bu qaysi bayon usuli?","options":["Cheklangan birinchi shaxs bayoni","Hamma narsani biluvchi hikoyachi","Dramatik dialog"],"correct":0,"points":10},
-    {"q":"Asarda voqealar eng keskin tus olgan nuqta qanday ataladi?","options":["Kulminatsiya","Ekspozitsiya","Epilog"],"correct":0,"points":8}
-  ],
-  "Ingliz tili": [
-    {"q":"'Book' so'zining ko'plik shakli qaysi?","options":["Books","Bookes","Bookies","Book"],"correct":0,"points":5},
-    {"q":"'She ___ a student' gapida nuqtalar o'rniga to'g'ri fe'lni qo'ying.","options":["is","are","am","be"],"correct":0,"points":6},
-    {"q":"'Apple' so'zining o'zbekcha tarjimasi nima?","options":["Olma","Nok","Uzum","Anor"],"correct":0,"points":5},
-    {"q":"'Yesterday' so'zi qaysi zamonga ishora qiladi?","options":["Past Simple (O'tgan zamon)","Future Simple","Present Continuous","Present Perfect"],"correct":0,"points":6},
-    {"q":"«Child» so‘zining ko‘pligini tanlang.","options":["Children","Childs","Childes"],"correct":0,"points":5},
-    {"q":"«He ___ football every Sunday.»","options":["plays","play","playing"],"correct":0,"points":6},
-    {"q":"«We ___ to school yesterday.»","options":["went","go","going"],"correct":0,"points":7},
-    {"q":"«My bag is ___ than yours.»","options":["heavier","heaviest","heavy"],"correct":0,"points":7},
-    {"q":"«She has lived here ___ 2020.»","options":["since","for","during"],"correct":0,"points":8},
-    {"q":"«If it rains tomorrow, we ___ at home.»","options":["will stay","stayed","would have stayed"],"correct":0,"points":9},
-    {"q":"«By the time I arrived, the train ___.» Avvalroq tugagan harakatni belgilang.","options":["had left","will leave","is leaving"],"correct":0,"points":10},
-    {"q":"«They built this house in 1990» gapining mos majhul nisbat shakli qaysi?","options":["This house was built in 1990.","This house builds in 1990.","They were built in 1990."],"correct":0,"points":8}
-  ],
-  "Rus tili": [
-    {"q":"'Школа' so'zining o'zbekcha tarjimasi nima?","options":["Maktab","Kitob","O'quvchi","Sinf"],"correct":0,"points":5},
-    {"q":"'Учитель' so'zi qaysi rodga (jinsga) tegishli?","options":["Мужской род","Женский род","Средний род","Множественное число"],"correct":0,"points":6},
-    {"q":"'Доброе утро' iborasining ma'nosi nima?","options":["Xayrli tong","Xayrli kech","Xayr","Rahmat"],"correct":0,"points":5},
-    {"q":"Rus alifbosida nechta harf mavjud?","options":["33 ta","26 ta","29 ta","31 ta"],"correct":0,"points":6},
-    {"q":"«Книга» so‘zining ko‘plik shakli qaysi?","options":["Книги","Книгу","Книгой"],"correct":0,"points":5},
-    {"q":"«Я ___ в школе».","options":["учусь","учится","учишься"],"correct":0,"points":6},
-    {"q":"«Вчера она ___ письмо».","options":["написала","напишет","пишу"],"correct":0,"points":7},
-    {"q":"«Я иду к ___».","options":["другу","друга","другом"],"correct":0,"points":7},
-    {"q":"«Мы говорим о ___».","options":["школе","школу","школой"],"correct":0,"points":8},
-    {"q":"«Он гордится своим ___».","options":["братом","брата","брату"],"correct":0,"points":9},
-    {"q":"«Если бы у меня было время, я ___ в музей».","options":["пошёл бы","пойду","иду"],"correct":0,"points":10},
-    {"q":"«У меня нет ___».","options":["тетради","тетрадь","тетрадью"],"correct":0,"points":8}
-  ],
-  "O'zbekiston tarixi": [
-    {"q":"O'zbekiston Respublikasining Davlat mustaqilligi qachon e'lon qilingan?","options":["1991-yil 31-avgust","1992-yil 8-dekabr","1991-yil 18-noyabr","1990-yil 20-iyun"],"correct":0,"points":6},
-    {"q":"Amir Temur qaysi yili Samarqand taxtiga o'tirgan?","options":["1370-yil","1336-yil","1405-yil","1380-yil"],"correct":0,"points":7},
-    {"q":"Mirzo Ulug'bek Samarqandda rasadxonani qaysi asrda qurdirgan?","options":["XV asrda","XIV asrda","XVI asrda","XIII asrda"],"correct":0,"points":7},
-    {"q":"O'zbekiston Respublikasi Konstitutsiyasi qachon qabul qilingan?","options":["1992-yil 8-dekabr","1991-yil 1-sentabr","1993-yil 2-mart","1994-yil 1-iyul"],"correct":0,"points":6},
-    {"q":"«Boburnoma»ni kim yozgan?","options":["Bobur","Ulug‘bek","Beruniy"],"correct":0,"points":5},
-    {"q":"Rasadxona qaysi fan rivojiga xizmat qilgan?","options":["Astronomiya","Tilshunoslik","Musiqa"],"correct":0,"points":6},
-    {"q":"1405-yil qaysi asrga kiradi?","options":["XV","XIV","XVI"],"correct":0,"points":7},
-    {"q":"Arxeolog sopol idish topdi. Bu qanday manba?","options":["Moddiy","Og‘zaki","Audio"],"correct":0,"points":7},
-    {"q":"1370-yil bilan 1405-yil orasida necha yil bor?","options":["35","45","25"],"correct":0,"points":8},
-    {"q":"Karvon yo‘lida shaharlarning o‘sishiga nima yordam bergan?","options":["Savdo va xizmatlarga talab","Bozorlarning yopilishi","Yo‘llarning uzilishi"],"correct":0,"points":8},
-    {"q":"Qadimiy tanga orqali qaysi ma’lumotni bevosita o‘rganish mumkin?","options":["Undagi hukmdor nomi va belgilarni","Shaharning aniq aholi sonini","Hosilning aniq miqdorini"],"correct":0,"points":9},
-    {"q":"Bir voqea haqida ikki solnomada turli sana berilgan. Eng asosli yo‘l qaysi?","options":["Manbalar yaratilgan vaqt va boshqa dalillarni solishtirish","Faqat uzunroq matnni tanlash","Sanalar o‘rtachasini olish"],"correct":0,"points":10}
-  ],
-  "Jahon tarixi": [
-    {"q":"Qadimgi Misr ehromlari (piramidalari) qaysi daryo vodiysida joylashgan?","options":["Nil daryosi","Dajla daryosi","Hind daryosi","Amazonka"],"correct":0,"points":5},
-    {"q":"Ikkinchi Jahon urushi nechanchi yilda yakunlangan?","options":["1945-yilda","1941-yilda","1939-yilda","1918-yilda"],"correct":0,"points":6},
-    {"q":"Xristofor Kolumb Amerika qit'asiga qaysi yili yetib borgan?","options":["1492-yilda","1498-yilda","1519-yilda","1453-yilda"],"correct":0,"points":7},
-    {"q":"Birlashgan Millatlar Tashkiloti (BMT) qachon tashkil etilgan?","options":["1945-yil 24-oktabr","1919-yil","1950-yil","1939-yil"],"correct":0,"points":7},
-    {"q":"Olimpiya o‘yinlari qadimda qayerda paydo bo‘lgan?","options":["Yunonistonda","Misrda","Xitoyda"],"correct":0,"points":5},
-    {"q":"Qadimgi Rimda lotin yozuvidagi X nimani bildirgan?","options":["10","5","50"],"correct":0,"points":6},
-    {"q":"1789-yil qaysi asrga to‘g‘ri keladi?","options":["XVIII","XVII","XIX"],"correct":0,"points":7},
-    {"q":"Yozuv paydo bo‘lishidan oldingi hayotni qaysi dalil orqali o‘rganish mumkin?","options":["Mehnat qurollari","Gazeta maqolasi","Bosma kitob"],"correct":0,"points":7},
-    {"q":"Miloddan avvalgi 300-yil va 200-yildan qaysi biri avval kelgan?","options":["300-yil","200-yil","Ikkalasi bir vaqtda"],"correct":0,"points":8},
-    {"q":"Bosmaxonaning rivojlanishi bilim tarqalishiga qanday yordam berdi?","options":["Kitob nusxalarini ko‘paytirdi","O‘qishni chekladi","Yozuvni bekor qildi"],"correct":0,"points":8},
-    {"q":"1918-yildan 1945-yilgacha qancha vaqt o‘tdi?","options":["27 yil","37 yil","17 yil"],"correct":0,"points":9},
-    {"q":"Urush davridagi kundalik va keyin yozilgan darslikni solishtirganda qaysi xulosa asosli?","options":["Kundalik bevosita guvohlik berishi mumkin, uni boshqa manbalar bilan tekshirish kerak","Eski manba doim xatosiz","Darslik doim birlamchi manba"],"correct":0,"points":10}
-  ],
-  "Geografiya": [
-    {"q":"Yer yuzidagi eng katta okean qaysi?","options":["Tinch okeani","Atlantika okeani","Hind okeani","Shimoliy Muz okeani"],"correct":0,"points":5},
-    {"q":"Dunyodagi eng baland tog' cho'qqisi qaysi?","options":["Everest (Jomolungma)","Hazrati Sulton","Elbrus","Kilimanjaro"],"correct":0,"points":5},
-    {"q":"O'zbekiston nechta davlat bilan chegaradosh?","options":["5 ta","4 ta","6 ta","3 ta"],"correct":0,"points":7},
-    {"q":"Yer sharida nechta materik mavjud?","options":["6 ta","5 ta","7 ta","4 ta"],"correct":0,"points":6},
-    {"q":"Ekvator Yerni qaysi yarimsharlarga ajratadi?","options":["Shimoliy va janubiy","Sharqiy va g‘arbiy","Yozgi va qishki"],"correct":0,"points":5},
-    {"q":"Kompasning N belgisi nimani anglatadi?","options":["Shimol","Janub","G‘arb"],"correct":0,"points":6},
-    {"q":"Xaritada 1 sm 5 km ga teng. 3 sm necha km?","options":["15","8","1,5"],"correct":0,"points":7},
-    {"q":"Daryoning dengizga quyiladigan joyi nima deyiladi?","options":["Mansab","Manba","Dovon"],"correct":0,"points":7},
-    {"q":"1:100 000 masshtabda 1 sm joyda qancha masofani bildiradi?","options":["1 km","10 km","100 km"],"correct":0,"points":8},
-    {"q":"Balandlik chiziqlari bir-biriga juda yaqin bo‘lsa, yonbag‘ir qanday?","options":["Tik","Tekis","Botiqsiz"],"correct":0,"points":8},
-    {"q":"Hududda 120 000 kishi 300 km² da yashaydi. Zichlik qancha?","options":["400 kishi/km²","40 kishi/km²","360 kishi/km²"],"correct":0,"points":9},
-    {"q":"1:200 000 masshtabda borish yo‘li 4 sm, qaytish yo‘li 5 sm. Umumiy masofa qancha?","options":["18 km","9 km","90 km"],"correct":0,"points":10}
-  ],
-  "Huquqshunoslik": [
-    {"q":"O'zbekiston Respublikasida oliy yuridik kuchga ega asosiy qonun nima?","options":["Konstitutsiya","Mehnat kodeksi","Soliq kodeksi","Fuqarolik kodeksi"],"correct":0,"points":5},
-    {"q":"O'zbekiston fuqarolari necha yoshdan saylash huquqiga ega bo'ladilar?","options":["18 yoshdan","16 yoshdan","21 yoshdan","25 yoshdan"],"correct":0,"points":6},
-    {"q":"Bola huquqlari to'g'risidagi Konvensiyaga ko'ra necha yoshgacha bo'lgan shaxs bola hisoblanadi?","options":["18 yoshgacha","14 yoshgacha","16 yoshgacha","12 yoshgacha"],"correct":0,"points":6},
-    {"q":"Huquqiy qoida nima uchun xizmat qiladi?","options":["Jamiyatdagi munosabatlarni tartibga solish uchun","Ob-havoni belgilash uchun","Masofani o‘lchash uchun"],"correct":0,"points":5},
-    {"q":"Sudda ko‘rgan voqeasi haqida ma’lumot beruvchi shaxs kim?","options":["Guvoh","Tarjimon","Kotib"],"correct":0,"points":6},
-    {"q":"Qaysi biri majburiyatga misol?","options":["Kelishilgan ishni bajarish","Kutubxonadan kitob tanlash","Sayr joyini tanlash"],"correct":0,"points":7},
-    {"q":"Shartnomada «muddat» nimani bildiradi?","options":["Bajarish uchun belgilangan vaqtni","Tomonning ismini","Mahsulot rangini"],"correct":0,"points":7},
-    {"q":"Sinf qoidasida «kitobni 7 kunda qaytaring» deyilgan. Bu qaysi talab?","options":["Muddatga rioya qilish","Narx belgilash","Muallifni tanlash"],"correct":0,"points":8},
-    {"q":"Dalil bilan taxmin o‘rtasidagi farq qaysi javobda to‘g‘ri?","options":["Dalil tekshiriladigan ma’lumotga asoslanadi","Taxmin har doim dalildan kuchli","Ikkalasi aynan bir xil"],"correct":0,"points":8},
-    {"q":"Shartnomada «5 dona daftar» yozilgan. Qaysi holat miqdor shartiga mos?","options":["5 dona topshirildi","3 dona topshirildi","1 dona topshirildi"],"correct":0,"points":9},
-    {"q":"Ikki tomon kelishuv matnini turlicha izohladi. Muhokamani nimadan boshlash asosli?","options":["Matnning tegishli bandini va tomonlarning dalillarini solishtirishdan","Faqat baland gapirgan tomonni tinglashdan","Matnni o‘qimasdan xulosa qilishdan"],"correct":0,"points":10}
-  ],
-  "Iqtisodiyot asoslari": [
-    {"q":"Bozorda tovar va xizmatlarga bo'lgan ehtiyoj va xarid qobiliyati nima deyiladi?","options":["Talab","Taklif","Inflyatsiya","Soliq"],"correct":0,"points":6},
-    {"q":"O'zbekiston Respublikasining milliy valyutasi nima?","options":["So'm","Tenge","Rubl","Manat"],"correct":0,"points":5},
-    {"q":"Daromadlarning xarajatlardan ortiq qismi nima deb ataladi?","options":["Foyda","Zarar","Kredit","Qarz"],"correct":0,"points":6},
-    {"q":"Mahsulotni yaratadigan tomon kim?","options":["Ishlab chiqaruvchi","Iste’molchi","Sayyoh"],"correct":0,"points":5},
-    {"q":"Jamg‘arma nima?","options":["Kelajak uchun ajratilgan mablag‘","Faqat qarz","Faqat soliq"],"correct":0,"points":6},
-    {"q":"Daromad 80 ming, xarajat 65 ming so‘m. Qancha ortadi?","options":["15 ming","25 ming","145 ming"],"correct":0,"points":7},
-    {"q":"10 dona daftar 40 ming so‘m bo‘lsa, bittasi qancha?","options":["4 ming","5 ming","400 so‘m"],"correct":0,"points":7},
-    {"q":"100 ming so‘mlik mahsulotga 15% chegirma berildi. Narx qancha bo‘ldi?","options":["85 ming","95 ming","75 ming"],"correct":0,"points":8},
-    {"q":"Taklif bir xil qolganda talab ortsa, boshqa sharoitlar teng bo‘lganda narxga qanday bosim bo‘ladi?","options":["Ko‘tarilish tomonga","Tushish tomonga","Albatta nolga"],"correct":0,"points":8},
-    {"q":"Tushum 240 ming, jami xarajat 180 ming so‘m. Foyda tushumning qancha qismi?","options":["25%","33%","60%"],"correct":0,"points":9},
-    {"q":"Doimiy xarajat 60 ming so‘m. Bir mahsulot narxi 10 ming, o‘zgaruvchan xarajati 4 ming. Xarajatlarni qoplash uchun nechtasi sotilishi kerak?","options":["10","6","15"],"correct":0,"points":10}
-  ],
-  "Astronomiya": [
-    {"q":"Quyosh sistemasidagi eng katta sayyora qaysi?","options":["Yupiter","Saturn","Yer","Mars"],"correct":0,"points":5},
-    {"q":"Yerning tabiiy yo'ldoshi nima?","options":["Oy","Fobos","Titan","Venera"],"correct":0,"points":5},
-    {"q":"Quyoshga eng yaqin joylashgan sayyora qaysi?","options":["Merkuriy","Venera","Mars","Uran"],"correct":0,"points":6},
-    {"q":"Quyosh qanday osmon jismi?","options":["Yulduz","Sayyora","Yo‘ldosh"],"correct":0,"points":5},
-    {"q":"Yer o‘z o‘qi atrofida aylanishi nimaga sabab bo‘ladi?","options":["Kun va tun almashishiga","Oy tutilishining har kuni bo‘lishiga","Yil davomiyligiga"],"correct":0,"points":6},
-    {"q":"Yer Quyosh atrofida taxminan qancha vaqtda aylanadi?","options":["Bir yilda","Bir sutkada","Bir haftada"],"correct":0,"points":7},
-    {"q":"Yorug‘lik yili nimaning birligi?","options":["Masofa","Vaqt","Massa"],"correct":0,"points":7},
-    {"q":"Quyosh tutilganda qaysi jism Yer bilan Quyosh orasida turadi?","options":["Oy","Mars","Venera"],"correct":0,"points":8},
-    {"q":"Oy tutilishi paytida Oy qaysi jism soyasiga kiradi?","options":["Yer","Quyosh","Merkuriy"],"correct":0,"points":8},
-    {"q":"Yulduz 4 yorug‘lik yili uzoqlikda. Uning hozir ko‘ringan nuri qachon chiqqan?","options":["Taxminan 4 yil avval","Hozirgina","4 kun avval"],"correct":0,"points":9},
-    {"q":"Yorug‘lik tezligi 300 000 km/s bo‘lsa, 900 000 km ga borib qaytgan signalning jami yo‘l vaqti qancha?","options":["6 s","3 s","9 s"],"correct":0,"points":10}
-  ]
-};
-
 const STORE_CATALOG = [
   { id: "cert_gold_honor", type: "certificate", name: "Oltin Faxriy Yorliq", price: 1200, tier: "Oltin Daraja", desc: "Maktab miqyosidagi eng yuqori natija uchun muhr uchun joy ajratilgan PDF sertifikat" },
   { id: "cert_olympiad_master", type: "certificate", name: "Fan Olimpiadasi G'olibi Diplomi", price: 1200, tier: "Maxsus Diplom", desc: "Aniq va tabiiy fanlardan yuqori natija ko'rsatgan o'quvchi uchun rasmiy PDF diplom" },
@@ -271,18 +58,38 @@ const STORE_CATALOG = [
 ];
 
 const AI_TOPICS = [
- {title:"IlmNuri nima?",matches:/ilmnuri|platforma|sayt haqida/,answer:"IlmNuri — o‘quvchilar, ustozlar va maktab ma’muriyati uchun raqamli ta’lim platformasi. Unda vazifalar, testlar, chatlar, e’lonlar, reyting va mukofotlar mavjud."},
- {title:"Ball yig‘ish",matches:/ball|ochko|missiya/,answer:"Fan testlari, vazifalar va kunlik missiyalar orqali ball to‘plang. Joriy balans profilingizda ko‘rinadi."},
- {title:"Reyting",matches:/reyting|top reyting/,answer:"Top reyting bo‘limida haftalik va umumiy natijalarni kuzating."},
- {title:"Sertifikat",matches:/sertifikat|diplom/,answer:"1200 ball yig‘ib mukofotlar bo‘limida sertifikat olish imkoniyati mavjud."},
- {title:"Vazifalar",matches:/vazifa|topshiriq/,answer:"Vazifalar bo‘limida ustoz topshiriqlari va muddatlar ko‘rinadi. Vazifani ochib javobingizni yuboring."},
- {title:"Testlar",matches:/test/,answer:"Testlar bo‘limida sinf va fan bo‘yicha test tanlang. Ballar test yakunida hisoblanadi."},
- {title:"Chat va guruhlar",matches:/chat|guruh|kanal/,answer:"Chatlar bo‘limida sizga tegishli suhbatlar mavjud. Yangi suhbat uchun + tugmasini bosing."},
- {title:"Profil sozlamalari",matches:/profil|avatar|login|parol|sozlama/,answer:"Profil bo‘limida ma’lumotlar, avatar va sozlamalarni boshqaring. Parolingizni hech kimga bermang."},
- {title:"E’lonlar",matches:/elon|bildirishnoma/,answer:"Maktab e’lonlari bo‘limida rasmiy xabarlar joylanadi. Telefon bildirishnomalarini shu bo‘lim orqali yoqing."},
- {title:"Ilovani o‘rnatish",matches:/ornat|pwa|yangilanish/,answer:"Profil orqali Ilovani o‘rnatish tugmasidan foydalaning. Yangi versiyalar avtomatik tekshiriladi."},
- {title:"Mukofotlar",matches:/mukofot|ramka|unvon/,answer:"Mukofotlar bo‘limida ballga ramka va unvon oling, profil orqali faollashtiring."}
+  {
+    title: "Kvadrat tenglama formulasi",
+    matches: /kvadrat tenglama|diskriminant/,
+    answer: "ax² + bx + c = 0 tenglamada a ≠ 0. Avval D = b² − 4ac ni hisoblang. D > 0 bo‘lsa, ikkita ildiz bor: x₁,₂ = (−b ± √D) / (2a). D = 0 bo‘lsa, x = −b / (2a). D < 0 bo‘lsa, haqiqiy ildiz yo‘q.\nMasalan, x² − 5x + 6 = 0 uchun D = 25 − 24 = 1. Ildizlar 2 va 3."
+  },
+  {
+    title: "Pifagor teoremasi",
+    matches: /pifagor|gipotenuza/,
+    answer: "To‘g‘ri burchakli uchburchakda a va b — katetlar, c — gipotenuza. Ular orasidagi bog‘lanish: a² + b² = c².\nMasalan, katetlar 3 sm va 4 sm bo‘lsa, c = √(9 + 16) = 5 sm."
+  },
+  {
+    title: "Nyuton qonunlari",
+    matches: /n[yi]uton|newton/,
+    answer: "1. Natijaviy kuch nol bo‘lsa, jism tinch qoladi yoki tekis va to‘g‘ri chiziq bo‘ylab harakat qiladi.\n2. Natijaviy kuch massaning tezlanishga ko‘paytmasiga teng: F = ma. Masalan, 2 kg jismga 6 N natijaviy kuch ta’sir etsa, tezlanish 3 m/s² bo‘ladi.\n3. Ikki jism bir-biriga miqdori teng, yo‘nalishi qarama-qarshi kuchlar bilan ta’sir qiladi. Bu kuchlar turli jismlarga ta’sir qiladi."
+  },
+  {
+    title: "Kimyoviy bog‘lanish turlari",
+    matches: /kimyoviy boglanish|kovalent|ion boglanish|metall boglanish/,
+    answer: "Ion bog‘lanish qarama-qarshi zaryadlangan ionlarning tortilishidan hosil bo‘ladi, masalan, NaCl da.\nKovalent bog‘lanishda atomlar umumiy elektron juftini hosil qiladi, masalan, H₂ da.\nMetall bog‘lanishda musbat metall ionlari va erkin harakatlanuvchi elektronlar orasida tortishish bor, masalan, misda."
+  },
+  {
+    title: "Insho rejasi tuzish",
+    matches: /insho|esse rejasi/,
+    answer: "«Kitob o‘qishning foydasi» mavzusini olaylik.\n1. Kirish. Kitob o‘qish siz uchun nega muhimligini ayting.\n2. Asosiy qism. Bir fikr va bitta aniq misol keltiring: qaysi kitob qaysi masalaga qarashingizni o‘zgartirdi?\n3. Xulosa. Misolingizdan qanday xulosa chiqardingiz? Uni bir-ikki jumlada yozing."
+  },
+  {
+    title: "Ingliz tili zamonlari",
+    matches: /ingliz (tili |tilidagi )?zamon|present simple|past simple|future simple/,
+    answer: "Oddiy zamonlarni bir xil fe’l bilan solishtiring.\nPresent Simple — odat: I play football every day. Men har kuni futbol o‘ynayman.\nPast Simple — o‘tgan ish: I played football yesterday. Men kecha futbol o‘ynadim.\nFuture Simple — kelasi ish: I will play football tomorrow. Men ertaga futbol o‘ynayman."
+  }
 ];
+
 function questionPoints(question) {
   return Number.isInteger(question.points) && question.points >= 5 && question.points <= 10 ? question.points : 10;
 }
@@ -291,96 +98,23 @@ function testPoints(questions) {
   return questions.reduce((total, question) => total + questionPoints(question), 0);
 }
 
-function buildInitialTests() {
-  const bank = [];
-  CLASSES.forEach((grade, gradeIndex) => {
-    SUBJECTS.forEach(subject => {
-      const pool = SUBJECT_QUESTION_BANK[subject];
-      // The original three positions are retained for saved mistake indices.
-      const originalSize = ["Huquqshunoslik","Iqtisodiyot asoslari","Astronomiya"].includes(subject) ? 3 : 4;
-      for (let topic = 1; topic <= 10; topic++) {
-        const chosen = [0,1,2].map(offset => (topic + offset) % originalSize);
-        for (let offset = 0; chosen.length < 10; offset++) {
-          const index = (gradeIndex + topic * 3 + offset) % pool.length;
-          if (!chosen.includes(index)) chosen.push(index);
-        }
-        const questions = chosen.map((index, position) => {
-          const item = pool[index];
-          const shift = (gradeIndex + topic + index + position) % item.options.length;
-          const options = item.options.slice(shift).concat(item.options.slice(0,shift));
-          return {...item, options, correct:(item.correct - shift + options.length) % options.length};
-        });
-        bank.push({id:"sys_t_" + (bank.length+1),subject,grade,title:`${subject} — ${topic}-mavzu nazorat testi`,authorName:null,maxPoints:testPoints(questions),questions});
-      }
-    });
-  });
-  return bank;
+function emptyModel() {
+  return {users:[],rooms:[],messages:{},tasks:[],announcements:[],certificates:[],customTests:[]};
 }
-
-const DEFAULT_DB = {
-  users: [],
-  rooms: [
-    {
-      id: "r_general", name: "IlmNuri Rasmiy Kanali", type: "channel",
-      desc: "Barcha o'quvchi va ustozlar uchun umumiy axborot kanali",
-      creator: "Administrator", members: ["u_admin"],
-      pinned: "IlmNuri platformasiga xush kelibsiz! Kunlik missiyalar va testlar orqali ball yig'ing."
-    }
-  ],
-  messages: {
-    "r_general": [
-      {
-        id: "m_1", senderId: "u_admin", senderName: "Bosh Administrator",
-        text: "IlmNuri tizimi ishga tushirildi. Barcha o'quvchilarga omad tilaymiz!",
-        time: "09:00", reactions: { "Ajoyib": 1, "Foydali": 0 }, reactedBy: { "Ajoyib": ["u_admin"], "Foydali": [] }, replyTo: null
-      }
-    ]
-  },
-  tasks: [],
-  announcements: [
-    {
-      id: "ann_1",
-      title: "IlmNuri Raqamli Ekotizimi Ishga Tushdi",
-      body: "O'quvchilar kunlik missiyalar, fan testlari (har bir savolga 5–10 ball) va vazifalarni bajarib ball to'plashlari, 1200 ball yig'ib rasmiy PDF sertifikatlar hamda ramkalarni qo'lga kiritishlari mumkin.",
-      author: "Ma'muriyat", date: "2026-11-25", views: ["u_admin"]
-    }
-  ],
-  certificates: [],
-  customTests: []
-};
-
-let STATIC_TESTS = buildInitialTests();
-const cloneData = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
-function readCachedDB(){try{return JSON.parse(localStorage.getItem("maktabos_db_v4"));}catch{return null;}}
-let DB = normalizeDB(readCachedDB() || cloneData(DEFAULT_DB));
-
-// Only explicit account creations may add a user missing from the server.
-const pendingUserIds = new Set(DB.pendingUserIds || []);
-delete DB.pendingUserIds;
-const restoredChanges=Array.isArray(DB.pendingChanges)?DB.pendingChanges.filter(x=>x&&x.before&&x.after):[];
-delete DB.pendingChanges;
-let syncBaseline=cloneData(DB);
-if(!restoredChanges.length)syncBaseline.users=syncBaseline.users.filter(u=>!pendingUserIds.has(u.id));
-let pendingChanges=restoredChanges;
-let lastSyncError = 0;
-let syncQueue = Promise.resolve();
-let syncJobs = 0;
+let DB = emptyModel();
 let currentUser = null;
 let currentView = "dashboard";
 let navigationVersion = 0;
 let chatThreadOpen = false;
-let activeRoomId = "r_general";
+let activeRoomId = "";
 let replyTarget = null;
 let rankingTab = "weekly";
 let adminTab = "users";
 let adminSearch = "";
 let adminRoleFilter = "all";
-let adminStatusFilter="all",adminSort="name",adminPage=1;
-let lastCloudSync=0,cloudConnected=false;
-let cloudIssue="",cloudFailures=0,nextCloudRetry=0;
 
 function calculateSpentPoints(user) {
-  if (typeof user.spentPoints === "number" && user.spentPoints > 0) return user.spentPoints;
+  if (typeof user.spentPoints === "number") return user.spentPoints;
   let sum = 0;
   (user.owned || []).forEach(id => {
     const it = STORE_CATALOG.find(x => x.id === id);
@@ -393,349 +127,7 @@ function getTotalEarnedPoints(user) {
   return (user.points || 0) + calculateSpentPoints(user);
 }
 
-function normalizeDB(data) {
-  if (!data || typeof data !== "object") data = JSON.parse(JSON.stringify(DEFAULT_DB));
-  const records = Object.values(data.users || {}).filter(u => u && typeof u.id === "string");
-  const deleted = new Set(Array.isArray(data.deletedUserIds) ? data.deletedUserIds : []);
-  for (const u of records) if (u.deleted === true) deleted.add(u.id);
-  data.deletedUserIds = [...deleted];
-  data.users = records.filter(u => !deleted.has(u.id));
-  const asList = value => Object.values(value || {}).filter(x => x != null);
-  data.rooms = asList(data.rooms);
-  if (!data.rooms.length) data.rooms = cloneData(DEFAULT_DB.rooms);
-  if (!data.messages || typeof data.messages !== "object") data.messages = JSON.parse(JSON.stringify(DEFAULT_DB.messages));
-  for (const id of Object.keys(data.messages)) data.messages[id] = asList(data.messages[id]);
-  if (!data.messages.r_general) data.messages.r_general = [];
-  data.tasks = asList(data.tasks);
-  for (const t of data.tasks) t.submissions = asList(t.submissions);
-  data.announcements = asList(data.announcements);
-  for (const a of data.announcements) a.views = asList(a.views);
-  data.certificates = asList(data.certificates);
-  data.customTests = asList(data.customTests);
-
-  for (const room of data.rooms) {
-    room.members = Object.values(room.members || {}).filter(id => !deleted.has(id));
-  }
-
-  // Update only original, system-authored labels in previously saved records.
-  const general = data.rooms.find(room => room.id === "r_general");
-  const defaults = DEFAULT_DB.rooms[0];
-  for (const field of ["name", "pinned"]) {
-    if (general && general[field] === defaults[field].replace("IlmNuri", "MaktabOS")) general[field] = defaults[field];
-  }
-  const announcement = data.announcements.find(item => item.id === "ann_1");
-  const launchTitle = DEFAULT_DB.announcements[0].title;
-  if (announcement?.body === DEFAULT_DB.announcements[0].body.replace("5–10 ball","10 ball")) announcement.body = DEFAULT_DB.announcements[0].body;
-  if (announcement?.title === launchTitle.replace("IlmNuri", "MaktabOS")) announcement.title = launchTitle;
-  for (const message of Object.values(data.messages.r_general)) {
-    if (message?.senderId !== "u_admin") continue;
-    if (message.senderName === "MaktabOS Tizimi") message.senderName = "IlmNuri Tizimi";
-    const welcome = DEFAULT_DB.messages.r_general[0].text;
-    if (message.id === "m_1" && message.text === welcome.replace("IlmNuri", "MaktabOS")) message.text = welcome;
-  }
-
-  data.users.forEach(u => {
-    if (u.activeTitle === "MaktabOS Afsonasi") u.activeTitle = "IlmNuri Afsonasi";
-    if (!Array.isArray(u.owned)) u.owned = [];
-    if (!Array.isArray(u.solvedTests)) u.solvedTests = [];
-    if (!Array.isArray(u.claimedMissions)) u.claimedMissions = [];
-    if (typeof u.points !== "number") u.points = 0;
-    if (typeof u.weeklyPoints !== "number") u.weeklyPoints = 0;
-    if (typeof u.spentPoints !== "number") u.spentPoints = calculateSpentPoints(u);
-    if (u.activeFrame && !u.activeFrame.startsWith("gif_")) u.activeFrame = "";
-  });
-  return data;
-}
-
-// Three-way reconciliation: only locally changed fields are written.
-const sameData = (a,b) => JSON.stringify(a) === JSON.stringify(b);
-function mergeLocalEdits(base,local,remote,field=""){
-  if(sameData(base,local)) return cloneData(remote);
-  if(local===undefined) return undefined;
-  if(Array.isArray(local)&&(Array.isArray(base)||base===undefined)){
-    const before=base||[], latest=Array.isArray(remote)?remote:[];
-    const all=[...before,...local,...latest];
-    const key=["id","studentId"].find(k=>all.length&&all.every(x=>x&&typeof x==="object"&&typeof x[k]==="string"));
-    if(key){
-      const old=new Map(before.map(x=>[x[key],x])), edited=new Map(local.map(x=>[x[key],x]));
-      const result=new Map(latest.map(x=>[x[key],cloneData(x)]));
-      for(const [id,v] of old){
-        if(!edited.has(id))result.delete(id);
-        else if(result.has(id))result.set(id,mergeLocalEdits(v,edited.get(id),result.get(id)));
-      }
-      for(const [id,v] of edited)if(!old.has(id)&&!result.has(id))result.set(id,cloneData(v));
-      return [...result.values()];
-    }
-    if(["members","views","owned","solvedTests","claimedMissions","deletedUserIds"].includes(field)){
-      const removed=new Set(before.filter(x=>!local.includes(x)));
-      return [...new Set([...latest.filter(x=>!removed.has(x)),...local.filter(x=>!before.includes(x))])];
-    }
-    return cloneData(local);
-  }
-  if(local&&typeof local==="object"&&!Array.isArray(local)){
-    const old=base&&typeof base==="object"?base:{};
-    const result=remote&&typeof remote==="object"&&!Array.isArray(remote)?cloneData(remote):{};
-    for(const k of new Set([...Object.keys(old),...Object.keys(local)])){
-      if(["__proto__","constructor","prototype"].includes(k)||sameData(old[k],local[k]))continue;
-      const v=mergeLocalEdits(old[k],local[k],result[k],k);
-      if(v===undefined)delete result[k];else result[k]=v;
-    }
-    return result;
-  }
-  return cloneData(local);
-}
-function captureLocalChanges(){
-  const snapshot=cloneData(DB);
-  if(!sameData(syncBaseline,snapshot)){pendingChanges.push({before:syncBaseline,after:snapshot});syncBaseline=snapshot;}
-}
-function applyPending(remote,changes){
-  let result=normalizeDB(cloneData(remote)||cloneData(DEFAULT_DB));
-  const deleted=new Set(result.deletedUserIds);
-  for(const edit of changes)result=mergeLocalEdits(edit.before,edit.after,result);
-  result.deletedUserIds=[...new Set([...deleted,...(result.deletedUserIds||[])])];
-  return normalizeDB(result);
-}
-function cloudHTTPError(response,operation){
-  const error=new Error(operation+" HTTP "+response.status);
-  error.status=response.status;error.operation=operation;return error;
-}
-function recordCloudFailure(error){
-  cloudConnected=false;
-  const status=error?.status;
-  if(!navigator.onLine)cloudIssue="Internet ulanmagan";
-  else if(status===401||status===403)cloudIssue="Firebase ruxsati rad etildi (HTTP "+status+"). Authentication va Rules tekshirilishi kerak";
-  else if(status===404)cloudIssue="Firebase bazasi topilmadi (HTTP 404)";
-  else if(status===400)cloudIssue="Firebase so‘rovni qabul qilmadi (HTTP 400)";
-  else if(status===429)cloudIssue="So‘rovlar chegarasiga yetildi (HTTP 429)";
-  else if(status>=500)cloudIssue="Firebase vaqtincha ishlamayapti (HTTP "+status+")";
-  else if(error?.name==="TimeoutError"||error?.name==="AbortError")cloudIssue="Server javobi kechikdi";
-  else if(error?.message==="Missing ETag")cloudIssue="Server versiya identifikatorini bermadi (ETag)";
-  else if(error?.message==="Empty database")cloudIssue="Serverdagi baza bo‘sh; yozish xavfsizlik uchun to‘xtatildi";
-  else if(error?.message==="Conflict")cloudIssue="Bir vaqtdagi o‘zgarishlar to‘qnashdi; qayta uriniladi";
-  else if(error instanceof TypeError)cloudIssue="Firebase tarmoq so‘rovi bajarilmadi (internet, DNS yoki CORS)";
-  else cloudIssue="Sinxronizatsiya xatosi ("+(error?.operation||"ma’lumotni qayta ishlash")+")";
-  cloudFailures++;
-  nextCloudRetry=Date.now()+Math.min(60000,2000*2**Math.min(cloudFailures,5));
-  console.warn("IlmNuri Firebase:",error);
-  updateCloudIndicator();
-}
-function markCloudSuccess(){
-  lastCloudSync=Date.now();cloudConnected=true;cloudIssue="";cloudFailures=0;nextCloudRetry=0;lastSyncError=0;updateCloudIndicator();
-}
-function updateCloudIndicator(){
- const button=document.getElementById("cloudConnectionStatus");if(!button)return;
- button.dataset.connected=String(cloudConnected);
- button.textContent=cloudConnected?(pendingChanges.length?"Sinxronlanmoqda…":"● Server ulangan"):"● "+(cloudIssue||"Server tekshirilmoqda");
- button.title=cloudIssue||"Server bilan ulanish holati";
-}
-function syncWarning(){
- updateCloudIndicator();
- if(!lastSyncError||Date.now()-lastSyncError>120000){lastSyncError=Date.now();notify(cloudIssue||"Server bilan sinxronizatsiya tasdiqlanmadi.","error");}
-}
-async function retryCloudNow(){
- nextCloudRetry=0;
- const ok=pendingChanges.length||pendingUserIds.size?await pushToCloud():await pullFromCloud(false);
- if(ok&&currentUser){notify("Server bilan aloqa tiklandi.","success");navigate(currentView);}
-}
-
-
-async function pullForPage() {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  try {
-    return await pullFromCloud(true, controller.signal);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-function cacheDatabase() {
-  try { localStorage.setItem("maktabos_db_v4", JSON.stringify({...DB,pendingUserIds:[...pendingUserIds],pendingChanges})); } catch (error) { console.warn("IlmNuri cache",error); }
-}
-
-// Keep a redacted record at the original ID so older clients also carry the
-// deletion through their user-by-ID merges. Active rosters never include it.
-function deletedUserRecord(id) {
-  return {id, deleted:true, role:"deleted", banned:true, name:"O‘chirilgan hisob", login:""};
-}
-
-function acceptCloudSnapshot(remote) {
-  captureLocalChanges();
-  DB = applyPending(remote,pendingChanges);
-  syncBaseline = cloneData(DB);
-  for (const id of DB.deletedUserIds) pendingUserIds.delete(id);
-  cacheDatabase();
-  if (currentUser) {
-    const active = DB.users.find(u => u.id === currentUser.id);
-    if (active && !active.banned) currentUser = active;
-    else logout();
-  }
-}
-
-function queueSync(job) {
-  syncJobs++;
-  const next = syncQueue.then(job).finally(() => { syncJobs--; });
-  syncQueue = next.catch(() => {});
-  return next;
-}
-
-async function pullFromCloud(silent = true, signal) {
-  if (!CLOUD_DB_URL) return false;
-  return queueSync(async () => {
-    try {
-      const res = await fetch(CLOUD_DB_URL, {cache:"no-store", signal:signal || AbortSignal.timeout(12000)});
-      if (!res.ok) throw cloudHTTPError(res,"read");
-      const snapshot = await res.json();
-      if (!snapshot || typeof snapshot !== "object") throw new Error("Empty database");
-      acceptCloudSnapshot(snapshot);
-      markCloudSuccess();
-      return true;
-    } catch (error) {
-      recordCloudFailure(error);
-      if (!silent || currentUser) syncWarning();
-      return false;
-    }
-  });
-}
-
-async function updateCloud(change, onSaved) {
-  if (!CLOUD_DB_URL) return false;
-  return queueSync(async () => {
-    try {
-      const signal = AbortSignal.timeout(18000);
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const read = await fetch(CLOUD_DB_URL, {cache:"no-store", signal, headers:{"X-Firebase-ETag":"true"}});
-        const etag = read.headers.get("ETag");
-        if(!read.ok)throw cloudHTTPError(read,"read");
-        if(!etag)throw new Error("Missing ETag");
-        const next = change(await read.json());
-        if (!next) return false;
-        const write = await fetch(CLOUD_DB_URL, {
-          method:"PUT", signal, headers:{"Content-Type":"application/json", "If-Match":etag},
-          body:JSON.stringify(next)
-        });
-        if (write.status === 412) continue;
-        if(!write.ok)throw cloudHTTPError(write,"write");
-        onSaved(next);
-        markCloudSuccess();
-        return true;
-      }
-      throw new Error("Conflict");
-    } catch(error){recordCloudFailure(error);}
-    return false;
-  });
-}
-
-async function pushToCloud(resetWeekly = false) {
-  captureLocalChanges();
-  cacheDatabase();
-  let batch=[];
-  const ok=await updateCloud(remote=>{
-    if(!remote||typeof remote!=="object")throw new Error("Empty database");
-    batch=pendingChanges.slice();
-    const merged=applyPending(remote,batch);
-    const {deletedUserIds,...payload}={...remote,...merged};
-    delete payload.pendingUserIds;
-    if(resetWeekly)for(const u of payload.users)u.weeklyPoints=0;
-    payload.users=[...payload.users,...deletedUserIds.map(deletedUserRecord)];
-    return payload;
-  },saved=>{
-    pendingChanges.splice(0,batch.length);
-    for(const u of saved.users)pendingUserIds.delete(u.id);
-    acceptCloudSnapshot(saved);
-  });
-  if(!ok)syncWarning();
-  return ok;
-}
-function saveDB(){
- captureLocalChanges();cacheDatabase();
- if(!navigator.onLine||Date.now()<nextCloudRetry){updateCloudIndicator();return Promise.resolve(false);}
- return pushToCloud(false);
-}
-
-async function manualCloudPull() {
-  const ok = await pullFromCloud(false);
-  if (ok) {
-    notify("Ma'lumotlar yangilandi", "success");
-    if (currentUser) navigate(currentView);
-  }
-}
-
-let refreshRunning=false,lastRefreshAttempt=0;
-async function refreshSharedData(force=false){
- if((!currentUser&&!pendingChanges.length)||syncJobs||refreshRunning||document.hidden||!navigator.onLine)return;
- if(!force&&Date.now()<nextCloudRetry)return;
- if(!force&&Date.now()-lastRefreshAttempt<(currentView==="admin"?1800:4000))return;
- lastRefreshAttempt=Date.now();refreshRunning=true;
- try{
-  const ok=pendingChanges.length||pendingUserIds.size?await pushToCloud():await pullFromCloud(true);
-  if(ok&&currentUser){
-   updateTopbar();
-   const box=document.getElementById("mainContent"),view=currentView,version=view==="chats"?chatListVersion():viewDataVersion(view);
-   const field=document.activeElement,preserve=view==="admin"&&field?.matches("[oninput='filterAdminUsers(this)']"),cursor=preserve?field.selectionStart:null;
-   if(document.getElementById("modalBackdrop").classList.contains("hidden")&&(!field?.matches("input,textarea,select,[contenteditable=true]")||preserve)&&box.dataset.liveVersion!==version){
-    const renderers={admin:renderAdmin,ranking:renderRanking,dashboard:renderDashboard,chats:renderChats,tasks:renderTasks,announcements:renderAnnouncements,student_certs:renderStudentCertsForTeacher,profile:renderProfile};
-    if(renderers[view]){renderers[view](box);box.dataset.liveVersion=version;}
-    if(preserve){const input=box.querySelector("[oninput='filterAdminUsers(this)']");input?.focus({preventScroll:true});input?.setSelectionRange(cursor,cursor);}
-   }
-  }
- }finally{refreshRunning=false;updateAdminSyncStatus();}
-}
-setInterval(()=>refreshSharedData(),2000);
-window.addEventListener("online",()=>{nextCloudRetry=0;refreshSharedData(true);});
-window.addEventListener("offline",()=>{cloudConnected=false;cloudIssue="Internet ulanmagan";updateCloudIndicator();});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSharedData(true);});
-function updateAdminSyncStatus(){
- const node=document.getElementById("adminLiveStatus");if(!node)return;
- node.dataset.connected=String(cloudConnected);
- node.textContent=cloudConnected?"● Server ulangan · "+new Date(lastCloudSync).toLocaleTimeString("uz-UZ"):"● "+(cloudIssue||"Server bilan aloqa tekshirilmoqda");
-}
-function viewDataVersion(view){
-  if(view==="profile")return JSON.stringify(currentUser && [currentUser.id,currentUser.name,currentUser.login,currentUser.profileInfo,currentUser.sharedExtras,currentUser.points,currentUser.activeFrame,currentUser.activeTitle]);
-  if(view==="announcements")return JSON.stringify(DB.announcements);
-  if(view==="tasks")return JSON.stringify(DB.tasks);
-  if(view==="student_certs")return JSON.stringify(DB.certificates);
-  if(view==="dashboard")return JSON.stringify([DB.tasks,DB.announcements,rosterVersion()]);
-  if(view==="admin")return JSON.stringify([DB.tasks,DB.rooms,DB.certificates,DB.announcements,rosterVersion()]);
-  return rosterVersion();
-}
-
-async function restoreSessionOnLoad() {
-  const loader = document.getElementById("bootLoader");
-  updateCloudIndicator();
-  const verifyId = new URLSearchParams(location.search).get('verify');
-  if (verifyId) { loader.hidden = true; return showCertificateVerification(verifyId); }
-  const savedUid = localStorage.getItem(SESSION_KEY);
-  if (savedUid) {
-    const cachedUser = DB.users.find(u => u.id === savedUid);
-    if (cachedUser && !cachedUser.banned) {
-      currentUser = cachedUser;
-      await enterApp();
-    }
-  }
-  loader.hidden = true;
-  const synced = await pullForPage();
-  if (synced && savedUid && localStorage.getItem(SESSION_KEY) === savedUid) {
-    const freshUser = DB.users.find(u => u.id === savedUid);
-    if (freshUser && !freshUser.banned) {
-      currentUser = freshUser;
-      if (document.getElementById("appScreen").classList.contains("hidden")) {
-        await enterApp();
-      } else {
-        updateTopbar();
-        if (currentView === "ranking") renderRanking(document.getElementById("mainContent"));
-        if (currentView === "dashboard") renderDashboard(document.getElementById("mainContent"));
-      }
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-      if (currentUser) logout();
-    }
-  }
-}
-
-function getAllTests() {
-  return [...(DB.customTests || []), ...STATIC_TESTS];
-}
+function getAllTests() { return DB.customTests; }
 
 function safeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[ch]));
@@ -772,17 +164,6 @@ function ownProfileExtras() {
   return {...localProfileExtras(), ...currentUser.sharedExtras};
 }
 
-function setExtraVisibility(key, input) {
-  const extras = ownProfileExtras();
-  try { localStorage.setItem("ilmnuri.profile." + currentUser.id, JSON.stringify(extras)); }
-  catch { input.checked = !input.checked; return notify("Qurilmaga saqlab bo‘lmadi.", "error"); }
-  const shared = {...currentUser.sharedExtras};
-  if (input.checked) shared[key] = extras[key] || "";
-  else delete shared[key];
-  currentUser.sharedExtras = shared;
-  DB.users.find(u => u.id === currentUser.id).sharedExtras = shared;
-  saveDB();
-}
 
 function openMember(id) {
   if (!currentUser) return;
@@ -812,157 +193,26 @@ document.addEventListener("click", event => {
   else openCertPdfModal(button.dataset.certificate);
 });
 
-(function initSelects() {
-  const sel = document.getElementById("regSubject");
-  SUBJECTS.forEach(s => {
-    const opt = document.createElement("option");
-    opt.value = s; opt.textContent = s;
-    sel.appendChild(opt);
-  });
-})();
 
+function togglePassword(button) {
+  const field=document.getElementById(button.getAttribute("aria-controls"));
+  const reveal=field.type === "password";
+  field.type=reveal ? "text" : "password";
+  button.textContent=reveal ? "Yashirish" : "Ko‘rsatish";
+  button.setAttribute("aria-pressed", String(reveal));
+  button.setAttribute("aria-label", reveal ? "Parolni yashirish" : "Parolni ko‘rsatish");
+}
 function switchAuthTab(tab) {
+  document.getElementById("tabRegBtn").setAttribute("aria-pressed",String(tab==="register"));
+  document.getElementById("tabLoginBtn").setAttribute("aria-pressed",String(tab==="login"));
+  document.querySelectorAll(".auth-feedback").forEach(el=>{el.hidden=true;});
+
   document.getElementById("tabRegBtn").classList.toggle("active", tab === "register");
   document.getElementById("tabLoginBtn").classList.toggle("active", tab === "login");
   document.getElementById("registerForm").classList.toggle("hidden", tab !== "register");
   document.getElementById("loginForm").classList.toggle("hidden", tab !== "login");
 }
 
-function toggleRegFields() {
-  const role = document.getElementById("regRole").value;
-  document.getElementById("regClassWrap").classList.toggle("hidden", role === "teacher");
-  document.getElementById("regSubjectWrap").classList.toggle("hidden", role !== "teacher");
-}
-
-async function handleRegister(e) {
-  e.preventDefault();
-  const btn = document.getElementById("regSubmitBtn");
-  btn.disabled = true;
-  btn.textContent = "Saqlanmoqda...";
-
-  if (!await pullFromCloud(false)) { btn.disabled=false; btn.textContent="IlmNuriga qo‘shilish"; return; }
-
-  const name = document.getElementById("regName").value.trim();
-  const role = document.getElementById("regRole").value;
-  const grade = document.getElementById("regClass").value;
-  const subject = document.getElementById("regSubject").value;
-  const login = document.getElementById("regLogin").value.trim();
-  const pass = document.getElementById("regPass").value.trim();
-
-  if (DB.users.some(u => u.login.toLowerCase() === login.toLowerCase())) {
-    notify("Bu login band! Boshqa login tanlang.", "error");
-    btn.disabled = false;
-    btn.textContent = "IlmNuriga qo‘shilish";
-    return;
-  }
-
-  const today = new Date().toISOString().slice(0, 10);
-  const newUser = {
-    id: "u_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-    name, login, pass, role,
-    grade: role !== "teacher" ? grade : "",
-    subject: role === "teacher" ? subject : "",
-    points: 0,
-    spentPoints: 0,
-    weeklyPoints: 0,
-    streak: 1,
-    lastLoginDate: today,
-    avatarImg: "",
-    owned: [],
-    activeFrame: "",
-    activeTitle: "",
-    solvedTests: [],
-    claimedMissions: [],
-    banned: false
-  };
-
-  pendingUserIds.add(newUser.id);
-  DB.users.push(newUser);
-  if (!DB.rooms[0].members.includes(newUser.id)) {
-    DB.rooms[0].members.push(newUser.id);
-  }
-
-  if (role === "homeroom") {
-    const roomId = "r_class_" + grade.replace(/\W/g, "");
-    if (!DB.rooms.some(r => r.id === roomId)) {
-      const classStudents = DB.users.filter(u => u.grade === grade).map(u => u.id);
-      DB.rooms.push({
-        id: roomId,
-        name: `${grade} — Sinf Rahbari Guruhi`,
-        type: "group",
-        desc: `${grade} o'quvchilari va sinf rahbari (${name}) rasmiy guruhi`,
-        creator: name,
-        members: classStudents,
-        pinned: `${grade} rasmiy guruhi faoliyatini boshladi.`
-      });
-      DB.messages[roomId] = [];
-    }
-  } else if (role === "student") {
-    const roomId = "r_class_" + grade.replace(/\W/g, "");
-    const existingRoom = DB.rooms.find(r => r.id === roomId);
-    if (existingRoom && !existingRoom.members.includes(newUser.id)) {
-      existingRoom.members.push(newUser.id);
-    }
-  }
-
-  currentUser = newUser;
-  const registered=await pushToCloud(false);
-  btn.disabled = false;
-  btn.textContent = "IlmNuriga qo‘shilish";
-  if(!registered){currentUser=null;return;}
-
-  if (currentUser?.id !== newUser.id) return;
-  localStorage.setItem(SESSION_KEY, newUser.id);
-  notify(`Xush kelibsiz, ${name}!`, "success");
-  enterApp();
-}
-
-async function handleLogin(e) {
-  e.preventDefault();
-  const btn = document.getElementById("loginSubmitBtn");
-  btn.disabled = true;
-  btn.textContent = "Tekshirilmoqda...";
-
-  if (!await pullFromCloud(false)) { btn.disabled=false; btn.textContent="Kabinetga Kirish"; return; }
-
-  const login = document.getElementById("loginUser").value.trim();
-  const pass = document.getElementById("loginPass").value.trim();
-  const found = DB.users.find(u => u.login === login && u.pass === pass);
-
-  btn.disabled = false;
-  btn.textContent = "Kabinetga Kirish";
-
-  if (!found) {
-    notify("Login yoki parol noto'g'ri!", "error");
-    return;
-  }
-  if (found.banned) {
-    notify("Sizning hisobingiz Administrator tomonidan vaqtincha bloklangan!", "error");
-    return;
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  currentUser = found;
-  if (found.lastLoginDate !== today) {
-    found.streak = (found.streak || 0) + 1;
-    found.lastLoginDate = today;
-    await pushToCloud(false);
-  }
-  if (currentUser?.id !== found.id) return;
-  localStorage.setItem(SESSION_KEY, found.id);
-  notify(`Xush kelibsiz, ${found.name}!`, "success");
-  enterApp();
-}
-
-function logout() {
-  resetViewLoader();
-  window.disconnectPhoneAlerts?.();
-  closeModal();
-  currentUser = null;
-  localStorage.removeItem(SESSION_KEY);
-  document.getElementById("appScreen").classList.add("hidden");
-  document.getElementById("authScreen").classList.remove("hidden");
-  notify("Tizimdan chiqildi");
-}
 
 function enterApp() {
   queueMicrotask(() => window.openPendingAnnouncements?.());
@@ -980,7 +230,6 @@ function toggleMobileSidebar() {
 }
 
 function updateTopbar() {
-  updateCloudIndicator();
   currentUser = DB.users.find(u => u.id === currentUser.id) || currentUser;
   document.getElementById("topUserName").innerHTML = memberLink(currentUser.id, currentUser.name);
   let sub = "";
@@ -1077,7 +326,6 @@ function showViewLoader(label) {
 
 async function navigate(viewId, openChat = false) {
   const version = resetViewLoader();
-  if(viewId==="admin"&&currentUser?.role!=="admin")viewId="dashboard";
   if (viewId !== "chats" || currentView !== "chats") chatThreadOpen = openChat;
   currentView = viewId;
   document.getElementById("sidebar").classList.remove("open");
@@ -1087,22 +335,19 @@ async function navigate(viewId, openChat = false) {
   updateTopbar();
   const box = document.getElementById("mainContent");
 
-  // Render immediately and refresh the snapshot without blocking navigation.
-  if (["ranking","admin","chats","tasks","announcements","profile"].includes(viewId) && !syncJobs && navigator.onLine) {
-    const previous = viewId === "chats" ? chatListVersion() : viewDataVersion(viewId);
-    pullForPage().then(ok => {
-      if (!ok || version !== navigationVersion || !currentUser) return;
-      updateTopbar();
-      if (document.activeElement?.matches("input,textarea,select") ||
-          !document.getElementById("modalBackdrop").classList.contains("hidden")) return;
-      if (previous === (viewId === "chats" ? chatListVersion() : viewDataVersion(viewId))) return;
-      if(viewId==="ranking")renderRanking(box);
-      else if(viewId==="admin")renderAdmin(box);
-      else if(viewId==="chats")renderChats(box);
-      else if(viewId==="tasks")renderTasks(box);
-      else if(viewId==="announcements")renderAnnouncements(box);
-      else if(viewId==="profile")renderProfile(box);
-    });
+  const loadingText = {ranking:"Reyting yuklanmoqda…", admin:"Boshqaruv paneli yuklanmoqda…", chats:"Chatlar yuklanmoqda…"}[viewId];
+  if (loadingText) {
+    const delay = setTimeout(() => {
+      if (navigationVersion === version) showViewLoader(loadingText);
+    }, 150);
+    try {
+      await pullForPage();
+    } finally {
+      clearTimeout(delay);
+      if (navigationVersion === version) document.getElementById("viewLoader").hidden = true;
+    }
+    if (version !== navigationVersion || !currentUser) return;
+    updateTopbar();
   }
 
   if (currentView !== viewId) return;
@@ -1113,7 +358,7 @@ async function navigate(viewId, openChat = false) {
   }
   else if (viewId === "chats") renderChats(box);
   else if (viewId === "tasks") renderTasks(box);
-  else if (viewId === "tests") renderTests(box);
+  else if (viewId === "tests") await renderTests(box);
   else if (viewId === "ai") renderAI(box);
   else if (viewId === "ranking") renderRanking(box);
   else if (viewId === "store") renderStore(box);
@@ -1121,7 +366,6 @@ async function navigate(viewId, openChat = false) {
   else if (viewId === "announcements") renderAnnouncements(box);
   else if (viewId === "profile") renderProfile(box);
   else if (viewId === "admin") renderAdmin(box);
-  box.dataset.liveVersion=viewId==="chats"?chatListVersion():viewDataVersion(viewId);
 }
 
 /* ================= 1. BOSH SAHIFA ================= */
@@ -1159,7 +403,6 @@ function homeStats(items) {
 }
 
 function renderDashboard(box) {
-  box.dataset.roster = rosterVersion();
   const r = currentUser.role;
   const date = new Date();
   const today = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
@@ -1178,15 +421,13 @@ function renderDashboard(box) {
     const dayKey = date.toISOString().slice(0,10);
     const missions = [
       {id:"m_login_"+dayKey,title:"Kunlik tashrif",reward:15,done:true},
-      {id:"m_test_"+dayKey,title:"Fan testini yechish",reward:25,done:(currentUser.solvedTests||[]).length>0},
-      {id:"m_chat_"+dayKey,title:"Maktab kanalida qatnashish",reward:15,done:(DB.messages["r_general"]||[]).some(m=>m.senderId===currentUser.id)}
+      {id:"m_test_"+dayKey,title:"Fan testini yechish",reward:25,done:currentUser.testedToday},
+      {id:"m_chat_"+dayKey,title:"Ochiq chatda qatnashish",reward:15,done:DB.rooms.filter(room=>room.is_public).flatMap(room=>DB.messages[room.id]||[]).some(m=>m.senderId===currentUser.id && m.createdAt.startsWith(dayKey))}
     ];
     const claimed = currentUser.claimedMissions || [];
     box.innerHTML = header(`Salom, ${currentUser.name}`, [currentUser.grade,`${Math.floor(earned/150)+1}-daraja`,`${currentUser.streak||1} kunlik seriya`].filter(Boolean).join(" · "))
       + homeTaskList(tasks,"Topshiriladigan vazifalar","Hozircha topshiriladigan vazifa yo‘q.","Ochish")
-      + `<nav class="home-shortcuts" aria-label="Tezkor o‘tish">
-        ${action("announcements","E’lonlar","news")}${action("store","Mukofotlar","store")}${action("ai","AI ustoz","ai")}
-      </nav>`
+      + `<nav class="home-shortcuts" aria-label="Tezkor o‘tish">${action("tests","Test yechish","test")}${action("announcements","E’lonlar","news")}${action("chats","Chatlar","chat")}</nav>`
       + homeStats([["Balans",`${currentUser.points} ball`,`Jami ${earned} ball`],["Reyting",`${rank}-o‘rin`,`${students.length} o‘quvchi orasida`],["Sertifikat",`${Math.min(100,Math.round(currentUser.points/1200*100))}%`,"Maqsad · 1 200 ball"]])
       + `<section class="card"><h3>Kunlik missiyalar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
       ${claimed.includes(m.id)?'<span class="badge badge-green">Olingan</span>':m.done?`<button class="btn-gold" onclick="claimMission('${m.id}',${m.reward})">Ballni olish</button>`:'<span class="badge">Jarayonda</span>'}</div>`).join("")}</section>`;
@@ -1207,27 +448,14 @@ function renderDashboard(box) {
   }
 }
 
-function claimMission(missionId, reward) {
-  if (!currentUser.claimedMissions) currentUser.claimedMissions = [];
-  if (currentUser.claimedMissions.includes(missionId)) return;
-  currentUser.claimedMissions.push(missionId);
-  currentUser.points += reward;
-  currentUser.weeklyPoints = (currentUser.weeklyPoints || 0) + reward;
-  saveDB();
-  updateTopbar();
-  notify(`Missiya bajarildi! +${reward} ball qo'shildi.`, "success");
-  renderDashboard(document.getElementById("mainContent"));
-}
 
 /* ================= 2. CHATLAR VA KANALLAR ================= */
 function visibleChatRooms() {
-  return DB.rooms.filter(room => currentUser.role === "admin" || room.id === "r_general" || room.members?.includes(currentUser.id));
+  return DB.rooms.filter(room => currentUser.role === "admin" || room.is_public || room.creatorId===currentUser.id || room.members?.includes(currentUser.id));
 }
 
 function lastChatActivity(room) {
-  const id = DB.messages[room.id]?.at(-1)?.id || "";
-  // Existing messages have a millisecond timestamp in their ID; older seed messages do not.
-  return Number(/^m_(\d{13})/.exec(id)?.[1] || 0);
+  return Date.parse(DB.messages[room.id]?.at(-1)?.createdAt || "") || 0;
 }
 
 function chatListVersion() {
@@ -1302,7 +530,7 @@ function openChatCreateMenu() {
     <h3 id="newChatHeading">Yangi suhbat</h3>
     <button type="button" onclick="openDirectChatModal()">${ICONS.user}<span>Shaxsiy chat</span></button>
     <button type="button" onclick="openCreateRoomModal('group')">${ICONS.chat}<span>Guruh yaratish</span></button>
-    <button type="button" onclick="openCreateRoomModal('channel')">${ICONS.news}<span>Kanal yaratish</span></button>
+    ${currentUser.role!=="student" ? `<button type="button" onclick="openCreateRoomModal('channel')">${ICONS.news}<span>Kanal yaratish</span></button>` : ""}
     <button type="button" class="btn-secondary" onclick="closeModal();document.querySelector('.ilm-chat-fab')?.focus()">Bekor qilish</button>
   </section>`);
   document.querySelector(".ilm-new-chat button").focus();
@@ -1311,6 +539,7 @@ function openChatCreateMenu() {
 function renderChats(box) {
   const rooms = visibleChatRooms().sort((a,b) => lastChatActivity(b) - lastChatActivity(a));
   const activeRoom = rooms.find(r => r.id === activeRoomId) || rooms[0];
+  const canPost=activeRoom && (activeRoom.type!=="channel" || activeRoom.creatorId===currentUser.id || currentUser.role==="admin");
   if (activeRoom && activeRoom.id !== activeRoomId) { activeRoomId = activeRoom.id; replyTarget = null; }
   const msgs = activeRoom ? DB.messages[activeRoomId] || [] : [];
   const oldInput = box.querySelector("#chatInput");
@@ -1362,9 +591,9 @@ function renderChats(box) {
           <header class="chat-header">
             <button type="button" class="ilm-chat-back" aria-label="Suhbatlar ro‘yxatiga qaytish" onclick="chatThreadOpen=false;renderChats(document.getElementById('mainContent'))">‹</button>
             <div class="ilm-thread-title"><strong>${contact ? memberLink(contact.id,contact.name) : safeText(activeRoom.name)}</strong>
-              <small>${kind(activeRoom)}${activeRoom.type==="direct" ? "" : " · "+(activeRoom.id==="r_general" ? DB.users.length : activeRoom.members?.length || 0)+" a’zo"}${activeRoom.desc && activeRoom.desc !== kind(activeRoom) ? " · "+safeText(activeRoom.desc) : ""}</small></div>
+              <small>${kind(activeRoom)}${activeRoom.type==="direct" ? "" : " · "+(activeRoom.id===generalId ? DB.users.length : activeRoom.members?.length || 0)+" a’zo"}${activeRoom.desc && activeRoom.desc !== kind(activeRoom) ? " · "+safeText(activeRoom.desc) : ""}</small></div>
             <details class="ilm-chat-menu"><summary aria-label="Suhbat amallari">⋮</summary><div>
-              <button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button><button onclick="openPollModal()">So‘rovnoma</button>
+              <button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}
             </div></details>
           </header>
           ${activeRoom.pinned ? `
@@ -1389,15 +618,15 @@ function renderChats(box) {
                   <span style="color:var(--muted);font-weight:500;">${safeText(m.time)}</span>
                 </div>
                 ${m.replyTo ? `<div style="font-size:11.5px;background:rgba(37,99,235,0.05);padding:4px 9px;border-left:2.5px solid var(--primary);margin-bottom:6px;border-radius:6px;color:var(--muted);">Javob: ${safeText(m.replyTo)}</div>` : ''}
-                ${m.mediaType === 'image' ? `<img src="${safeText(m.mediaUrl)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;" />` : ''}
-                ${m.mediaType === 'audio' ? `<audio controls src="${safeText(m.mediaUrl)}" style="max-width:220px;margin-bottom:6px;display:block;"></audio>` : ''}
-                ${m.mediaType === 'video' ? `<video controls src="${safeText(m.mediaUrl)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;"></video>` : ''}
+                ${m.mediaType === 'image' ? `<img data-msg-media="${safeText(m.id)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;" />` : ''}
+                ${m.mediaType === 'audio' ? `<audio controls data-msg-media="${safeText(m.id)}" style="max-width:220px;margin-bottom:6px;display:block;"></audio>` : ''}
+                ${m.mediaType === 'video' ? `<video controls data-msg-media="${safeText(m.id)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;"></video>` : ''}
                 <div class="ilm-chat-text">${safeText(m.text)}</div>
                 <details class="ilm-msg-options"><summary>Xabar amallari</summary><div class="msg-actions">
                   <button class="react-btn ${hasAjoyib ? 'reacted' : ''}" onclick="reactMsg('${m.id}', 'Ajoyib')">Ajoyib (${ajoyibCount})</button>
                   <button class="react-btn ${hasFoydali ? 'reacted' : ''}" onclick="reactMsg('${m.id}', 'Foydali')">Foydali (${foydaliCount})</button>
                   <button class="react-btn" data-text="${safeText(m.text)}" onclick="setReply(this.dataset.text)">Javob</button>
-                  <button class="react-btn" data-text="${safeText(m.text)}" onclick="pinMsg(this.dataset.text)">Mahkamlash</button>
+                  ${(activeRoom.creatorId===currentUser.id || currentUser.role==="admin") ? `<button class="react-btn" data-text="${safeText(m.text)}" onclick="pinMsg(this.dataset.text)">Mahkamlash</button>` : ""}
                   ${(m.senderId === currentUser.id || currentUser.role === 'admin') ? `<button class="react-btn" style="color:#E11D48;" onclick="deleteMsg('${m.id}')">O'chirish</button>` : ''}
                 </div></details>
               </div>
@@ -1410,13 +639,13 @@ function renderChats(box) {
             <button onclick="clearReply()" style="background:none;font-weight:700;color:var(--muted);">✕</button>
           </div>
 
-          <form class="chat-input-bar" onsubmit="sendMessage(event)">
+          ${canPost ? `<form class="chat-input-bar" onsubmit="sendMessage(event)">
             <details class="ilm-chat-menu ilm-attach"><summary aria-label="Fayl biriktirish">＋</summary><div>
               ${[["image","Rasm"],["audio","Audio"],["video","Video"]].map(([type,label])=>`<label>${label}<input type="file" aria-label="${label}" accept="${type}/*" onchange="sendMediaFile(event,'${type}')"></label>`).join("")}
             </div></details>
             <input type="text" id="chatInput" oninput="updateChatDraft(this)" data-room="${safeText(activeRoomId)}" aria-label="Xabar matni" placeholder="Xabar yozing…" />
             <button type="submit" class="ilm-send" aria-label="Xabarni yuborish">➤</button>
-          </form>
+          </form>` : '<p class="ilm-chat-empty">Bu kanalga faqat mas’ullar xabar joylaydi.</p>'}
         ` : ''}
       </div>
     </section>
@@ -1441,79 +670,13 @@ function renderChats(box) {
   box.querySelector(".chat-list").scrollTop = sideScroll;
   const list = document.getElementById("chatMsgList");
   if (list) list.scrollTop = scrollTop ?? list.scrollHeight;
+  hydrateMedia();
 }
 
 function selectRoom(id) { if (id !== activeRoomId) replyTarget = null; chatThreadOpen = true; activeRoomId = id; renderChats(document.getElementById("mainContent")); }
 
-function sendMessage(e) {
-  e.preventDefault();
-  const inp = document.getElementById("chatInput");
-  const txt = inp.value.trim();
-  if (!txt) return;
-  inp.value = "";
-  updateChatDraft(inp);
-  if (!DB.messages[activeRoomId]) DB.messages[activeRoomId] = [];
-  DB.messages[activeRoomId].push({
-    id: "m_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-    senderId: currentUser.id,
-    senderName: currentUser.name,
-    text: txt,
-    time: new Date().toTimeString().slice(0,5),
-    reactions: { "Ajoyib": 0, "Foydali": 0 },
-    reactedBy: { "Ajoyib": [], "Foydali": [] },
-    replyTo: replyTarget
-  });
-  replyTarget = null;
-  saveDB();
-  renderChats(document.getElementById("mainContent"));
-}
 
-function sendMediaFile(e, type) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const roomId = activeRoomId;
-  const senderId = currentUser.id;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    if (currentUser?.id !== senderId) return;
-    if (!DB.messages[roomId]) DB.messages[roomId] = [];
-    DB.messages[roomId].push({
-      id: "m_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-      senderId: currentUser.id,
-      senderName: currentUser.name,
-      text: file.name,
-      mediaType: type,
-      mediaUrl: ev.target.result,
-      time: new Date().toTimeString().slice(0,5),
-      reactions: { "Ajoyib": 0, "Foydali": 0 },
-      reactedBy: { "Ajoyib": [], "Foydali": [] },
-      replyTo: null
-    });
-    saveDB();
-    notify("Media fayl yuborildi", "success");
-    if (currentView === "chats") renderChats(document.getElementById("mainContent"));
-  };
-  reader.readAsDataURL(file);
-}
 
-function reactMsg(msgId, key) {
-  const msg = (DB.messages[activeRoomId] || []).find(m => m.id === msgId);
-  if (!msg) return;
-  if (!msg.reactions) msg.reactions = {};
-  if (!msg.reactedBy) msg.reactedBy = {};
-  if (!Array.isArray(msg.reactedBy[key])) msg.reactedBy[key] = [];
-
-  const idx = msg.reactedBy[key].indexOf(currentUser.id);
-  if (idx === -1) {
-    msg.reactedBy[key].push(currentUser.id);
-  } else {
-    msg.reactedBy[key].splice(idx, 1);
-  }
-  msg.reactions[key] = msg.reactedBy[key].length;
-
-  saveDB();
-  renderChats(document.getElementById("mainContent"));
-}
 
 function setReply(txt) {
   replyTarget = txt;
@@ -1524,21 +687,6 @@ function clearReply() {
   replyTarget = null;
   document.getElementById("replyBar").classList.add("hidden");
 }
-function pinMsg(txt) {
-  const room = DB.rooms.find(r => r.id === activeRoomId);
-  if (room) {
-    room.pinned = txt;
-    saveDB();
-    notify("Xabar yuqoriga mahkamlandi", "success");
-    renderChats(document.getElementById("mainContent"));
-  }
-}
-function deleteMsg(msgId) {
-  DB.messages[activeRoomId] = (DB.messages[activeRoomId] || []).filter(m => m.id !== msgId);
-  saveDB();
-  notify("Xabar o'chirildi");
-  renderChats(document.getElementById("mainContent"));
-}
 
 function openCreateRoomModal(type = "group") {
   openModal(`
@@ -1547,7 +695,7 @@ function openCreateRoomModal(type = "group") {
     <div class="form-group"><label>Turi</label>
       <select id="newRoomType">
         <option value="group">Guruh</option>
-        <option value="channel" ${type === "channel" ? "selected" : ""}>Kanal</option>
+        ${currentUser.role!=="student" ? '<option value="channel" '+(type==="channel"?"selected":"")+'>Kanal</option>' : ""}
       </select>
     </div>
     <div class="form-group"><label>Tavsif</label><input id="newRoomDesc" placeholder="Guruh haqida qisqacha" /></div>
@@ -1558,28 +706,6 @@ function openCreateRoomModal(type = "group") {
   `);
 }
 
-function createRoom() {
-  const name = document.getElementById("newRoomName").value.trim();
-  if (!name) return;
-  const id = "r_" + Date.now();
-  DB.rooms.push({
-    id, name,
-    type: document.getElementById("newRoomType").value,
-    desc: document.getElementById("newRoomDesc").value.trim(),
-    creatorId: currentUser.id, creator: currentUser.name,
-    members: DB.users.map(u => u.id),
-    pinned: ""
-  });
-  DB.messages[id] = [];
-  revealCreatedChat(document.getElementById("newRoomType").value);
-  activeRoomId = id;
-  chatThreadOpen = true;
-  replyTarget = null;
-  saveDB();
-  closeModal();
-  notify(`"${name}" yaratildi!`, "success");
-  renderChats(document.getElementById("mainContent"));
-}
 
 function openDirectChatModal() {
   const others = DB.users.filter(u => u.id !== currentUser.id);
@@ -1590,7 +716,7 @@ function openDirectChatModal() {
       <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-soft);">
         <div style="display:flex;align-items:center;gap:10px;">
           ${renderAvatarHTML(u, 34, 13)}
-          <div><strong style="font-size:13.5px;">${memberLink(u.id, u.name)}</strong> <span class="badge">${u.role === 'student' ? u.grade : u.subject || u.role}</span></div>
+          <div><strong style="font-size:13.5px;">${memberLink(u.id, u.name)}</strong> <span class="badge">${safeText(u.role === 'student' ? u.grade : u.subject || u.role)}</span></div>
         </div>
         <button class="btn-primary" style="width:auto;margin:0;padding:7px 14px;font-size:12px;" onclick="startDirectChat('${u.id}')">Yozish</button>
       </div>
@@ -1599,43 +725,19 @@ function openDirectChatModal() {
   `);
 }
 
-function startDirectChat(targetId) {
-  const target = DB.users.find(u => u.id === targetId);
-  if (!target) return;
-  const pairId = "dm_" + [currentUser.id, targetId].sort().join("_");
-  if (!DB.rooms.some(r => r.id === pairId)) {
-    DB.rooms.push({
-      id: pairId,
-      name: `${currentUser.name} & ${target.name}`,
-      type: "direct",
-      desc: "Shaxsiy suhbat",
-      creatorId: currentUser.id, creator: currentUser.name,
-      members: [currentUser.id, targetId],
-      pinned: ""
-    });
-    DB.messages[pairId] = [];
-  }
-  revealCreatedChat("direct");
-  activeRoomId = pairId;
-  chatThreadOpen = true;
-  replyTarget = null;
-  saveDB();
-  closeModal();
-  navigate("chats", true);
-}
 
 function viewRoomMembers(roomId) {
   const room = DB.rooms.find(r => r.id === roomId);
-  const members = room.id === "r_general" ? DB.users : DB.users.filter(u => room.members.includes(u.id));
+  const members = room.id === generalId ? DB.users : DB.users.filter(u => room.members.includes(u.id));
   openModal(`
-    <h3 style="margin-bottom:12px;color:var(--text);">${room.name} (${members.length} a'zo)</h3>
+    <h3 style="margin-bottom:12px;color:var(--text);">${safeText(room.name)} (${members.length} a'zo)</h3>
     ${members.map(m => `
       <div style="padding:9px 0;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;">
         <div style="display:flex;align-items:center;gap:10px;">
           ${renderAvatarHTML(m, 32, 13)}
           <strong style="font-size:13.5px;">${memberLink(m.id, m.name)}</strong>
         </div>
-        <span class="badge">${m.role === 'student' ? m.grade : m.subject || m.role}</span>
+        <span class="badge">${safeText(m.role === 'student' ? m.grade : m.subject || m.role)}</span>
       </div>
     `).join("")}
     <div style="margin-top:14px;text-align:right;"><button class="btn-secondary" onclick="closeModal()">Yopish</button></div>
@@ -1653,25 +755,6 @@ function openPollModal() {
   `);
 }
 
-function postPoll() {
-  const q = document.getElementById("pollQ").value.trim();
-  if (!q) return;
-  if (!DB.messages[activeRoomId]) DB.messages[activeRoomId] = [];
-  DB.messages[activeRoomId].push({
-    id: "m_" + Date.now(),
-    senderId: currentUser.id,
-    senderName: currentUser.name,
-    text: `SO'ROVNOMA: ${q}`,
-    time: new Date().toTimeString().slice(0,5),
-    reactions: { "Ajoyib": 0, "Foydali": 0 },
-    reactedBy: { "Ajoyib": [], "Foydali": [] },
-    replyTo: null
-  });
-  saveDB();
-  closeModal();
-  notify("So'rovnoma yuborildi", "success");
-  renderChats(document.getElementById("mainContent"));
-}
 
 /* ================= 3. VAZIFALAR ================= */
 function renderTasks(box) {
@@ -1691,7 +774,7 @@ function renderTasks(box) {
         <article class="card ilm-task" id="home-task-${safeText(t.id)}" tabindex="-1" aria-label="${safeText(t.title)}">
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <div>
-              <span class="badge badge-blue">${t.subject}</span>
+              <span class="badge badge-blue">${safeText(t.subject)}</span>
               <span class="badge badge-gold">Max: ${t.maxPoints} ball</span>
               <h3 style="margin-top:8px;color:var(--text);font-size:16px;">${safeText(t.title)}</h3>
             </div>
@@ -1779,72 +862,23 @@ function openCreateTaskModal() {
   `);
 }
 
-function createTask() {
-  const title = document.getElementById("taskTitle").value.trim();
-  const desc = document.getElementById("taskDesc").value.trim();
-  let maxPoints = parseInt(document.getElementById("taskMax").value, 10) || 60;
-  if (maxPoints > 60) maxPoints = 60;
-  if (!title) return;
 
-  DB.tasks.unshift({
-    id: "t_" + Date.now(),
-    subject: document.getElementById("taskSubj").value,
-    title, desc, maxPoints,
-    deadline: document.getElementById("taskDate").value,
-    teacherId: currentUser.id,
-    teacherName: currentUser.name,
-    submissions: []
-  });
-  saveDB();
-  closeModal();
-  notify("Yangi vazifa e'lon qilindi!", "success");
-  renderTasks(document.getElementById("mainContent"));
-}
 
-function submitTask(taskId) {
-  const ans = document.getElementById("ans_" + taskId).value.trim();
-  if (!ans) return;
-  const task = DB.tasks.find(t => t.id === taskId);
-  if (!task || task.submissions.some(s => s.studentId === currentUser.id)) return;
-  task.submissions.push({ studentId: currentUser.id, studentName: currentUser.name, answer: ans, grade: null });
-  saveDB();
-  try { localStorage.removeItem(taskDraftKey(taskId)); } catch {}
-  notify("Javobingiz ustozga yuborildi!", "success");
-  renderTasks(document.getElementById("mainContent"));
-}
-
-function gradeTask(taskId, studentId) {
-  const task = DB.tasks.find(t => t.id === taskId);
-  const sub = task.submissions.find(s => s.studentId === studentId);
-  let val = parseInt(document.getElementById(`grd_${taskId}_${studentId}`).value, 10);
-  if (isNaN(val) || val < 0) val = 0;
-  if (val > task.maxPoints) val = task.maxPoints;
-
-  sub.grade = val;
-  const st = DB.users.find(u => u.id === studentId);
-  if (st) {
-    st.points += val;
-    st.weeklyPoints = (st.weeklyPoints || 0) + val;
-  }
-  saveDB();
-  notify(`O'quvchiga +${val} ball berildi!`, "success");
-  renderTasks(document.getElementById("mainContent"));
-}
 
 /* ================= 4. FAN TESTLARI (5–10 BALL) ================= */
 let filterTestGrade = "9-sinf";
 let filterTestSubj = "Matematika";
 
-function renderTests(box) {
+function paintTests(box) {
   const canCreate = ["teacher","homeroom","admin"].includes(currentUser.role);
-  const tests = getAllTests().filter(t => t.grade === filterTestGrade && t.subject === filterTestSubj);
+  const tests = getAllTests().filter(t => (!t.grade || t.grade === filterTestGrade) && t.subject === filterTestSubj);
   const solved = currentUser.solvedTests || [];
   const options = (items,selected) => items.map(item => `<option ${item === selected ? "selected" : ""}>${safeText(item)}</option>`).join("");
   box.innerHTML = `<section class="ilm-tests">
     <header class="ilm-test-head"><div><h2>Fan testlari</h2><p>Har bir to‘g‘ri javob uchun murakkabligiga qarab 5–10 ball</p></div>
       ${canCreate ? '<button class="ilm-gold" onclick="openCreateTestModal()">+ Test tuzish</button>' : ""}</header>
     <div class="ilm-filters">
-      <label>Sinf<select onchange="filterTestGrade=this.value;renderTests(document.getElementById('mainContent'))">${options(CLASSES,filterTestGrade)}</select></label>
+      <label>Sinf<select onchange="filterTestGrade=this.value;renderTests(document.getElementById('mainContent'))">${options(canCreate?CLASSES:[currentUser.grade||filterTestGrade],filterTestGrade)}</select></label>
       <label>Fan<select onchange="filterTestSubj=this.value;renderTests(document.getElementById('mainContent'))">${options(SUBJECTS,filterTestSubj)}</select></label>
     </div>
     <div class="ilm-list-heading"><h3>${safeText(filterTestSubj)}</h3><span>${tests.length} ta test${canCreate ? "" : ` · ${tests.filter(t=>solved.includes(t.id)).length} ta yechilgan`}</span></div>
@@ -1876,32 +910,6 @@ function startTestModal(testId, practice = false) {
       <button class="ilm-gold" data-id="${safeText(test.id)}" onclick="finishTest(this.dataset.id, ${practice})">Yakunlash</button></div></div>`);
 }
 
-function finishTest(testId, practice = false) {
-  const test = getAllTests().find(t => t.id === testId);
-  if (!test || currentUser.role !== "student") return;
-  const solved = currentUser.solvedTests ||= [];
-  if (solved.includes(testId) !== practice) return;
-  const mistakes = currentUser.testMistakes ||= {};
-  const indices = practice ? mistakes[testId] : test.questions.map((_, i) => i);
-  if (!indices?.length) return;
-  const missed = indices.filter(i => {
-    const selected = document.querySelector(`input[name="q_${i}"]:checked`);
-    return !selected || Number(selected.value) !== test.questions[i].correct;
-  });
-  mistakes[testId] = missed;
-  const correct = indices.length - missed.length;
-  const earned = indices.reduce((sum,i) => sum + (missed.includes(i) ? 0 : questionPoints(test.questions[i])), 0);
-  if (!practice) {
-    solved.push(testId);
-    currentUser.points += earned;
-    currentUser.weeklyPoints = (currentUser.weeklyPoints || 0) + earned;
-  }
-  saveDB();
-  navigate("tests");
-  openModal(`<div class="ilm-quiz"><header class="ilm-test-head"><div><h3>${practice ? "Mashq natijasi" : "Test natijasi"}</h3><p>${safeText(test.title)}</p></div></header>
-    <div class="ilm-score"><strong>${correct} / ${indices.length}</strong><span>To‘g‘ri javoblar</span><b>${practice ? "Ball o‘zgarmadi" : "+" + earned + " ball"}</b></div>
-    <div class="ilm-quiz-actions"><button class="btn-secondary" onclick="closeModal()">Yopish</button>${missed.length ? `<button class="ilm-gold" data-id="${safeText(testId)}" onclick="startTestModal(this.dataset.id,true)">Xatolarni yechish (${missed.length})</button>` : ""}</div></div>`);
-}
 
 function openCreateTestModal() {
   const defaultSubj = currentUser.role === "teacher" ? currentUser.subject : SUBJECTS[0];
@@ -1948,38 +956,28 @@ function saveTeacherTest() {
   }
   if (questions.length !== 10) return notify("Testda 10 ta savol bo‘lishi kerak.", "error");
 
-  if (!DB.customTests) DB.customTests = [];
-  DB.customTests.unshift({
-    id: "tch_t_" + Date.now(),
-    subject: document.getElementById("ctSubj").value,
-    grade: document.getElementById("ctGrade").value,
-    title,
-    authorId: currentUser.id,
-    authorName: currentUser.name,
-    maxPoints: testPoints(questions),
-    questions
-  });
-  saveDB();
-  closeModal();
-  notify("Mualliflik testi muvaffaqiyatli qo'shildi!", "success");
-  renderTests(document.getElementById("mainContent"));
+  return change(async () => {
+    await rpc("create_test",{title_in:title,subject_in:formValue("ctSubj"),grade_in:formValue("ctGrade"),
+      questions_in:questions.map(q=>({question:q.q,options:q.options,points:q.points})), answers_in:questions.map(q=>q.correct)});
+    testCache=null;
+  },{message:"Test saqlandi."});
 }
 
 /* ================= 5. AI USTOZ ================= */
 function renderAI(box) {
   box.innerHTML = `
     <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.ai} AI ustoz</h2>
-    <p class="page-sub">IlmNuri platformasi bo‘yicha yordamchi · Faqat saytga oid savollar.</p></div></header>
+    <p class="page-sub">Oflayn yordamchi. Mavzuni tanlang yoki arifmetik misol yozing.</p></div></header>
     <div class="card">
       <div class="ai-topics" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
         ${AI_TOPICS.map(topic => `<button type="button" class="react-btn">${safeText(topic.title)}</button>`).join("")}
       </div>
       <div id="aiHistory" class="ilm-ai-thread" role="log" aria-label="Yordamchi bilan suhbat" aria-live="polite">
         <div class="msg-bubble"><div class="msg-meta"><span>IlmNuri</span></div>
-        <div>Assalomu alaykum, ${safeText(currentUser.name)}! IlmNuri bo‘yicha savol bering: vazifalar, reyting, ballar, profil yoki sozlamalar.</div></div>
+        <div>Assalomu alaykum, ${safeText(currentUser.name)}! Masalan, (12 + 8) × 3 ni hisoblab beraman.</div></div>
       </div>
       <form onsubmit="askAI(event)" style="display:flex;gap:8px;">
-        <input aria-label="IlmNuri bo‘yicha savol" id="aiPrompt" maxlength="500" placeholder="IlmNuri haqida so‘rang…" required />
+        <input aria-label="Savol yoki misol" id="aiPrompt" placeholder="Savol yoki misol yozing…" required />
         <button type="submit" class="btn-primary" style="width:auto;margin:0;">So‘rash</button>
       </form>
     </div>`;
@@ -1989,19 +987,58 @@ function renderAI(box) {
   });
 }
 
-function tutorAnswer(question){
- const q=String(question).toLowerCase().replace(/['‘’ʻʼ`]/g,"").trim();
- if(/^(salom|assalomu alaykum|rahmat)[!?. ]*$/.test(q))return "IlmNuri bo‘yicha yordam berishga tayyorman.";
- if(/maxfiy|api.?key|token|parol.*(boshqa|hamma|admin)/.test(q))return "Maxfiy ma’lumotlar va boshqa foydalanuvchilarning parollarini ko‘rsatmayman.";
- if(/mening|menda|qancha|nechta|qoldi/.test(q)&&currentUser){
-  if(/ball|balans/.test(q))return "Joriy balansingiz: "+(currentUser.points||0)+" ball. Haftalik ball: "+(currentUser.weeklyPoints||0)+".";
-  if(/sertifikat/.test(q))return "Sertifikatlaringiz: "+DB.certificates.filter(c=>c.studentId===currentUser.id).length+" ta.";
-  if(/foydalanuvchi|oquvchi/.test(q)&&currentUser.role==="admin")return "Jami "+DB.users.length+" foydalanuvchi.";
- }
- if(/admin|boshqaruv panel/.test(q))return currentUser?.role==="admin"?"Boshqaruv panelida foydalanuvchilar, vazifalar, e’lonlar, sertifikatlar va chatlarni boshqaring.":"Boshqaruv paneli faqat administratorlar uchun.";
- const topic=AI_TOPICS.find(t=>t.matches.test(q));
- return topic?topic.answer:"Men faqat IlmNuri platformasi va uning funksiyalari haqida javob beraman. Savolingizni sayt bo‘limiga bog‘lab yozing.";
+// Precedence climbing keeps arithmetic independent of JavaScript evaluation.
+function calculateTutorExpression(expression) {
+  const tokens = expression.match(/(?:\d+(?:\.\d*)?|\.\d+)|\*\*|[^\s]/g) || [];
+  if (!tokens.length || tokens.length > 256) throw new Error("Ifodani qisqartirib, qayta yozing.");
+  const precedence = {"+":1, "-":1, "*":2, "/":2, "^":4, "**":4};
+  const invalid = () => new Error("Ifodadagi sonlar, amallar va qavslarni tekshiring.");
+  let index = 0;
+  function parse(minimum) {
+    const token = tokens[index++];
+    let value;
+    if (token === "(") {
+      value = parse(0);
+      if (tokens[index++] !== ")") throw invalid();
+    } else if (token === "+" || token === "-") {
+      value = (token === "-" ? -1 : 1) * parse(3);
+    } else if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
+      value = Number(token);
+    } else {
+      throw invalid();
+    }
+    while (precedence[tokens[index]] >= minimum) {
+      const op = tokens[index++];
+      const power = op === "^" || op === "**";
+      const right = parse(precedence[op] + (power ? 0 : 1));
+      if (op === "/" && right === 0) throw new Error("Nolga bo‘lish mumkin emas.");
+      if (power) value = value ** right;
+      else if (op === "*") value *= right;
+      else if (op === "/") value /= right;
+      else if (op === "+") value += right;
+      else value -= right;
+    }
+    if (!Number.isFinite(value)) throw new Error("Bu natijani hisoblash imkoni bo‘lmadi.");
+    return value;
+  }
+  const result = parse(0);
+  if (index !== tokens.length) throw invalid();
+  return Number(result.toPrecision(15));
 }
+
+function tutorAnswer(question) {
+  const text = question.toLowerCase().replace(/['‘’ʻʼ`]/g, "");
+  const expression = text.replace(/^\s*hisobla(?:ng)?\s*:?\s*/, "")
+    .replace(/[×·]/g, "*").replace(/[÷:]/g, "/").replace(/−/g, "-")
+    .replace(/(\d),(?=\d)/g, "$1.").replace(/\s*(?:=\s*)?\?*\s*$/, "").trim();
+  if (/^[\d+*/().^\s-]+$/.test(expression)) {
+    try { return `${question.replace(/[=?\s]+$/, "")} = ${calculateTutorExpression(expression)}`; }
+    catch (error) { return error.message; }
+  }
+  const topic = AI_TOPICS.find(item => item.matches.test(text));
+  return topic ? topic.answer : "Bu savol uchun tayyor javob yo‘q. Yuqoridan biror mavzuni tanlang yoki 18 ÷ (2 + 4) kabi misol yozing.";
+}
+
 function showTutorAnswer(question) {
   const history = document.getElementById("aiHistory");
   const answer = tutorAnswer(question);
@@ -2020,7 +1057,6 @@ function askAI(event) {
   input.value = "";
 }
 
-/* ================= 6. TOP REYTING ================= */
 function animateRankingScores(panel, formatter) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const counters = Array.from(panel.querySelectorAll("[data-ranking-score]"), node => ({
@@ -2045,12 +1081,7 @@ function animateRankingScores(panel, formatter) {
   requestAnimationFrame(tick);
 }
 
-function rosterVersion() {
-  return JSON.stringify(DB.users.map(u=>[u.id,u.name,u.role,u.grade,u.points,u.weeklyPoints,u.spentPoints,u.banned,u.activeFrame,u.activeTitle]));
-}
-
 function renderRanking(box) {
-  box.dataset.roster = rosterVersion();
   const weekly = rankingTab === "weekly";
   const entries = DB.users.filter(user => user.role === "student")
     .map(user => ({user, score:weekly ? user.weeklyPoints || 0 : getTotalEarnedPoints(user)}))
@@ -2099,11 +1130,11 @@ function renderStore(box) {
           <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span class="badge badge-gold">${item.tier}</span>
+                <span class="badge badge-gold">${safeText(item.tier)}</span>
                 <strong style="color:var(--gold);font-size:14px;">1200 ball</strong>
               </div>
-              <h3 style="color:var(--text);margin-bottom:6px;font-size:16px;">${item.name}</h3>
-              <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">${item.desc}</p>
+              <h3 style="color:var(--text);margin-bottom:6px;font-size:16px;">${safeText(item.name)}</h3>
+              <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">${safeText(item.desc)}</p>
             </div>
             ${isOwned
               ? `<button class="btn-secondary" style="width:100%;" disabled>Olingan</button>`
@@ -2124,11 +1155,11 @@ function renderStore(box) {
             <div style="display:flex;align-items:center;gap:18px;margin-bottom:14px;padding-top:4px;">
               ${renderAvatarHTML(previewUser, 48, 18, false)}
               <div>
-                <h4 style="color:var(--text);font-size:14.5px;">${item.name}</h4>
+                <h4 style="color:var(--text);font-size:14.5px;">${safeText(item.name)}</h4>
                 <div style="font-weight:700;color:var(--gold);font-size:12.5px;">${item.price} ball</div>
               </div>
             </div>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">${item.desc}</p>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">${safeText(item.desc)}</p>
             ${isOwned
               ? `<button class="btn-secondary" style="width:100%;" disabled>Olingan</button>`
               : `<button class="btn-primary" style="margin:0;" onclick="buyItem('${item.id}')">Olish (${item.price} ball)</button>`
@@ -2146,8 +1177,8 @@ function renderStore(box) {
           <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
               <span class="badge badge-blue">Unvon</span>
-              <h4 style="color:var(--text);margin:8px 0 4px;font-size:15px;">${item.name}</h4>
-              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">${item.desc}</p>
+              <h4 style="color:var(--text);margin:8px 0 4px;font-size:15px;">${safeText(item.name)}</h4>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">${safeText(item.desc)}</p>
             </div>
             <div>
               <div style="font-weight:700;color:var(--gold);margin-bottom:8px;font-size:13px;">${item.price} ball</div>
@@ -2163,48 +1194,6 @@ function renderStore(box) {
   `;
 }
 
-function buyItem(itemId) {
-  const item = STORE_CATALOG.find(i => i.id === itemId);
-  if (!item) return;
-  if (currentUser.points < item.price) {
-    notify(`Ballaringiz yetarli emas! ${item.price} ball kerak (Sizda: ${currentUser.points} ball).`, "error");
-    return;
-  }
-  currentUser.points -= item.price;
-  currentUser.spentPoints = calculateSpentPoints(currentUser) + item.price;
-  if (!currentUser.owned) currentUser.owned = [];
-  currentUser.owned.push(item.id);
-
-  if (item.type === "frame") currentUser.activeFrame = item.gifKey;
-  if (item.type === "title") currentUser.activeTitle = item.name;
-  if (item.type === "certificate") {
-    const certRecord = {
-      id: "IN-" + (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("")),
-      studentId: currentUser.id,
-      studentName: currentUser.name,
-      grade: currentUser.grade,
-      title: item.name,
-      tier: item.tier,
-      date: new Date().toISOString().slice(0, 10),
-      delivered: false
-    };
-    DB.certificates.unshift(certRecord);
-    DB.messages["r_general"].push({
-      id: "m_" + Date.now(),
-      senderId: "u_admin",
-      senderName: "IlmNuri Tizimi",
-      text: `YANGI SERTIFIKAT! ${currentUser.grade} o'quvchisi ${currentUser.name} 1200 ball evaziga "${item.name}" rasmiy sertifikatini qo'lga kiritdi (ID: ${certRecord.id}).`,
-      time: new Date().toTimeString().slice(0,5),
-      reactions: { "Ajoyib": 1, "Foydali": 0 },
-      reactedBy: { "Ajoyib": ["u_admin"], "Foydali": [] }
-    });
-  }
-
-  saveDB();
-  updateTopbar();
-  notify(`"${item.name}" olindi!`, "success");
-  renderStore(document.getElementById("mainContent"));
-}
 
 /* ================= 8. PROFIL ================= */
 function switchProfileSection(id) {
@@ -2283,7 +1272,7 @@ function renderProfile(box) {
               <button class="btn-secondary" onclick="equipFrame('')">Oddiy</button>
               ${ownedFrames.map(f => `
                 <button class="btn-secondary" style="${currentUser.activeFrame === f.gifKey ? 'border:1.5px solid var(--primary);background:#EFF6FF;color:var(--primary);' : ''}" onclick="equipFrame('${f.gifKey}')">
-                  ${f.name}
+                  ${safeText(f.name)}
                 </button>
               `).join("")}
             </div>
@@ -2294,8 +1283,8 @@ function renderProfile(box) {
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
               <button class="btn-secondary" onclick="equipTitle('')">Unvonsiz</button>
               ${ownedTitles.map(t => `
-                <button class="btn-secondary" style="${currentUser.activeTitle === t.name ? 'border:1.5px solid var(--primary);background:#EFF6FF;color:var(--primary);' : ''}" onclick="equipTitle('${t.name}')">
-                  ${t.name}
+                <button class="btn-secondary" style="${currentUser.activeTitle === t.name ? 'border:1.5px solid var(--primary);background:#EFF6FF;color:var(--primary);' : ''}" data-title="${safeText(t.name)}" onclick="equipTitle(this.dataset.title)">
+                  ${safeText(t.name)}
                 </button>
               `).join("")}
             </div>
@@ -2312,7 +1301,7 @@ function renderProfile(box) {
             ${myCerts.map(c => `
               <div style="padding:14px;border-radius:14px;border:1px solid #FDE68A;background:#FFFDF5;">
                 <span class="badge ${c.delivered ? 'badge-green' : 'badge-gold'}">${c.delivered ? 'Ustoz topshirgan' : 'Ustozga yuborilgan'}</span>
-                <h4 style="margin:8px 0 4px;color:var(--text);">${c.title}</h4>
+                <h4 style="margin:8px 0 4px;color:var(--text);">${safeText(c.title)}</h4>
                 <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">ID: ${c.id} • Sana: ${c.date}</div>
                 <button class="btn-gold" style="width:100%;" onclick="openCertPdfModal('${c.id}')">PDF Sertifikatni Ochish / Yuklash</button>
               </div>
@@ -2346,42 +1335,8 @@ function toggleProfileSettings(button) {
   button.setAttribute("aria-expanded", String(!panel.hidden));
 }
 
-function uploadProfilePhoto(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    currentUser.avatarImg = ev.target.result;
-    saveDB();
-    updateTopbar();
-    notify("Profil rasmi yangilandi!", "success");
-    renderProfile(document.getElementById("mainContent"));
-  };
-  reader.readAsDataURL(file);
-}
 
-function removeProfilePhoto() {
-  currentUser.avatarImg = "";
-  saveDB();
-  updateTopbar();
-  notify("Profil rasmi olib tashlandi");
-  renderProfile(document.getElementById("mainContent"));
-}
 
-function equipFrame(gifKey) {
-  currentUser.activeFrame = gifKey;
-  saveDB();
-  updateTopbar();
-  notify("Ramka almashtirildi!", "success");
-  renderProfile(document.getElementById("mainContent"));
-}
-function equipTitle(titleName) {
-  currentUser.activeTitle = titleName;
-  saveDB();
-  updateTopbar();
-  notify("Profil unvoni yangilandi!", "success");
-  renderProfile(document.getElementById("mainContent"));
-}
 
 function openEditProfileModal() {
   const extras = ownProfileExtras();
@@ -2393,7 +1348,7 @@ function openEditProfileModal() {
     ${extraProfileFields.map(([key,label,type]) => `<div class="form-group"><label for="extra-${key}">${label}</label><input id="extra-${key}" type="${type}" ${type === "date" ? 'max="'+lastDate+'"' : 'maxlength="100"'} value="${safeText(extras[key] || "")}"></div>`).join("")}
     ${profileFields.map(([k,label]) => `<div class="form-group"><label for="profile-${k}">${label}</label><textarea rows="2" maxlength="320" id="profile-${k}">${safeText(currentUser.profileInfo?.[k])}</textarea></div>`).join("")}
     <div class="form-group"><label>Ism va Familiya</label><input id="edName" value="${safeText(currentUser.name)}" /></div>
-    <div class="form-group"><label>Login</label><input id="edLogin" value="${safeText(currentUser.login)}" /></div>
+    <div class="form-group"><label>Login</label><input id="edLogin" minlength="3" maxlength="40" autocapitalize="none" value="${safeText(currentUser.login)}" /></div>
     <div class="form-group"><label>Yangi Parol</label><input id="edPass" type="password" autocomplete="new-password" placeholder="O‘zgartirish uchun kiriting" /></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
@@ -2402,31 +1357,6 @@ function openEditProfileModal() {
   `);
 }
 
-function saveProfileEdit() {
-  const n = document.getElementById("edName").value.trim();
-  const l = document.getElementById("edLogin").value.trim();
-  const p = document.getElementById("edPass").value.trim();
-  if (l && DB.users.some(u => u.id !== currentUser.id && u.login === l)) return notify("Bu login band.", "error");
-  const extras = {};
-  for (const [key] of extraProfileFields) {
-    const input = document.getElementById("extra-" + key);
-    if (!input.reportValidity()) return;
-    extras[key] = input.value.trim();
-  }
-  try { localStorage.setItem("ilmnuri.profile." + currentUser.id, JSON.stringify(extras)); }
-  catch { return notify("Qurilmaga saqlab bo‘lmadi.", "error"); }
-  currentUser.sharedExtras = Object.fromEntries(Object.keys(currentUser.sharedExtras || {}).map(key => [key,extras[key] || ""]));
-  if (n) currentUser.name = n;
-  if (l) currentUser.login = l;
-  if (p) currentUser.pass = p;
-  currentUser.profileInfo = Object.fromEntries(profileFields.map(([k]) => [k, document.getElementById("profile-" + k).value.trim()]));
-  Object.assign(DB.users.find(u => u.id === currentUser.id), currentUser);
-  saveDB();
-  closeModal();
-  updateTopbar();
-  notify("Profil ma'lumotlari saqlandi!", "success");
-  navigate("profile");
-}
 
 /* ================= PDF SERTIFIKAT MODAL ================= */
 function certificateVerifyUrl(id) {
@@ -2444,13 +1374,8 @@ async function showCertificateVerification(id) {
   document.body.appendChild(screen);
   const status = screen.querySelector('[role="status"]');
   try {
-    const endpoint = CLOUD_DB_URL.replace(/\.json$/, "/certificates.json");
-    let response = await fetch(endpoint + "?orderBy=" + encodeURIComponent(JSON.stringify("id")) + "&equalTo=" + encodeURIComponent(JSON.stringify(id)), {cache:"no-store"});
-    // Existing Firebase configuration may not index certificate IDs.
-    if (response.status === 400) response = await fetch(endpoint, {cache:"no-store"});
-    if (!response.ok) throw new Error("Server");
-    const data = await response.json();
-    const cert = Object.values(data || {}).find(c => c && c.id === id);
+    const row=(await rpc("classic_verify",{target:id}))[0];
+    const cert=row && {id,title:row.title,date:row.issued};
     if (!cert) { status.textContent = "Sertifikat serverda topilmadi."; return; }
     status.textContent = "Sertifikat IlmNuri bazasida mavjud.";
     const details = document.createElement("dl");
@@ -2510,7 +1435,7 @@ function renderStudentCertsForTeacher(box) {
       ${DB.certificates.length === 0 ? `<p style="color:var(--muted);font-size:13.5px;">Hozircha sertifikat olgan o'quvchilar yo'q.</p>` : DB.certificates.map(c => `
         <div class="ilm-work-row">
           <div>
-            <strong>${memberLink(c.studentId,c.studentName)}</strong> (${c.grade}) — <span style="color:var(--primary);font-weight:700;">${c.title}</span>
+            <strong>${memberLink(c.studentId,c.studentName)}</strong> (${safeText(c.grade)}) — <span style="color:var(--primary);font-weight:700;">${safeText(c.title)}</span>
             <div style="font-size:12px;color:var(--muted);">Sana: ${c.date} • ID: ${c.id}</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -2526,25 +1451,16 @@ function renderStudentCertsForTeacher(box) {
   `;
 }
 
-function markCertDelivered(certId) {
-  const c = DB.certificates.find(x => x.id === certId);
-  if (c) {
-    c.delivered = true;
-    saveDB();
-    notify("Sertifikat topshirildi deb belgilandi!", "success");
-    renderStudentCertsForTeacher(document.getElementById("mainContent"));
-  }
-}
 
 /* ================= 10. MAKTAB E'LONLARI ================= */
 function renderAnnouncements(box) {
   const canManage = currentUser.role === "teacher" || currentUser.role === "homeroom" || currentUser.role === "admin";
-  let changed = false;
-  DB.announcements.forEach(a => {
-    if (!a.views.includes(currentUser.id)) { a.views.push(currentUser.id); changed = true; }
-  });
-  if (changed) saveDB();
-
+  const unseen=DB.announcements.filter(a=>!a.views.includes(currentUser.id));
+  if(unseen.length){
+    const actor=currentUser.id;
+    checked(client.from("announcement_views").upsert(unseen.map(a=>({announcement_id:a.id,user_id:actor})),{ignoreDuplicates:true,onConflict:"announcement_id,user_id"}))
+      .then(()=>unseen.forEach(a=>{if(!a.views.includes(actor))a.views.push(actor);})).catch(e=>notify(e.message,"error"));
+  }
   box.innerHTML = `
     <header class="ilm-page-head">
       <div>
@@ -2560,7 +1476,7 @@ function renderAnnouncements(box) {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div>
             <h3 style="color:var(--text);font-size:16px;">${safeText(a.title)}</h3>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Muallif: ${memberLink(a.authorId,a.author)} • ${a.date}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Muallif: ${memberLink(a.authorId,a.author)} • ${safeText(a.date)}</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span class="badge">Ko'rildi: ${a.views.length} kishi</span>
@@ -2580,8 +1496,8 @@ function openAnnModal(editId = null) {
   const item = editId ? DB.announcements.find(a => a.id === editId) : null;
   openModal(`
     <h3 style="margin-bottom:12px;color:var(--text);">${item ? "E'lonni Tahrirlash" : "Yangi E'lon"}</h3>
-    <div class="form-group"><label>Sarlavha</label><input id="annTitle" value="${item ? item.title : ''}" /></div>
-    <div class="form-group"><label>Matn</label><textarea id="annBody" rows="4">${item ? item.body : ''}</textarea></div>
+    <div class="form-group"><label>Sarlavha</label><input id="annTitle" value="${safeText(item ? item.title : '')}" /></div>
+    <div class="form-group"><label>Matn</label><textarea id="annBody" rows="4">${safeText(item ? item.body : '')}</textarea></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
       <button class="btn-primary" style="width:auto;margin:0;" onclick="saveAnn('${editId || ''}')">Saqlash</button>
@@ -2589,36 +1505,11 @@ function openAnnModal(editId = null) {
   `);
 }
 
-function saveAnn(editId) {
-  const title = document.getElementById("annTitle").value.trim();
-  const body = document.getElementById("annBody").value.trim();
-  if (!title || !body) return;
-  if (editId) {
-    const item = DB.announcements.find(a => a.id === editId);
-    item.title = title; item.body = body;
-  } else {
-    DB.announcements.unshift({
-      id: "ann_" + Date.now(), title, body,
-      authorId: currentUser.id, author: currentUser.name, date: new Date().toISOString().slice(0,10),
-      views: [currentUser.id]
-    });
-  }
-  saveDB();
-  closeModal();
-  notify("E'lon saqlandi!", "success");
-  renderAnnouncements(document.getElementById("mainContent"));
-}
 
-function deleteAnn(id) {
-  DB.announcements = DB.announcements.filter(a => a.id !== id);
-  saveDB();
-  notify("E'lon o'chirildi");
-  renderAnnouncements(document.getElementById("mainContent"));
-}
 
 /* ================= 11. SUPER ADMIN PANELI ================= */
 function filterAdminUsers(input) {
-  adminSearch = input.value;adminPage=1;
+  adminSearch = input.value;
   const cursor = input.selectionStart;
   const box = document.getElementById("mainContent");
   renderAdmin(box);
@@ -2630,25 +1521,22 @@ function filterAdminUsers(input) {
 }
 
 function renderAdmin(box) {
-  if(currentUser?.role!=="admin")return;
-  box.dataset.roster = rosterVersion();
-  box.dataset.liveVersion=viewDataVersion("admin");
   const studentsCount = DB.users.filter(u => u.role === "student").length;
   const teachersCount = DB.users.filter(u => u.role === "teacher" || u.role === "homeroom").length;
   const bannedCount = DB.users.filter(u => u.banned).length;
 
   const filteredUsers = DB.users.filter(u => {
-    const matchesSearch = [u.name,u.login,u.grade].some(v=>String(v||"").toLowerCase().includes(adminSearch.toLowerCase()));
+    const matchesSearch = u.name.toLowerCase().includes(adminSearch.toLowerCase()) ||
+                          u.login.toLowerCase().includes(adminSearch.toLowerCase());
     const matchesRole = adminRoleFilter === "all" || u.role === adminRoleFilter;
-    return matchesSearch && matchesRole && (adminStatusFilter==="all"||(adminStatusFilter==="banned")===Boolean(u.banned));
-  }).sort((a,b)=>adminSort==="points"?(b.points||0)-(a.points||0):String(a.name).localeCompare(String(b.name),"uz"));
-  const totalPages=Math.max(1,Math.ceil(filteredUsers.length/25));adminPage=Math.min(adminPage,totalPages);
-  const pageUsers=filteredUsers.slice((adminPage-1)*25,adminPage*25);
+    return matchesSearch && matchesRole;
+  });
+
   box.innerHTML = `
     <header class="ilm-page-head">
       <div>
         <h2 class="page-title">${ICONS.admin} Boshqaruv paneli</h2>
-        <p class="page-sub" style="margin:0;">Barcha foydalanuvchilar, ballar va tizim boshqaruvi</p><span id="adminLiveStatus" class="ilm-admin-live" role="status"></span>
+        <p class="page-sub" style="margin:0;">Barcha foydalanuvchilar, ballar va tizim boshqaruvi</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-secondary" onclick="manualCloudPull()">Yangilash</button>
@@ -2687,15 +1575,14 @@ function renderAdmin(box) {
     ${adminTab === 'users' ? `
       <div class="card" style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
         <input type="text" placeholder="Ism yoki login bo'yicha qidirish..." aria-label="Foydalanuvchini qidirish" value="${safeText(adminSearch)}" oninput="filterAdminUsers(this)" style="flex:2;min-width:200px;" />
-        <select onchange="adminRoleFilter=this.value;adminPage=1;renderAdmin(document.getElementById('mainContent'))" style="flex:1;min-width:150px;">
-          <option value="all" ${adminRoleFilter === 'all' ? 'selected' : ''}>Barcha rollar</option><option value="admin" ${adminRoleFilter==="admin"?"selected":""}>Administratorlar</option>
+        <select onchange="adminRoleFilter=this.value;renderAdmin(document.getElementById('mainContent'))" style="flex:1;min-width:150px;">
+          <option value="all" ${adminRoleFilter === 'all' ? 'selected' : ''}>Barcha rollar</option>
           <option value="student" ${adminRoleFilter === 'student' ? 'selected' : ''}>O'quvchilar</option>
           <option value="teacher" ${adminRoleFilter === 'teacher' ? 'selected' : ''}>Fan o'qituvchilari</option>
           <option value="homeroom" ${adminRoleFilter === 'homeroom' ? 'selected' : ''}>Sinf rahbarlari</option>
         </select>
       </div>
 
-      <div class="ilm-admin-filters"><select aria-label="Hisob holati" onchange="adminStatusFilter=this.value;adminPage=1;renderAdmin(document.getElementById('mainContent'))">${[["all","Barcha holatlar"],["active","Faol"],["banned","Bloklangan"]].map(([k,v])=>`<option value="${k}" ${adminStatusFilter===k?"selected":""}>${v}</option>`).join("")}</select><select aria-label="Saralash" onchange="adminSort=this.value;adminPage=1;renderAdmin(document.getElementById('mainContent'))">${[["name","Ism bo‘yicha"],["points","Ball bo‘yicha"]].map(([k,v])=>`<option value="${k}" ${adminSort===k?"selected":""}>${v}</option>`).join("")}</select><span>${filteredUsers.length} natija</span><button class="btn-secondary" onclick="exportAdminUsers()">CSV hisobot</button></div>
       <div class="card" style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:760px;">
           <thead>
@@ -2709,16 +1596,16 @@ function renderAdmin(box) {
             </tr>
           </thead>
           <tbody>
-            ${pageUsers.map(u => `
+            ${filteredUsers.map(u => `
               <tr style="border-bottom:1px solid var(--border-soft);${u.banned ? 'background:#FFF1F2;' : ''}">
                 <td style="padding:10px;display:flex;align-items:center;gap:8px;">
                   ${renderAvatarHTML(u, 32, 12)}
                   <div>
                     <strong>${memberLink(u.id, u.name)}</strong>
-                    ${u.activeTitle ? `<div style="font-size:10px;color:var(--gold);font-weight:700;">${u.activeTitle}</div>` : ''}
+                    ${u.activeTitle ? `<div style="font-size:10px;color:var(--gold);font-weight:700;">${safeText(u.activeTitle)}</div>` : ''}
                   </div>
                 </td>
-                <td style="padding:10px;">${u.role} ${u.grade || u.subject || ''}</td>
+                <td style="padding:10px;">${safeText(u.role)} ${safeText(u.grade || u.subject || '')}</td>
                 <td style="padding:10px;"><code>${safeText(u.login)}</code></td>
                 <td style="padding:10px;"><strong>${u.points}</strong> / ${getTotalEarnedPoints(u)}</td>
                 <td style="padding:10px;">
@@ -2730,9 +1617,9 @@ function renderAdmin(box) {
                     <button class="btn-secondary" style="padding:6px 9px;" onclick="openAdminPointsModal('${u.id}')">Ball</button>
                     <button class="btn-gold" style="padding:6px 9px;" onclick="openAdminGrantCertModal('${u.id}')">+Sertifikat</button>
                   ` : ''}
-                  ${u.id !== 'u_admin' ? `
+                  ${u.id !== currentUser.id && u.role !== 'admin' ? `
                     <button class="btn-secondary" style="padding:6px 9px;" onclick="toggleUserBan('${u.id}')">${u.banned ? 'Ochish' : 'Bloklash'}</button>
-                    <button class="btn-accent" style="padding:6px 9px;" data-user-id="${safeText(u.id)}" onclick="confirmDeleteUser(this.dataset.userId)">O'chirish</button>
+                    <button class="btn-accent" style="padding:6px 9px;" onclick="confirmDeleteUser('${u.id}')">O'chirish</button>
                   ` : ''}
                 </td>
               </tr>
@@ -2742,17 +1629,16 @@ function renderAdmin(box) {
       </div>
     ` : ''}
 
-    ${adminTab==="users"?`<div class="ilm-admin-paging"><button class="btn-secondary" ${adminPage===1?"disabled":""} onclick="adminPage--;renderAdmin(document.getElementById('mainContent'))">Oldingi</button><span>${adminPage} / ${totalPages} sahifa</span><button class="btn-secondary" ${adminPage===totalPages?"disabled":""} onclick="adminPage++;renderAdmin(document.getElementById('mainContent'))">Keyingi</button></div>`:""}
     ${adminTab === 'rooms' ? `
       <div class="card">
         <h3 style="color:var(--text);font-size:16px;margin-bottom:12px;">Barcha Guruh va Kanallar</h3>
         ${DB.rooms.map(r => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-soft);flex-wrap:wrap;gap:8px;">
             <div>
-              <strong>${r.name}</strong> <span class="badge">${r.type}</span>
-              <div style="font-size:12px;color:var(--muted);">Yaratuvchi: ${memberLink(r.creatorId,r.creator)} • A'zolar: ${r.id === 'r_general' ? DB.users.length : r.members.length} nafar</div>
+              <strong>${safeText(r.name)}</strong> <span class="badge">${r.type}</span>
+              <div style="font-size:12px;color:var(--muted);">Yaratuvchi: ${memberLink(r.creatorId,r.creator)} • A'zolar: ${r.id === generalId ? DB.users.length : r.members.length} nafar</div>
             </div>
-            ${r.id !== 'r_general' ? `<button class="btn-accent" onclick="adminDeleteRoom('${r.id}')">O'chirish</button>` : `<span class="badge badge-green">Asosiy kanal</span>`}
+            ${r.id !== generalId ? `<button class="btn-accent" onclick="adminDeleteRoom('${r.id}')">O'chirish</button>` : `<span class="badge badge-green">Asosiy kanal</span>`}
           </div>
         `).join("")}
       </div>
@@ -2764,7 +1650,7 @@ function renderAdmin(box) {
         ${DB.certificates.length === 0 ? `<p style="color:var(--muted);font-size:13.5px;">Hozircha sertifikatlar yo'q.</p>` : DB.certificates.map(c => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-soft);flex-wrap:wrap;gap:8px;">
             <div>
-              <strong>${memberLink(c.studentId,c.studentName)}</strong> (${c.grade}) — <strong>${c.title}</strong>
+              <strong>${memberLink(c.studentId,c.studentName)}</strong> (${safeText(c.grade)}) — <strong>${safeText(c.title)}</strong>
               <div style="font-size:12px;color:var(--muted);">ID: ${c.id} • Sana: ${c.date}</div>
             </div>
             <div style="display:flex;gap:6px;">
@@ -2782,7 +1668,7 @@ function renderAdmin(box) {
         ${DB.tasks.length === 0 ? `<p style="color:var(--muted);font-size:13.5px;">Hozircha vazifalar yo'q.</p>` : DB.tasks.map(t => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-soft);flex-wrap:wrap;gap:8px;">
             <div>
-              <strong>${t.title}</strong> <span class="badge">${t.subject}</span>
+              <strong>${safeText(t.title)}</strong> <span class="badge">${safeText(t.subject)}</span>
               <div style="font-size:12px;color:var(--muted);">Ustoz: ${memberLink(t.teacherId,t.teacherName)} • Topshirdi: ${t.submissions.length} o'quvchi</div>
             </div>
             <button class="btn-accent" onclick="adminDeleteTask('${t.id}')">O'chirish</button>
@@ -2791,15 +1677,8 @@ function renderAdmin(box) {
       </div>
     ` : ''}
   `;
-  updateAdminSyncStatus();
 }
 
-function exportAdminUsers(){
- if(currentUser?.role!=="admin")return;
- const csv=v=>'"'+String(v??"").replace(/^[=+@-]/,"'function openAdminCreateUserModal() {").replace(/"/g,'""')+'"';
- const rows=[["Ism","Login","Rol","Sinf","Ball","Holat"],...DB.users.map(u=>[u.name,u.login,u.role,u.grade,u.points,u.banned?"Bloklangan":"Faol"])];
- const url=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(row=>row.map(csv).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="IlmNuri-foydalanuvchilar.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
 function openAdminCreateUserModal() {
   openModal(`
     <h3 style="color:var(--text);margin-bottom:12px;">Yangi Foydalanuvchi Qo'shish</h3>
@@ -2826,33 +1705,6 @@ function openAdminCreateUserModal() {
   `);
 }
 
-function adminCreateUser() {
-  const name = document.getElementById("admNewName").value.trim();
-  const role = document.getElementById("admNewRole").value;
-  const grade = document.getElementById("admNewGrade").value;
-  const subject = document.getElementById("admNewSubj").value;
-  const login = document.getElementById("admNewLogin").value.trim();
-  const pass = document.getElementById("admNewPass").value.trim();
-  if (!name || !login || !pass) return;
-  if (DB.users.some(u => u.login.toLowerCase() === login.toLowerCase())) {
-    notify("Bu login tizimda mavjud!", "error");
-    return;
-  }
-  const newU = {
-    id: "u_" + Date.now() + "_" + Math.floor(Math.random() * 1000), name, login, pass, role,
-    grade: role !== "teacher" ? grade : "",
-    subject: role === "teacher" ? subject : "",
-    points: 0, spentPoints: 0, weeklyPoints: 0, streak: 1, lastLoginDate: "",
-    avatarImg: "", owned: [], activeFrame: "", activeTitle: "", solvedTests: [], claimedMissions: [], banned: false
-  };
-  pendingUserIds.add(newU.id);
-  DB.users.push(newU);
-  if (!DB.rooms[0].members.includes(newU.id)) DB.rooms[0].members.push(newU.id);
-  saveDB();
-  closeModal();
-  notify(`${name} muvaffaqiyatli qo'shildi!`, "success");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
 function openAdminEditUserModal(uid) {
   const u = DB.users.find(x => x.id === uid);
@@ -2861,7 +1713,6 @@ function openAdminEditUserModal(uid) {
     <h3 style="color:var(--text);margin-bottom:12px;">Foydalanuvchini Tahrirlash</h3>
     <div class="form-group"><label>Ism Familiya</label><input id="admEdName" value="${safeText(u.name)}" /></div>
     <div class="form-group"><label>Login</label><input id="admEdLogin" value="${safeText(u.login)}" /></div>
-    <div class="form-group"><label>Parol</label><input id="admEdPass" type="password" autocomplete="new-password" placeholder="Yangi parol (ixtiyoriy)" /></div>
     ${u.role !== 'admin' ? `
       <div class="form-group"><label>Sinf</label>
         <select id="admEdGrade">${CLASSES.map(c => `<option value="${c}" ${c === u.grade ? 'selected' : ''}>${c}</option>`).join("")}</select>
@@ -2877,27 +1728,12 @@ function openAdminEditUserModal(uid) {
   `);
 }
 
-function adminSaveUserEdit(uid) {
-  const u = DB.users.find(x => x.id === uid);
-  if (!u) return;
-  u.name = document.getElementById("admEdName").value.trim() || u.name;
-  u.login = document.getElementById("admEdLogin").value.trim() || u.login;
-  u.pass = document.getElementById("admEdPass").value.trim() || u.pass;
-  if (u.role !== 'admin') {
-    if (u.role !== 'teacher') u.grade = document.getElementById("admEdGrade").value;
-    if (u.role === 'teacher') u.subject = document.getElementById("admEdSubj").value;
-  }
-  saveDB();
-  closeModal();
-  notify("Foydalanuvchi ma'lumotlari yangilandi!", "success");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
 function openAdminPointsModal(uid) {
   const u = DB.users.find(x => x.id === uid);
   if (!u) return;
   openModal(`
-    <h3 style="color:var(--text);margin-bottom:8px;">Ballarni Boshqarish: ${u.name}</h3>
+    <h3 style="color:var(--text);margin-bottom:8px;">Ballarni Boshqarish: ${safeText(u.name)}</h3>
     <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Hozirgi balans: <strong>${u.points} ball</strong></p>
     <div class="form-group"><label>Qo'shish (+) yoki ayirish (-) miqdori</label><input type="number" id="admPtsDelta" value="200" /></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -2907,28 +1743,16 @@ function openAdminPointsModal(uid) {
   `);
 }
 
-function applyAdminPoints(uid) {
-  const delta = parseInt(document.getElementById("admPtsDelta").value, 10) || 0;
-  const u = DB.users.find(x => x.id === uid);
-  if (u) {
-    u.points = Math.max(0, u.points + delta);
-    u.weeklyPoints = Math.max(0, (u.weeklyPoints || 0) + delta);
-    saveDB();
-    closeModal();
-    notify(`${u.name}: ${delta >= 0 ? '+' + delta : delta} ball o'zgartirildi`, "success");
-    renderAdmin(document.getElementById("mainContent"));
-  }
-}
 
 function openAdminGrantCertModal(uid) {
   const u = DB.users.find(x => x.id === uid);
   const certs = STORE_CATALOG.filter(i => i.type === "certificate");
   openModal(`
     <h3 style="color:var(--text);margin-bottom:8px;">Sertifikat Taqdim Etish</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">O'quvchi: <strong>${memberLink(u.id, u.name)}</strong> (${u.grade})</p>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">O'quvchi: <strong>${memberLink(u.id, u.name)}</strong> (${safeText(u.grade)})</p>
     <div class="form-group"><label>Sertifikat turini tanlang</label>
       <select id="admCertSelect">
-        ${certs.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}
+        ${certs.map(c => `<option value="${c.id}">${safeText(c.name)}</option>`).join("")}
       </select>
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -2938,40 +1762,7 @@ function openAdminGrantCertModal(uid) {
   `);
 }
 
-function adminGrantCert(uid) {
-  const u = DB.users.find(x => x.id === uid);
-  const certId = document.getElementById("admCertSelect").value;
-  const item = STORE_CATALOG.find(i => i.id === certId);
-  if (!u || !item) return;
 
-  if (!u.owned) u.owned = [];
-  if (!u.owned.includes(item.id)) u.owned.push(item.id);
-
-  const certRecord = {
-    id: "IN-" + (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("")),
-    studentId: u.id,
-    studentName: u.name,
-    grade: u.grade,
-    title: item.name,
-    tier: item.tier,
-    date: new Date().toISOString().slice(0, 10),
-    delivered: true
-  };
-  DB.certificates.unshift(certRecord);
-  saveDB();
-  closeModal();
-  notify(`${u.name} ga "${item.name}" taqdim etildi!`, "success");
-  renderAdmin(document.getElementById("mainContent"));
-}
-
-function toggleUserBan(uid) {
-  const u = DB.users.find(x => x.id === uid);
-  if (!u) return;
-  u.banned = !u.banned;
-  saveDB();
-  notify(u.banned ? `${u.name} bloklandi` : `${u.name} blokdan chiqarildi`, u.banned ? "error" : "success");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
 function openAdminBroadcastModal() {
   openModal(`
@@ -2985,47 +1776,9 @@ function openAdminBroadcastModal() {
   `);
 }
 
-function sendAdminBroadcast() {
-  const txt = document.getElementById("admBroadMsg").value.trim();
-  if (!txt) return;
-  DB.rooms.forEach(r => {
-    if (!DB.messages[r.id]) DB.messages[r.id] = [];
-    DB.messages[r.id].push({
-      id: "m_" + Date.now() + Math.random(),
-      senderId: currentUser.id,
-      senderName: "Bosh Administrator (Rasmiy)",
-      text: txt,
-      time: new Date().toTimeString().slice(0,5),
-      reactions: { "Ajoyib": 0, "Foydali": 0 },
-      reactedBy: { "Ajoyib": [], "Foydali": [] }
-    });
-  });
-  saveDB();
-  closeModal();
-  notify("Xabar barcha guruh va kanallarga yuborildi!", "success");
-}
 
-function adminDeleteRoom(rid) {
-  DB.rooms = DB.rooms.filter(r => r.id !== rid);
-  delete DB.messages[rid];
-  saveDB();
-  notify("Guruh o'chirildi");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
-function adminDeleteCert(cid) {
-  DB.certificates = DB.certificates.filter(c => c.id !== cid);
-  saveDB();
-  notify("Sertifikat bekor qilindi");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
-function adminDeleteTask(tid) {
-  DB.tasks = DB.tasks.filter(t => t.id !== tid);
-  saveDB();
-  notify("Vazifa o'chirildi");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
 function exportDatabaseBackup() {
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(DB, null, 2));
@@ -3049,48 +1802,19 @@ function confirmResetWeekly() {
   `);
 }
 
-function executeResetWeekly() {
-  DB.users.forEach(u => { u.weeklyPoints = 0; });
-  pushToCloud(true);
-  closeModal();
-  notify("Haftalik reyting 0 dan boshlandi!", "success");
-  renderAdmin(document.getElementById("mainContent"));
-}
 
 function confirmDeleteUser(uid) {
-  const user = DB.users.find(u => u.id === uid);
-  if (currentUser?.role !== "admin" || !user || uid === currentUser.id || uid === "u_admin") return;
+  const uname=DB.users.find(u=>u.id===uid)?.name || "";
   openModal(`
     <h3 style="color:var(--accent);margin-bottom:8px;">Foydalanuvchini O'chirish</h3>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;"><strong>${safeText(user.name)}</strong> hisobini tizimdan butunlay o'chirmoqchimisiz?</p>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;"><strong>${safeText(uname)}</strong> hisobini tizimdan butunlay o'chirmoqchimisiz?</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
-      <button class="btn-accent" data-user-id="${safeText(uid)}" onclick="executeDeleteUser(this.dataset.userId, this)">O'chirish</button>
+      <button class="btn-accent" onclick="executeDeleteUser('${uid}')">O'chirish</button>
     </div>
   `);
 }
 
-async function executeDeleteUser(uid, button) {
-  const adminId = currentUser?.id;
-  if (currentUser?.role !== "admin" || uid === adminId || uid === "u_admin" || button.disabled) return;
-  button.disabled = true;
-  button.textContent = "O‘chirilmoqda…";
-  const saved = await updateCloud(remote => {
-    const users = Object.values(remote?.users || {}).filter(Boolean);
-    if (currentUser?.id !== adminId || !users.some(u => u.id === adminId && u.role === "admin" && !u.banned && !u.deleted)) return null;
-    return {...remote, users:[...users.filter(u => u.id !== uid), deletedUserRecord(uid)]};
-  }, acceptCloudSnapshot);
-  if (currentUser?.id !== adminId) return;
-  if (!saved) {
-    button.disabled = false;
-    button.textContent = "Qayta urinish";
-    notify("O‘chirish serverda tasdiqlanmadi. Ulanishni tekshirib, qayta urining.", "error");
-    return;
-  }
-  if (button.isConnected) closeModal();
-  notify("Foydalanuvchi o‘chirildi.", "success");
-  if (currentView === "admin") renderAdmin(document.getElementById("mainContent"));
-}
 
 /* Modal Helpers */
 function openModal(html) {
@@ -3127,3 +1851,4 @@ function closeModalOnBg(e) { if (e.target.id === "modalBackdrop") closeModal(); 
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();
+

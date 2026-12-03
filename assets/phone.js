@@ -1,4 +1,3 @@
-const pushService = "https://maktab.sarvarxasanov426.workers.dev/";
 let workerRegistration;
 let pendingAnnouncements = new URLSearchParams(location.search).get("view") === "announcements";
 
@@ -24,33 +23,25 @@ if ("serviceWorker" in navigator) {
         workerRegistration = active;
         syncPhonePrompt();
       });
-      let activating=false, reloadPending=false, reloadTimer=null;
-      let hadController=Boolean(navigator.serviceWorker.controller);
-      const safeToReload=()=>{
-        if(document.hidden || !navigator.onLine || syncJobs || pendingChanges.length || pendingUserIds.size)return false;
-        if(!document.getElementById("modalBackdrop").classList.contains("hidden"))return false;
-        if(document.activeElement?.matches("input,textarea,select,[contenteditable=true]"))return false;
-        if(Array.from(document.querySelectorAll("input:not([type=checkbox]):not([type=radio]),textarea")).some(el=>el.value.trim()&&el.value!==el.defaultValue))return false;
-        if(currentUser && ["chats","tests","ai","tasks"].includes(currentView))return false;
-        return true;
+      let reload = false;
+      const offerUpdate = () => {
+        if (!reg.waiting || !navigator.serviceWorker.controller || document.querySelector("#appUpdate")) return;
+        const button = document.createElement("button");
+        button.id = "appUpdate";
+        button.className = "btn-primary";
+        button.textContent = "Yangi versiya tayyor · Yangilash";
+        button.onclick = () => { reload = true; reg.waiting?.postMessage("activate-update"); };
+        document.body.append(button);
       };
-      const applyUpdate=()=>{
-        if(!safeToReload())return;
-        if(reloadPending){location.reload();return;}
-        if(reg.waiting&&!activating&&hadController){activating=true;reg.waiting.postMessage("activate-update");}
-      };
-      navigator.serviceWorker.addEventListener("controllerchange",()=>{
-        if(hadController){reloadPending=true;applyUpdate();}
-        hadController=true;activating=false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reload) location.reload();
       });
-      const observe=()=>reg.installing?.addEventListener("statechange",applyUpdate);
-      reg.addEventListener("updatefound",observe);
-      observe();applyUpdate();
-      const check=()=>{if(navigator.onLine)reg.update().catch(()=>{});applyUpdate();};
-      document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
-      window.addEventListener("online",check);
-      setInterval(check,60*1000);
-      reloadTimer=setInterval(applyUpdate,3000);
+      const observe = () => reg.installing?.addEventListener("statechange", offerUpdate);
+      reg.addEventListener("updatefound", observe);
+      observe(); offerUpdate();
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+      setInterval(check, 60 * 60 * 1000);
     } catch { /* The site remains usable without offline storage. */ }
   });
 }
@@ -113,29 +104,14 @@ async function enablePhoneAlerts(automatic) {
     document.getElementById("phonePrompt").hidden = true;
     localStorage.removeItem(key + "_off");
     const previous = JSON.parse(localStorage.getItem(key) || "null");
-    const existing = await workerRegistration.pushManager?.getSubscription();
-    if (previous?.background && existing) return;
-    const state = previous || {seen:DB.announcements.map(a => a.id), background:false};
-    state.background = false;
-    localStorage.setItem(key, JSON.stringify(state));
-    if (currentView === "announcements") navigate("announcements");
-    try {
-      const response = await fetch(pushService, {signal:AbortSignal.timeout(8000)});
-      if (!response.ok) throw Error();
-      const {publicKey} = await response.json();
-      const bytes = Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
-      if (!sameUser()) return;
-      const sub = existing ||
-        await workerRegistration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:bytes});
-      const registered = await fetch(pushService, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(sub)});
-      if (!registered.ok) throw Error();
-      if (!sameUser()) return;
-      state.background = true;
-      localStorage.setItem(key, JSON.stringify(state));
-      if (!automatic) notify("Telefon bildirishnomalari yoqildi.", "success");
-    } catch {
-      if (!automatic) notify("E’lonlar hozircha ilova ishlayotganida telefonga chiqadi.", "info");
-    }
+    if(previous && !previous.background) return;
+    const state = previous || {seen:DB.announcements.map(a=>a.id)};
+    state.background=false;
+    const oldSubscription = await workerRegistration.pushManager?.getSubscription();
+    if(oldSubscription) await oldSubscription.unsubscribe();
+    localStorage.setItem(key,JSON.stringify(state));
+    if(!automatic) notify("Ilova ochiq paytda yangi e’lonlar haqida xabar beriladi.","success");
+    if(currentView==="announcements") renderAnnouncements(document.getElementById("mainContent"));
   } catch {
     if (!automatic) notify("Bildirishnomalarni yoqib bo‘lmadi.", "error");
   } finally {
@@ -159,3 +135,4 @@ async function deliverAnnouncements() {
   }
 }
 openPendingAnnouncements();
+

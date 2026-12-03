@@ -942,44 +942,15 @@ button.member-avatar {cursor:pointer}
 @keyframes ilm-loader-turn {to {transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce) {.ilm-loader-mark::after {animation:none}}
 
-/* Responsive reliability and low-cost rendering */
-#appScreen .main-wrap,#mainContent,#appScreen .topbar>div,#mainContent :is(.grid-2,.grid-3,.card,.chat-layout,.chat-sidebar,.chat-messages){min-width:0}
-#mainContent :is(.grid-2,.grid-3)>*{min-width:0}
-#mainContent :is(p,h1,h2,h3,h4,.msg-bubble,.member-name,.ilm-room-copy){overflow-wrap:anywhere}
-#mainContent img,#modalCard img{max-width:100%;object-fit:contain}
-#mainContent .mos-table-scroll,#modalCard .mos-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
-#modalCard{max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
-@media(max-width:820px){
- #appScreen .topbar{gap:8px;min-width:0;padding-inline:12px}
- #appScreen #topUserName,#appScreen #topUserSub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:37vw}
- #appScreen .topbar>div:last-child{flex-shrink:0;gap:6px!important}
- #appScreen .mos-tool-btn{min-width:40px;min-height:40px}
- #appScreen .bottom-nav{padding-bottom:max(8px,env(safe-area-inset-bottom));}
- #appScreen #mainContent:not([data-page="chats"]){padding-bottom:calc(90px + env(safe-area-inset-bottom))}
- #appScreen .ilm-chat .chat-input-bar{min-width:0;flex-shrink:0}
- #appScreen .ilm-chat .chat-input-bar :is(input,textarea){min-width:0;font-size:16px}
- #appScreen .ilm-chat-fab{bottom:max(14px,env(safe-area-inset-bottom))}
- #modalCard{width:min(100% - 24px,680px);margin-inline:auto}
- #mainContent .card{box-shadow:var(--shadow-xs)}
-}
-@media(max-width:480px){
- #mainContent :is(.grid-2,.grid-3){grid-template-columns:minmax(0,1fr)}
- #appScreen #topRoleBadge{display:none}
- #appScreen .topbar>div:first-child{flex:1;overflow:hidden}
- #modalCard :is(input,textarea,select),.auth-card :is(input,select){font-size:16px}
- #mainContent .page-title{font-size:clamp(20px,5.5vw,26px)}
-}
-@media(hover:none){#mainContent .card:hover,.mos-help-card:hover,.mos-tool-btn:hover{transform:none}}
 
-/* Live administration */
-.ilm-admin-live{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
-.ilm-admin-live[data-connected="true"]{color:#168352}
-:root[data-theme="dark"] .ilm-admin-live[data-connected="true"]{color:#85dfb4}
-.ilm-admin-filters,.ilm-admin-paging{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}
-.ilm-admin-filters select{width:auto;min-width:140px;flex:1}.ilm-admin-paging{justify-content:center}.ilm-admin-paging button:disabled{opacity:.45;cursor:default}
-@media(max-width:600px){.ilm-admin-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ilm-admin-filters select{width:100%;min-width:0}.ilm-admin-filters button{min-height:44px}.ilm-admin-paging{gap:7px}.ai-topics button{min-height:36px}.ilm-ai-thread{max-height:55dvh;overflow:auto}}
-
-/* Connection status: actionable, compact, no repeated blocking alerts */
-.ilm-cloud-status{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.5;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}
-.ilm-cloud-status[data-connected="false"]{color:var(--accent)}.ilm-cloud-status[data-connected="true"]{color:#168352}
-@media(max-width:820px){.ilm-cloud-status{max-width:90px;min-height:30px}}
+#authScreen .form-group label {font-weight:600}
+#authScreen input,#authScreen select {min-height:46px}
+#authScreen .auth-password {position:relative}
+#authScreen .auth-password input {padding-inline-end:88px;width:100%}
+#authScreen .auth-reveal {position:absolute;inset-block:2px;inset-inline-end:3px;padding:0 12px;border:0;background:transparent;color:var(--ilm-ink);border-radius:8px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+#authScreen .auth-hint {display:block;margin:6px 0 0;color:var(--muted);font-size:.8rem;line-height:1.45}
+#authScreen .auth-feedback {margin:0 0 12px;color:var(--accent);font-size:.9rem}
+#authScreen button:focus-visible {outline:2px solid var(--ilm-ink);outline-offset:2px}
+#authScreen button:disabled {opacity:.7;cursor:wait}
+@media(max-width:600px){#authScreen input,#authScreen select {font-size:16px}}
+@media(prefers-reduced-motion:reduce){#authScreen .auth-card {animation:none}}

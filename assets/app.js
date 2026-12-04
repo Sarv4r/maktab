@@ -533,8 +533,8 @@ function openChatCreateMenu() {
   openModal(`<section class="ilm-new-chat" role="dialog" aria-modal="true" aria-labelledby="newChatHeading">
     <h3 id="newChatHeading">Yangi suhbat</h3>
     <button type="button" onclick="openDirectChatModal()">${ICONS.user}<span>Shaxsiy chat</span></button>
-    ${mayCreateGroup() ? `<button type="button" onclick="groupEditor()">${ICONS.chat}<span>Guruh yaratish</span></button>` : ""}
-    ${currentUser.role!=="student" ? `<button type="button" onclick="openCreateRoomModal('channel')">${ICONS.news}<span>Kanal yaratish</span></button>` : ""}
+    <button type="button" onclick="openChatSpaceEditor('group')">${ICONS.chat}<span>Guruh yaratish</span></button>
+    <button type="button" onclick="openChatSpaceEditor('channel')">${ICONS.news}<span>Kanal yaratish</span></button>
     <button type="button" class="btn-secondary" onclick="closeModal();document.querySelector('.ilm-chat-fab')?.focus()">Bekor qilish</button>
   </section>`);
   document.querySelector(".ilm-new-chat button").focus();
@@ -543,7 +543,8 @@ function openChatCreateMenu() {
 function renderChats(box, incremental = false) {
   const rooms = visibleChatRooms().sort((a,b) => lastChatActivity(b) - lastChatActivity(a));
   const activeRoom = rooms.find(r => r.id === activeRoomId) || rooms[0];
-  const blockedDirect=activeRoom?.type==="direct" && chatBlocks.includes(directPeerId(activeRoom.id));
+  const restriction=activeRoom?.type==="direct"?chatRestriction(activeRoom.id):"";
+  const blockedDirect=!!restriction;
   const canPost=activeRoom && !blockedDirect && (activeRoom.type!=="channel" || activeRoom.creatorId===currentUser.id || currentUser.role==="admin");
   if (activeRoom && activeRoom.id !== activeRoomId) { activeRoomId = activeRoom.id; replyTarget = null; }
   const msgs = activeRoom ? DB.messages[activeRoomId] || [] : [];
@@ -574,7 +575,7 @@ function renderChats(box, incremental = false) {
       <aside class="chat-sidebar" data-filter="${activeFilter}">
         <header class="ilm-chat-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h2>Chatlar</h2><button type="button" onclick="openChatSettings()" aria-label="Chat sozlamalari" title="Chat sozlamalari" style="display:grid;place-items:center;width:38px;height:38px;border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:10px"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2.1 2.1m9.8 9.8L19 19M19 5l-2.1 2.1m-9.8 9.8L5 19"/><circle cx="12" cy="12" r="8"/></svg></button></header>
         <label class="ilm-room-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input id="chatRoomSearch" class="ilm-chat-search" type="search" aria-label="Chatlarni qidirish" placeholder="Chat yoki @guruh_username" oninput="filterChatList(this);lookupGroup(this,document.getElementById('groupMatch'))"></label><div id="groupMatch" class="group-match" aria-live="polite"></div>
+          <input id="chatRoomSearch" class="ilm-chat-search" type="search" aria-label="Chatlarni qidirish" placeholder="Chat yoki @username" oninput="filterChatList(this);lookupGroup(this,document.getElementById('groupMatch'))"></label><div id="groupMatch" class="group-match" aria-live="polite"></div>
         <div class="ilm-chat-filters" role="group" aria-label="Chat turi">${filters.map(([key,label]) => 
           `<button type="button" data-filter="${key}" aria-pressed="${key===activeFilter}" onclick="filterChatList(this)">${label}${counts[key] ? ` <span>${counts[key]}</span>` : ""}</button>`).join("")}</div>
         <div class="chat-list">
@@ -583,7 +584,7 @@ function renderChats(box, incremental = false) {
             const last = (DB.messages[r.id] || []).at(-1);
             const roomDraft = readChatDraft(r.id).trim();
             return `<button type="button" data-kind="${chatRoomType(r)}" data-search="${safeText(String(name || "").toLocaleLowerCase("uz"))}" class="ilm-room ${r.id===activeRoomId ? "selected" : ""}" data-id="${safeText(r.id)}" onclick="selectRoom(this.dataset.id)">
-              ${person ? renderAvatarHTML(person,42,16,false) : `<span class="ilm-room-icon">${safeText(name?.trim().charAt(0) || "#")}</span>`}
+              ${person ? `<span style="position:relative;display:inline-flex">${renderAvatarHTML(person,42,16,false)}${chatPresenceLabel(person.id)?'<span style="position:absolute;bottom:0;right:0;width:11px;height:11px;background:#22c55e;border:2px solid white;border-radius:50%"></span>':""}</span>` : chatRoomAvatar(r,name)}
               <span class="ilm-room-copy"><strong>${safeText(name)}</strong><small><span data-draft-preview ${roomDraft ? "" : "hidden"}><b class="ilm-draft-label">Qoralama</b> · <span>${safeText(roomDraft)}</span></span><span data-last-preview ${roomDraft ? "hidden" : ""}>${safeText(last?.text || kind(r))}</span></small></span>
               <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><time>${safeText(last?.time)}</time>${chatUnreadCount(r.id)>0?`<span aria-label="${chatUnreadCount(r.id)} ta o‘qilmagan xabar" style="background:#2563eb;color:white;border-radius:999px;min-width:21px;height:21px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${chatUnreadCount(r.id)>99?"99+":chatUnreadCount(r.id)}</span>`:""}</span></button>`;
           }).join("")}
@@ -598,7 +599,7 @@ function renderChats(box, incremental = false) {
             <div class="ilm-thread-title"><strong>${contact ? memberLink(contact.id,contact.name) : safeText(activeRoom.name)}</strong>
               <small>${kind(activeRoom)}${contact ? (chatBlocks.includes(contact.id) ? " · Bloklangan" : safeText(chatPresenceLabel(contact.id))) : ""}${activeRoom.type==="direct" ? "" : " · "+(activeRoom.id===generalId ? DB.users.length : activeRoom.members?.length || 0)+" a’zo"}${activeRoom.desc && activeRoom.desc !== kind(activeRoom) ? " · "+safeText(activeRoom.desc) : ""}</small></div>
             <details class="ilm-chat-menu"><summary aria-label="Suhbat amallari">⋮</summary><div>
-              ${activeRoom.type==="group" && mayCreateGroup() && activeRoom.creatorId===currentUser.id ? `<button data-id="${safeText(activeRoom.id)}" onclick="groupEditor(this.dataset.id)">A’zolar va so‘rovlar</button>`:""}<button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}${contact ? `<button type="button" data-id="${safeText(contact.id)}" onclick="setChatBlock(this.dataset.id,${!chatBlocks.includes(contact.id)})">${chatBlocks.includes(contact.id)?"Blokdan chiqarish":"Bloklash"}</button>`:""}
+              ${activeRoom.type!=="direct" && activeRoom.creatorId===currentUser.id && !activeRoom.is_public ? `<button data-id="${safeText(activeRoom.id)}" onclick="openChatSpaceEditor('${activeRoom.type}',this.dataset.id)">Profilni tahrirlash</button><button data-id="${safeText(activeRoom.id)}" onclick="groupEditor(this.dataset.id)">A’zolar va so‘rovlar</button>`:""}<button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}${contact ? `<button type="button" data-id="${safeText(contact.id)}" onclick="setChatBlock(this.dataset.id,${!chatBlocks.includes(contact.id)})">${chatBlocks.includes(contact.id)?"Blokdan chiqarish":"Bloklash"}</button>`:""}
             </div></details>
           </header>
           ${activeRoom.pinned ? `
@@ -626,13 +627,13 @@ function renderChats(box, incremental = false) {
                 ${m.mediaType === 'image' ? `<img data-msg-media="${safeText(m.id)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;" />` : ''}
                 ${m.mediaType === 'audio' ? `<audio controls data-msg-media="${safeText(m.id)}" style="max-width:220px;margin-bottom:6px;display:block;"></audio>` : ''}
                 ${m.mediaType === 'video' ? `<video controls data-msg-media="${safeText(m.id)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;"></video>` : ''}
-                <div class="ilm-chat-text">${safeText(m.text)}</div>
+                <div class="ilm-chat-text" style="${chatPrivacy.compact_messages?"font-size:.82rem;line-height:1.25":""}">${chatMentionText(m.text)}</div>
                 <details class="ilm-msg-options"><summary>Xabar amallari</summary><div class="msg-actions">
                   <button class="react-btn ${hasAjoyib ? 'reacted' : ''}" onclick="reactMsg('${m.id}', 'Ajoyib')">Ajoyib (${ajoyibCount})</button>
                   <button class="react-btn ${hasFoydali ? 'reacted' : ''}" onclick="reactMsg('${m.id}', 'Foydali')">Foydali (${foydaliCount})</button>
                   <button class="react-btn" data-text="${safeText(m.text)}" onclick="setReply(this.dataset.text)">Javob</button>
                   ${(activeRoom.creatorId===currentUser.id || currentUser.role==="admin") ? `<button class="react-btn" data-text="${safeText(m.text)}" onclick="pinMsg(this.dataset.text)">Mahkamlash</button>` : ""}
-                  ${(m.senderId === currentUser.id || currentUser.role === 'admin') ? `<button class="react-btn" style="color:#E11D48;" onclick="deleteMsg('${m.id}')">O'chirish</button>` : ''}
+                  ${(m.senderId === currentUser.id || currentUser.role === 'admin') ? `<button class="react-btn" style="color:#E11D48;" onclick="deleteMsg('${m.id}')">Hamma uchun o‘chirish</button>` : ''}
                 </div></details>
                 ${m.senderId === currentUser.id ? `<div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:3px;color:#fff;font-size:11px;line-height:16px;white-space:nowrap"><span>${safeText(m.time)}</span>${chatReceipt(m,activeRoomId)}</div>` : ""}
               </div>
@@ -651,7 +652,7 @@ function renderChats(box, incremental = false) {
             </div></details>
             <input type="text" id="chatInput" oninput="updateChatDraft(this)" data-room="${safeText(activeRoomId)}" aria-label="Xabar matni" placeholder="Xabar yozing…" />
             <button type="submit" class="ilm-send" aria-label="Xabarni yuborish">➤</button>
-          </form>` : `<p class="ilm-chat-empty">${blockedDirect?"Bu foydalanuvchi bloklangan.":"Bu kanalga faqat mas’ullar xabar joylaydi."}</p>`}
+          </form>` : `<div class="ilm-chat-restriction" style="text-align:center;padding:17px;background:var(--surface);border-top:1px solid var(--border);color:var(--muted);font-weight:600">${safeText(restriction||"Bu kanalga faqat mas’ullar xabar joylaydi.")}</div>`}
         ` : ''}
       </div>
     </section>
@@ -689,7 +690,7 @@ function renderChats(box, incremental = false) {
       if (oldRooms && newRooms) {
         const oldButtons = [...oldRooms.querySelectorAll(".ilm-room")];
         const newButtons = [...newRooms.querySelectorAll(".ilm-room")];
-        const signature = nodes => nodes.map(n => [n.dataset.id,n.textContent,n.className,n.dataset.search].join("|")).join("\n");
+        const signature = nodes => nodes.map(n => n.outerHTML).join("\n");
         if (signature(oldButtons) !== signature(newButtons)) {
           oldRooms.replaceChildren(...newRooms.children);
           filterChatList(oldSearch);
@@ -705,6 +706,8 @@ function renderChats(box, incremental = false) {
         else if (old && !fresh) old.remove();
         else if (!old && fresh) previousList.before(fresh);
       }
+      const oldRestriction=box.querySelector(".ilm-chat-restriction"),newRestriction=next.querySelector(".ilm-chat-restriction");
+      if(oldRestriction&&newRestriction)oldRestriction.textContent=newRestriction.textContent;
       previousList.scrollTop = readingHistory ? scrollTop : previousList.scrollHeight;
       hydrateMedia();
       scheduleChatRead();

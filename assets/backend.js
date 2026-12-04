@@ -72,6 +72,51 @@ async function loadSnapshot(actor) {
 }
 const quizQuestions=new Map();
 const pendingChatMessages=new Map();
+let chatReadStates=[], chatReadLoaded=false;
+const chatReadInFlight=new Map();
+function chatUnreadCount(room){
+  if(!chatReadLoaded)return 0;
+  const cutoff=Date.parse(chatReadStates.find(r=>r.room_id===room&&r.user_id===sessionId)?.last_read_at||"")||0;
+  return (DB.messages[room]||[]).filter(m=>m.senderId!==sessionId&&Date.parse(m.createdAt)>cutoff).length;
+}
+function chatReceipt(m,room){
+  if(m.senderId!==sessionId)return "";
+  if(pendingChatMessages.has(m.id))return '<span title="Yuborilmoqda" aria-label="Yuborilmoqda">◷</span>';
+  const seen=chatReadStates.some(r=>r.room_id===room&&r.user_id!==sessionId&&Date.parse(r.last_read_at)>=Date.parse(m.createdAt));
+  return seen?'<span style="color:#2563eb;font-weight:700" title="O‘qildi" aria-label="O‘qildi">✓✓</span>':'<span title="Yuborildi" aria-label="Yuborildi">✓</span>';
+}
+async function markVisibleChatRead(){
+  if(!chatReadLoaded||!sessionId||currentView!=="chats"||document.hidden||!document.hasFocus())return;
+  const list=document.getElementById("chatMsgList");
+  if(!list?.getClientRects().length||list.clientHeight===0)return;
+  const bounds=list.getBoundingClientRect();
+  if(bounds.width===0||bounds.height===0)return;
+  const room=activeRoomId,actor=sessionId;
+  const visibleIds=new Set([...list.querySelectorAll("[data-message-id]")].filter(el=>{
+    const rect=el.getBoundingClientRect();
+    return rect.bottom>bounds.top&&rect.top<bounds.bottom;
+  }).map(el=>el.dataset.messageId));
+  const latest=(DB.messages[room]||[]).filter(m=>visibleIds.has(m.id)&&m.senderId!==actor&&!pendingChatMessages.has(m.id)).map(m=>m.createdAt).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+  const existing=chatReadStates.find(r=>r.room_id===room&&r.user_id===actor);
+  if(!latest||Date.parse(latest)<=(Date.parse(existing?.last_read_at||"")||0)||chatReadInFlight.has(room))return;
+  chatReadInFlight.set(room,latest);
+  try{
+    await rpc("mark_chat_read",{room,seen_at:latest});
+    if(actor!==sessionId)return;
+    const old=chatReadStates.find(r=>r.room_id===room&&r.user_id===actor);
+    if(old){if(Date.parse(old.last_read_at)<Date.parse(latest))old.last_read_at=latest;}
+    else chatReadStates.push({room_id:room,user_id:actor,last_read_at:latest});
+    refreshChatDOM();
+  }catch(e){console.warn("Chat read receipt:",e.message);}
+  finally{chatReadInFlight.delete(room);}
+}
+let chatReadTimer;
+function scheduleChatRead(){
+  clearTimeout(chatReadTimer);
+  chatReadTimer=setTimeout(markVisibleChatRead,180);
+}
+document.addEventListener("scroll",e=>{if(e.target?.id==="chatMsgList")scheduleChatRead();},true);
+window.addEventListener("focus",scheduleChatRead);
 let chatChannel=null, chatSyncTimer=null, chatSyncRunning=false, chatSyncAgain=false;
 const chatMessageColumns="id,sender_id,room_id,body,created_at,reply_to,media_type";
 function chatMessageModel(m, reactions=[]){
@@ -104,15 +149,17 @@ async function syncChatMessages(){
   const actor=sessionId;
   try{
     if(reading)await reading;
-    const [rows,reactions]=await Promise.all([
+    const [rows,reactions,readStates]=await Promise.all([
       checked(client.from("messages").select(chatMessageColumns).order("created_at",{ascending:false}).limit(300)),
-      allRows("message_reactions","*","message_id")
+      allRows("message_reactions","*","message_id"),
+      allRows("chat_read_state","room_id,user_id,last_read_at","room_id")
     ]);
     if(reading)await reading;
     if(actor!==sessionId||!currentUser)return;
     const messages=Object.fromEntries(DB.rooms.map(r=>[r.id,[]]));
     for(const row of rows.reverse())if(messages[row.room_id])messages[row.room_id].push(chatMessageModel(row,reactions));
     DB.messages=messages;
+    chatReadStates=readStates;chatReadLoaded=true;
     mergePendingChatMessages();
     refreshChatDOM();
   }catch(e){/* Existing periodic snapshot provides recovery if realtime is unavailable. */}
@@ -127,6 +174,7 @@ function startChatRealtime(){
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>queueChatSync())
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},()=>queueChatSync())
     .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},()=>queueChatSync())
+    .on("postgres_changes",{event:"*",schema:"public",table:"chat_read_state"},()=>queueChatSync())
     .subscribe(status=>{if(status==="SUBSCRIBED")queueChatSync(0);});
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sessionId)queueChatSync(0);});
@@ -227,7 +275,7 @@ async function logout(){
   try{await checked(client.auth.signOut({scope:"local"}));} catch(e){notify(e.message,"error");return;}
   await window.disconnectPhoneAlerts?.();
   if(chatChannel){client.removeChannel(chatChannel);chatChannel=null;}
-  clearTimeout(chatSyncTimer);pendingChatMessages.clear();
+  clearTimeout(chatSyncTimer);pendingChatMessages.clear();chatReadStates=[];chatReadLoaded=false;chatReadInFlight.clear();
   sessionId=null;currentUser=null;DB=emptyModel();quizQuestions.clear();testCache=null;
   location.reload();
 }

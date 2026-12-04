@@ -360,7 +360,7 @@ async function handleAccess(e,create) {
       if(!formValue("regName"))throw Error("Ism va familiyangizni kiriting.");
       validateNewPassword(password);
       const data=await checked(client.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,
-        options:{data:{login,name:formValue("regName"),grade:formValue("regClass"),requested_role:formValue("regRole"),requested_subject:regSubject.disabled ? null : regSubject.value}}}));
+        options:{data:{login,name:formValue("regName"),grade:regRole.value === "teacher" ? "" : formValue("regClass"),requested_role:formValue("regRole"),requested_subject:regSubject.disabled ? null : regSubject.value}}}));
       if(!data.session)throw Error("Hisob tasdiqlanmadi.");
     }else{
       await checked(client.auth.setSession(await usernameSession(login,password)));
@@ -626,6 +626,8 @@ const regRole = document.getElementById("regRole");
 for (const subject of SUBJECTS) regSubject.add(new Option(subject, subject));
 function syncRegistrationSubject() {
   const visible = regRole.value === "teacher";
+  document.getElementById("regClassWrap").classList.toggle("hidden", visible);
+  document.getElementById("regClass").disabled = visible;
   regSubject.disabled = !visible;
   regSubject.required = visible;
   document.getElementById("regSubjectWrap").classList.toggle("hidden", !visible);

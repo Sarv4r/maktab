@@ -1057,11 +1057,18 @@ button.member-avatar {cursor:pointer}
   :root {--ilm-library:url("../library-3840.webp")}
 }
 
-/* Reserve the taller form's intrinsic height so the tabs keep their position. */
+/* Keep the tabs anchored while sizing the card to the active form. */
 .access-panels {display:grid;align-items:start}
 .access-panels>form {grid-area:1/1;min-width:0}
-.access-panels>form.hidden {display:block!important;visibility:hidden;pointer-events:none}
-#authScreen {min-height:100svh}
+.access-panels>form.hidden {display:none!important}
+#authScreen {
+  min-height:100svh;box-sizing:border-box;align-items:flex-start;overflow:clip;
+  padding-top:clamp(1rem,calc((100svh - 33rem)/2),10rem)
+}
+#authScreen::before,#authScreen::after {content:none}
+#authScreen .access-forms {align-self:start}
+html:has(#authScreen:not(.hidden)) {scrollbar-gutter:stable}
+
 #authScreen .auth-card {animation:none}
 .privacy-note {margin-top:1rem;color:var(--muted);font-size:.87rem;line-height:1.55}
 .privacy-note summary {cursor:pointer;color:var(--ilm-ink);font-weight:600}

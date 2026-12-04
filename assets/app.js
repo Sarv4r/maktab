@@ -1652,7 +1652,7 @@ function renderAdmin(box) {
     ${DB.users.some(u => u.staffRequest?.status === "pending") ? `<section class="card"><h3>Rol uchun arizalar</h3>
       ${DB.users.filter(u => u.staffRequest?.status === "pending").map(u => `<div class="form-group">
         <strong>${safeText(u.name)} (@${safeText(u.login)})</strong>
-        <span>${u.staffRequest.requested_role === "teacher" ? "O‘qituvchi" : "Sinf rahbari"} · ${safeText(u.grade || "")}</span>
+        <span>${u.staffRequest.requested_role === "teacher" ? "O‘qituvchi" : "Sinf rahbari"} · ${safeText(u.grade || "")}${u.staffRequest.requested_subject ? " · " + safeText(u.staffRequest.requested_subject) : ""}</span>
         <div><button class="btn-secondary" onclick="reviewStaffRequest('${u.id}',false)">Rad etish</button>
         <button class="btn-gold" onclick="reviewStaffRequest('${u.id}',true)">Tasdiqlash</button></div></div>`).join("")}</section>` : ""}
 

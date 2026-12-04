@@ -32,7 +32,7 @@ async function loadSnapshot(actor) {
     checked(client.from("point_events").select("reason,created_at").eq("user_id",actor).like("reason","m_*").order("created_at",{ascending:false}).limit(100)),
     testCatalogue(),allRows("rewards")
   ]);
-  const requests = new Map((await allRows("staff_role_requests","user_id,requested_role,status","user_id")).map(row => [row.user_id,row]));
+  const requests = new Map((await allRows("staff_role_requests","user_id,requested_role,requested_subject,status","user_id")).map(row => [row.user_id,row]));
   if(actor!==sessionId)return false;
   generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
   const uid=id=>profiles.find(p=>p.id===id);
@@ -349,7 +349,7 @@ async function handleAccess(e,create) {
       if(!formValue("regName"))throw Error("Ism va familiyangizni kiriting.");
       validateNewPassword(password);
       const data=await checked(client.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,
-        options:{data:{login,name:formValue("regName"),grade:formValue("regClass"),requested_role:formValue("regRole")}}}));
+        options:{data:{login,name:formValue("regName"),grade:formValue("regClass"),requested_role:formValue("regRole"),requested_subject:regSubject.disabled ? null : regSubject.value}}}));
       if(!data.session)throw Error("Hisob tasdiqlanmadi.");
     }else{
       await checked(client.auth.setSession(await usernameSession(login,password)));
@@ -607,3 +607,17 @@ function chatMentionText(value){
  return user?`<button type="button" data-id="${safeText(user.id)}" onclick="startDirectChat(this.dataset.id)" style="color:inherit;text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer">${safeText(part)}</button>`:safeText(part);
  }).join("");
 }
+
+const regSubject = document.getElementById("regSubject");
+const regRole = document.getElementById("regRole");
+for (const subject of SUBJECTS) regSubject.add(new Option(subject, subject));
+function syncRegistrationSubject() {
+  const visible = regRole.value === "teacher";
+  regSubject.disabled = !visible;
+  regSubject.required = visible;
+  document.getElementById("regSubjectWrap").classList.toggle("hidden", !visible);
+}
+regRole.addEventListener("change", syncRegistrationSubject);
+regRole.form.addEventListener("reset", () => queueMicrotask(syncRegistrationSubject));
+window.addEventListener("pageshow", syncRegistrationSubject);
+syncRegistrationSubject();

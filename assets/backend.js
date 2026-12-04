@@ -64,12 +64,73 @@ async function loadSnapshot(actor) {
     announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name,date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
     certificates:certs.map(c=>({...c,studentId:c.student_id,studentName:uid(c.student_id)?.name,grade:uid(c.student_id)?.grade,date:c.created_at.slice(0,10)})),
     customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name,questions:quizQuestions.get(t.id)||[]}))};
+  mergePendingChatMessages();
   currentUser=DB.users.find(p=>p.id===actor);
   if(!currentUser||currentUser.banned){await logout();return false;}
   if(!DB.rooms.some(r=>r.id===activeRoomId))activeRoomId=generalId||DB.rooms[0]?.id||"";
   return true;
 }
 const quizQuestions=new Map();
+const pendingChatMessages=new Map();
+let chatChannel=null, chatSyncTimer=null, chatSyncRunning=false, chatSyncAgain=false;
+const chatMessageColumns="id,sender_id,room_id,body,created_at,reply_to,media_type";
+function chatMessageModel(m, reactions=[]){
+  const reactedBy={Ajoyib:[],Foydali:[]};
+  for(const r of reactions)if(r.message_id===m.id)reactedBy[r.reaction]?.push(r.user_id);
+  return {id:m.id,text:m.body,senderId:m.sender_id,senderName:DB.users.find(u=>u.id===m.sender_id)?.name||"Foydalanuvchi",
+    time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type};
+}
+function mergePendingChatMessages(){
+  for(const {actor,room,message} of pendingChatMessages.values()){
+    if(actor!==sessionId||!DB.rooms.some(r=>r.id===room))continue;
+    const list=DB.messages[room]||=([]);
+    if(!list.some(m=>m.id===message.id))list.push(message);
+  }
+}
+function refreshChatDOM(){
+  if(currentUser && currentView==="chats"){
+    const box=document.getElementById("mainContent");
+    if(box?.querySelector(".chat-layout"))renderChats(box,true);
+  }
+}
+function queueChatSync(delay=70){
+  clearTimeout(chatSyncTimer);
+  chatSyncTimer=setTimeout(syncChatMessages,delay);
+}
+async function syncChatMessages(){
+  if(!sessionId||!currentUser)return;
+  if(chatSyncRunning){chatSyncAgain=true;return;}
+  chatSyncRunning=true;
+  const actor=sessionId;
+  try{
+    if(reading)await reading;
+    const [rows,reactions]=await Promise.all([
+      checked(client.from("messages").select(chatMessageColumns).order("created_at",{ascending:false}).limit(300)),
+      allRows("message_reactions","*","message_id")
+    ]);
+    if(reading)await reading;
+    if(actor!==sessionId||!currentUser)return;
+    const messages=Object.fromEntries(DB.rooms.map(r=>[r.id,[]]));
+    for(const row of rows.reverse())if(messages[row.room_id])messages[row.room_id].push(chatMessageModel(row,reactions));
+    DB.messages=messages;
+    mergePendingChatMessages();
+    refreshChatDOM();
+  }catch(e){/* Existing periodic snapshot provides recovery if realtime is unavailable. */}
+  finally{
+    chatSyncRunning=false;
+    if(chatSyncAgain){chatSyncAgain=false;queueChatSync(0);}
+  }
+}
+function startChatRealtime(){
+  if(chatChannel||!sessionId)return;
+  chatChannel=client.channel("ilmnuri-chat-"+sessionId)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>queueChatSync())
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},()=>queueChatSync())
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},()=>queueChatSync())
+    .subscribe(status=>{if(status==="SUBSCRIBED")queueChatSync(0);});
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sessionId)queueChatSync(0);});
+window.addEventListener("online",()=>{if(sessionId)queueChatSync(0);});
 async function pullForPage() {
   if(!sessionId)return false;
   if(!reading)reading=loadSnapshot(sessionId).finally(()=>{reading=null;});
@@ -86,6 +147,7 @@ async function restoreSessionOnLoad() {
   if(await pullForPage()){
     filterTestGrade=currentUser.grade||"9-sinf";
     await enterApp();
+    startChatRealtime();
   }
 }
 function validateNewPassword(password) {
@@ -164,6 +226,8 @@ function handleRegister(e){return handleAccess(e,true);}
 async function logout(){
   try{await checked(client.auth.signOut({scope:"local"}));} catch(e){notify(e.message,"error");return;}
   await window.disconnectPhoneAlerts?.();
+  if(chatChannel){client.removeChannel(chatChannel);chatChannel=null;}
+  clearTimeout(chatSyncTimer);pendingChatMessages.clear();
   sessionId=null;currentUser=null;DB=emptyModel();quizQuestions.clear();testCache=null;
   location.reload();
 }
@@ -178,7 +242,7 @@ async function change(work,{close=true,after,message}={}){
     if(!currentUser)return;
     if(close)closeModal();
     if(after)await after(result);
-    else {updateTopbar();await navigate(currentView,currentView==="chats"&&chatThreadOpen);}
+    else {updateTopbar();if(currentView==="chats" && document.querySelector("#mainContent .chat-layout"))refreshChatDOM();else await navigate(currentView,currentView==="chats"&&chatThreadOpen);}
     if(message)notify(message,"success");
   }catch(err){notify(err.message||"Saqlashda xato yuz berdi.","error");}
   finally{busyWrite=false;}
@@ -195,16 +259,50 @@ setInterval(async()=>{
     if(before===JSON.stringify([DB.users,DB.rooms,DB.messages,DB.tasks,DB.announcements,DB.certificates]))return;
     updateTopbar();
     window.deliverAnnouncements?.();
-    if(currentView==="chats")renderChats(document.getElementById("mainContent"));
+    if(currentView==="chats")refreshChatDOM();
     else if(!document.activeElement?.matches("input,select,textarea")&&["ranking","dashboard","admin","announcements"].includes(currentView))await navigate(currentView);
   }catch{}
 },15000);
 function claimMission(id){return change(()=>rpc("classic_claim",{mission:id.split("_")[1]}),{message:"Missiya saqlandi."});}
-function sendMessage(e){
-  e.preventDefault();const input=document.getElementById("chatInput"),text=input.value.trim();
-  if(!text)return;
-  return change(async()=>{await add("messages",{room_id:activeRoomId,sender_id:sessionId,body:text,reply_to:replyTarget});
-    if(input.value.trim()===text){input.value="";updateChatDraft(input);}replyTarget=null;},{close:false});
+async function sendMessage(e){
+  e.preventDefault();
+  const input=document.getElementById("chatInput"),text=input?.value.trim();
+  if(!text||!sessionId||!currentUser)return;
+  const actor=sessionId,room=activeRoomId,reply=replyTarget,id=crypto.randomUUID();
+  const row={id,room_id:room,sender_id:actor,body:text,reply_to:reply};
+  const message=chatMessageModel({...row,created_at:new Date().toISOString()});
+  pendingChatMessages.set(id,{actor,room,message});
+  mergePendingChatMessages();
+  input.value="";updateChatDraft(input);clearReply();
+  refreshChatDOM();
+  try{
+    const saved=await checked(client.from("messages").insert(row).select(chatMessageColumns).single());
+    if(actor!==sessionId)return;
+    if(reading)await reading;
+    if(actor!==sessionId)return;
+    pendingChatMessages.delete(id);
+    const list=DB.messages[room]||=[];
+    const index=list.findIndex(m=>m.id===id);
+    const confirmed=chatMessageModel(saved);
+    if(index<0)list.push(confirmed);
+    else list[index]={...confirmed,reactedBy:list[index].reactedBy};
+    refreshChatDOM();
+    queueChatSync(0);
+  }catch(err){
+    pendingChatMessages.delete(id);
+    if(actor!==sessionId)return;
+    // The insert may have succeeded despite a lost response: check by the same UUID.
+    try{
+      const saved=await checked(client.from("messages").select(chatMessageColumns).eq("id",id).maybeSingle());
+      if(saved){queueChatSync(0);return;}
+    }catch{}
+    DB.messages[room]=(DB.messages[room]||[]).filter(m=>m.id!==id);
+    const current=document.getElementById("chatInput");
+    if(current?.dataset.room===room&&!current.value){current.value=text;updateChatDraft(current);if(reply)setReply(reply);}
+    refreshChatDOM();
+    notify(err.message||"Xabar yuborilmadi. Qayta urinib ko‘ring.","error");
+    queueChatSync(0);
+  }
 }
 function sendMediaFile(e,type){
   const file=e.target.files[0],room=activeRoomId;

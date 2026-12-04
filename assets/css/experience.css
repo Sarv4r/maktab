@@ -1112,3 +1112,14 @@ html[data-less-motion="true"] *,html[data-less-motion="true"] *::before,html[dat
 :is(button,[role="button"],input[type="button"],input[type="submit"]):focus:not(:focus-visible) {
   outline: none;
 }
+
+.privacy-link {align-self:start;display:block;margin:1rem 0 0;padding:.45rem 0;background:transparent;border:0;color:var(--ilm-ink);font-weight:600;cursor:pointer}
+#privacyPolicy {box-sizing:border-box;width:min(38rem,calc(100% - 2rem));max-height:85dvh;margin:auto;padding:0;border:1px solid var(--border-soft);border-radius:18px;background:var(--surface);color:var(--text);overflow:hidden}
+#privacyPolicy[open] {display:flex;flex-direction:column}
+#privacyPolicy::backdrop {background:rgba(12,25,40,.56)}
+#privacyPolicy header {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.4rem;border-bottom:1px solid var(--border-soft)}
+#privacyPolicy h2 {margin:.2rem 0 0}
+#privacyPolicy header button {width:44px;height:44px;border:0;border-radius:50%;font-size:1.5rem;cursor:pointer}
+#privacyPolicy article {padding:0 1.4rem 1.3rem;overflow:auto;overscroll-behavior:contain;line-height:1.6}
+#privacyPolicy article h3 {margin:1.2rem 0 .25rem}
+#privacyPolicy article p {margin:.6rem 0}

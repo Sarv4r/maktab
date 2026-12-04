@@ -72,11 +72,7 @@
       </div>
       <p id="loginFeedback" class="auth-feedback" role="alert" hidden></p>
       <button type="submit" id="loginSubmitBtn" class="btn-primary">Kabinetga kirish</button>
-    <details class="privacy-note"><summary>Maxfiylik siyosati</summary>
-      <p>IlmNuri hisobingizni yuritish uchun login, ism va sinfni saqlaydi. Profilingiz, ballaringiz va mukofotlaringizni tizimga kirgan boshqa foydalanuvchilar ko‘rishi mumkin.</p>
-      <p>Chat xabarlarini suhbat a’zolari o‘qiydi. Hisoblar, test natijalari va xabarlar Supabase orqali saqlanadi. Brauzer kirish seansi, mavzu va qoralamalarni qurilmada saqlaydi.</p>
-      <p>Profil ma’lumotlarini sozlamalarda tahrirlashingiz mumkin. Hisobni o‘chirish uchun IlmNuri administratoriga murojaat qiling.</p>
-    </details>
+    <button type="button" class="privacy-link" aria-haspopup="dialog" aria-controls="privacyPolicy" onclick="document.getElementById('privacyPolicy').showModal()">Maxfiylik siyosati</button>
     </form>
 
     <!-- REGISTER FORM -->
@@ -109,11 +105,7 @@
       <small id="passwordHint" class="auth-hint password-help">Kamida 8 belgi. Bir nechta so‘zdan iborat parol ishlatishingiz mumkin.</small>
       <p id="regFeedback" class="auth-feedback" role="alert" hidden></p>
       <button type="submit" id="regSubmitBtn" class="btn-primary">IlmNuriga qo‘shilish</button>
-    <details class="privacy-note"><summary>Maxfiylik siyosati</summary>
-      <p>IlmNuri hisobingizni yuritish uchun login, ism va sinfni saqlaydi. Profilingiz, ballaringiz va mukofotlaringizni tizimga kirgan boshqa foydalanuvchilar ko‘rishi mumkin.</p>
-      <p>Chat xabarlarini suhbat a’zolari o‘qiydi. Hisoblar, test natijalari va xabarlar Supabase orqali saqlanadi. Brauzer kirish seansi, mavzu va qoralamalarni qurilmada saqlaydi.</p>
-      <p>Profil ma’lumotlarini sozlamalarda tahrirlashingiz mumkin. Hisobni o‘chirish uchun IlmNuri administratoriga murojaat qiling.</p>
-    </details>
+    <button type="button" class="privacy-link" aria-haspopup="dialog" aria-controls="privacyPolicy" onclick="document.getElementById('privacyPolicy').showModal()">Maxfiylik siyosati</button>
     </form>
     </div>
 
@@ -158,6 +150,22 @@
 
   <nav id="mobileBottomNav" class="bottom-nav"></nav>
 </div>
+
+<dialog id="privacyPolicy" aria-labelledby="privacyTitle">
+  <header><div><small>IlmNuri · 2026-yil 4-dekabr</small><h2 id="privacyTitle" tabindex="-1" autofocus>Maxfiylik siyosati</h2></div>
+    <form method="dialog"><button type="submit" aria-label="Maxfiylik siyosatini yopish">×</button></form>
+  </header>
+  <article tabindex="0" aria-label="Siyosat matni">
+    <p>IlmNuri o‘quvchilar, o‘qituvchilar va sinf rahbarlariga topshiriq berish, natijalarni ko‘rish va maktab doirasida muloqot qilish imkonini beradi.</p>
+    <h3>Hisob va profil</h3><p>Hisobingizni tanish uchun login, ism-familiya, vazifa, sinf yoki fan ma’lumotlaridan foydalaniladi. Parol Supabase Auth orqali tekshiriladi. Profil rasmi va qo‘shimcha ma’lumotlarni o‘zingiz kiritasiz. Ismingiz, foydalanuvchi nomingiz va profilingizdagi ochiq ma’lumotlarni platformaga kirgan boshqa foydalanuvchilar ko‘rishi mumkin.</p>
+    <h3>O‘qish natijalari</h3><p>Topshirgan ishlaringiz, test urinishlari va natijalar o‘quv jarayonini yuritish uchun saqlanadi. Ballar reytingni hisoblashda ishlatiladi. Boshqa foydalanuvchilar reytingdagi o‘rningizni, ballaringizni va profilingizda ko‘rsatilgan mukofotlarni ko‘rishi mumkin.</p>
+    <h3>Chatlar va guruhlar</h3><p>Yuborgan xabaringiz, biriktirmalar, reaksiyalar, jo‘natuvchi va yuborish vaqti suhbatni ko‘rsatish uchun saqlanadi. Xabarni suhbatga kirish huquqi bor foydalanuvchilar o‘qiydi. Yopiq guruhga yuborilgan qo‘shilish so‘rovini guruh egasi ko‘radi. Umumiy kanalga yozganingiz kengroq auditoriyaga ko‘rinadi. Parolingizni yoki boshqa birovning shaxsiy ma’lumotlarini chatga joylamang.</p>
+    <h3>Qurilma va bildirishnomalar</h3><p>Brauzer kirish seansini, ko‘rinish sozlamalarini, ayrim profil maydonlari va vazifa qoralamalarini saqlaydi. Ilova tezroq ochilishi uchun sayt fayllari keshlanadi. Ruxsat bersangiz, ilova ochiq paytda yangi e’lonlar haqida bildirishnoma ko‘rsatadi. Ruxsatni brauzerning sayt sozlamalaridan bekor qilishingiz mumkin.</p>
+    <h3>Xizmat ko‘rsatuvchilar</h3><p>Sayt GitHub Pages orqali ochiladi. Hisoblar va platforma yozuvlari Supabase orqali boshqariladi. QR-kod kutubxonasi jsDelivr orqali yuklanadi. Brauzer ushbu xizmatlarga ulanganda IP manzil va so‘rovga oid texnik ma’lumotlar ularga uzatiladi. AI Ustoz hozir savollarga brauzerning o‘zida javob tayyorlaydi.</p>
+    <h3>Ma’lumotlarni boshqarish va o‘chirish</h3><p>Ism va profil maydonlarini «Profil → Tahrirlash» orqali o‘zgartirasiz. «Profil → Sozlamalar»da tug‘ilgan kun, tillar va to‘garak haqidagi ma’lumotlarni boshqalarga ko‘rsatish yoki yashirishni boshqarasiz. Umumiy qurilmadan foydalansangiz, ish tugagach hisobdan chiqing. Brauzerdagi sayt ma’lumotlarini tozalash mahalliy sozlamalar va qoralamalarni o‘chiradi. Serverdagi yozuvlar alohida saqlanadi.</p>
+    <h3>Saqlash muddati va murojaatlar</h3><p>Barcha yozuvlar uchun yagona avtomatik o‘chirish muddati belgilanmagan. Hisobingizga tegishli ma’lumotlarni aniqlash, tuzatish yoki o‘chirish uchun maktabdagi IlmNuri administratoriga murojaat qiling. Murojaatda loginingiz va qaysi ma’lumot haqida so‘rayotganingizni yozing. Voyaga yetmagan o‘quvchiga ota-onasi yoki qonuniy vakili ham bu masalada yordam berishi mumkin.</p>
+  </article>
+</dialog>
 
 <!-- MODAL -->
 <div id="modalBackdrop" class="modal-backdrop hidden" onclick="closeModalOnBg(event)">

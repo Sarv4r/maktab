@@ -619,7 +619,7 @@ function renderChats(box, incremental = false) {
               <div data-message-id="${safeText(m.id)}" class="msg-bubble ${m.senderId === currentUser.id ? 'mine' : ''}">
                 <div class="msg-meta">
                   <span>${memberLink(m.senderId,m.senderName)}</span>
-                  <span style="color:var(--muted);font-weight:500;">${safeText(m.time)} ${chatReceipt(m,activeRoomId)}</span>
+                  ${m.senderId !== currentUser.id ? `<span style="color:var(--muted);font-weight:500;">${safeText(m.time)}</span>` : ""}
                 </div>
                 ${m.replyTo ? `<div style="font-size:11.5px;background:rgba(37,99,235,0.05);padding:4px 9px;border-left:2.5px solid var(--primary);margin-bottom:6px;border-radius:6px;color:var(--muted);">Javob: ${safeText(m.replyTo)}</div>` : ''}
                 ${m.mediaType === 'image' ? `<img data-msg-media="${safeText(m.id)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;" />` : ''}
@@ -633,6 +633,7 @@ function renderChats(box, incremental = false) {
                   ${(activeRoom.creatorId===currentUser.id || currentUser.role==="admin") ? `<button class="react-btn" data-text="${safeText(m.text)}" onclick="pinMsg(this.dataset.text)">Mahkamlash</button>` : ""}
                   ${(m.senderId === currentUser.id || currentUser.role === 'admin') ? `<button class="react-btn" style="color:#E11D48;" onclick="deleteMsg('${m.id}')">O'chirish</button>` : ''}
                 </div></details>
+                ${m.senderId === currentUser.id ? `<div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:3px;color:#fff;font-size:11px;line-height:16px;white-space:nowrap"><span>${safeText(m.time)}</span>${chatReceipt(m,activeRoomId)}</div>` : ""}
               </div>
             `;
             }).join("") || '<p class="ilm-chat-empty">Hozircha xabar yo‘q.</p>'}

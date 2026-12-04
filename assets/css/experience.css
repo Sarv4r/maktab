@@ -249,7 +249,7 @@ button.member-avatar {cursor:pointer}
 .account-action {position:relative;width:100%;background:transparent;color:inherit;border-radius:0;border-width:0 0 1px;text-align:left;cursor:pointer}
 .account-action:disabled {color:var(--muted);cursor:default}
 .account-action input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.account-action:focus-within {outline:2px solid var(--primary)}
+.account-action:focus-visible,.account-action:has(:focus-visible) {outline:2px solid var(--ilm-brass)}
 .account-profile>.card {margin-bottom:16px}
 @media(max-width:520px){.account-panel {padding-inline:14px}.account-row dt {gap:8px}.account-profile>h2 {margin-bottom:12px}}
 
@@ -507,7 +507,7 @@ button.member-avatar {cursor:pointer}
 .profile-actions {gap:8px;flex-wrap:wrap}
 #appScreen .profile-tile {display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:6px 12px;border-radius:7px;border:1px solid #76868b;background:#203941;color:white;font:inherit;font-size:.84rem;cursor:pointer}
 #appScreen .profile-tile:first-child {background:#f3e3bc;color:#21343a;border-color:transparent}
-.profile-camera:focus-within,.profile-tile:focus-visible {outline:2px solid white;outline-offset:2px}
+.profile-camera:has(:focus-visible),.profile-tile:focus-visible {outline:2px solid white;outline-offset:2px}
 .profile-points {justify-content:space-between;padding:12px 18px;margin-top:3px;border-bottom:1px solid var(--border-soft);background:var(--surface);color:var(--text)}
 .profile-points strong {font-size:1.12rem;font-variant-numeric:tabular-nums}
 #appScreen .account-profile .account-panel,#appScreen .account-profile>.card {background:var(--surface);border:1px solid var(--border-soft);border-radius:10px;box-shadow:none}
@@ -1105,3 +1105,10 @@ html[data-less-motion="true"] *,html[data-less-motion="true"] *::before,html[dat
 #profileSettings .account-action {justify-content:flex-start;gap:.75rem;padding-inline:.5rem}
 #profileSettings .profile-switch {margin-inline-start:auto}
 #profileSettings fieldset {margin:0 0 1rem}
+
+:where(button,[role="button"],input[type="button"],input[type="submit"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(button,[role="button"],input[type="button"],input[type="submit"]):focus:not(:focus-visible) {
+  outline: none;
+}

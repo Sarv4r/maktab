@@ -540,7 +540,7 @@ function openChatCreateMenu() {
   document.querySelector(".ilm-new-chat button").focus();
 }
 
-function renderChats(box) {
+function renderChats(box, incremental = false) {
   const rooms = visibleChatRooms().sort((a,b) => lastChatActivity(b) - lastChatActivity(a));
   const activeRoom = rooms.find(r => r.id === activeRoomId) || rooms[0];
   const canPost=activeRoom && (activeRoom.type!=="channel" || activeRoom.creatorId===currentUser.id || currentUser.role==="admin");
@@ -568,7 +568,7 @@ function renderChats(box) {
     ? DB.users.find(u => u.id === room.members.find(id => id !== currentUser.id)) : null;
   const kind = room => room.type === "channel" ? "Kanal" : room.type === "direct" ? "Shaxsiy suhbat" : "Guruh";
   const contact = activeRoom && peer(activeRoom);
-  box.innerHTML = `
+  const markup = `
     <section class="chat-layout ilm-chat ${chatThreadOpen && activeRoom ? "thread-open" : ""}">
       <aside class="chat-sidebar" data-filter="${activeFilter}">
         <header class="ilm-chat-title"><h2>Chatlar</h2></header>
@@ -616,7 +616,7 @@ function renderChats(box) {
               const foydaliCount = m.reactedBy ? foydaliUsers.length : (m.reactions?.["Foydali"] || 0);
 
               return `
-              <div class="msg-bubble ${m.senderId === currentUser.id ? 'mine' : ''}">
+              <div data-message-id="${safeText(m.id)}" class="msg-bubble ${m.senderId === currentUser.id ? 'mine' : ''}">
                 <div class="msg-meta">
                   <span>${memberLink(m.senderId,m.senderName)}</span>
                   <span style="color:var(--muted);font-weight:500;">${safeText(m.time)}</span>
@@ -654,6 +654,61 @@ function renderChats(box) {
       </div>
     </section>
   `;
+  if (incremental && sameRoom && previousList && box.querySelector(".chat-layout")) {
+    const template = document.createElement("template");
+    template.innerHTML = markup;
+    const next = template.content;
+    const nextList = next.querySelector("#chatMsgList");
+    if (nextList && !!next.querySelector("#chatInput") === !!oldInput) {
+      const existing = new Map([...previousList.children].map(n => [n.dataset.messageId || "", n]));
+      let cursor = previousList.firstElementChild;
+      for (const fresh of [...nextList.children]) {
+        const key = fresh.dataset.messageId || "";
+        const old = existing.get(key);
+        existing.delete(key);
+        // Keep unchanged media, open menus, and message nodes alive.
+        const comparable = n => {
+          const copy = n.cloneNode(true);
+          copy.querySelectorAll("[data-msg-media]").forEach(el => el.removeAttribute("src"));
+          copy.querySelectorAll("details").forEach(el => el.removeAttribute("open"));
+          return copy.outerHTML;
+        };
+        const node = old && comparable(old) === comparable(fresh) ? old : fresh;
+        if (old && old !== node) {
+          if (cursor === old) cursor = old.nextElementSibling;
+          old.remove();
+        }
+        if (node !== cursor) previousList.insertBefore(node, cursor);
+        cursor = node.nextElementSibling;
+      }
+      for (const stale of existing.values()) stale.remove();
+      const oldRooms = box.querySelector(".chat-list");
+      const newRooms = next.querySelector(".chat-list");
+      if (oldRooms && newRooms) {
+        const oldButtons = [...oldRooms.querySelectorAll(".ilm-room")];
+        const newButtons = [...newRooms.querySelectorAll(".ilm-room")];
+        const signature = nodes => nodes.map(n => [n.dataset.id,n.textContent,n.className,n.dataset.search].join("|")).join("\n");
+        if (signature(oldButtons) !== signature(newButtons)) {
+          oldRooms.replaceChildren(...newRooms.children);
+          filterChatList(oldSearch);
+          oldRooms.scrollTop = sideScroll;
+        }
+      }
+      const filtersNow = box.querySelector(".ilm-chat-filters");
+      const filtersNext = next.querySelector(".ilm-chat-filters");
+      if (filtersNow && filtersNext && filtersNow.innerHTML !== filtersNext.innerHTML) filtersNow.innerHTML = filtersNext.innerHTML;
+      for (const selector of [".chat-header", ".ilm-pinned"]) {
+        const old = box.querySelector(selector), fresh = next.querySelector(selector);
+        if (old && fresh && old.textContent !== fresh.textContent) old.replaceWith(fresh);
+        else if (old && !fresh) old.remove();
+        else if (!old && fresh) previousList.before(fresh);
+      }
+      previousList.scrollTop = readingHistory ? scrollTop : previousList.scrollHeight;
+      hydrateMedia();
+      return;
+    }
+  }
+  box.innerHTML = markup;
   const input = box.querySelector("#chatInput");
   if (input) {
     input.value = draft;

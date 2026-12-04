@@ -1287,6 +1287,8 @@ function renderProfile(box) {
     ...profileFields.map(([key, label]) => [label, currentUser.profileInfo?.[key]])
   ];
   box.innerHTML = `
+    ${currentUser.staffRequest && currentUser.staffRequest.status !== "approved" ? `<p class="card" role="status">Rol uchun arizangiz ${currentUser.staffRequest.status === "pending" ? "admin tasdig‘ini kutmoqda" : "rad etildi"}.</p>` : ""}
+
     <article class="account-profile" data-owner="${safeText(currentUser.id)}">
       <header class="profile-summary">
         <div class="profile-heading">
@@ -1647,6 +1649,13 @@ function renderAdmin(box) {
         <button class="btn-primary" style="width:auto;margin:0;" onclick="openAdminBroadcastModal()">Ommaviy E'lon</button>
       </div>
     </header>
+    ${DB.users.some(u => u.staffRequest?.status === "pending") ? `<section class="card"><h3>Rol uchun arizalar</h3>
+      ${DB.users.filter(u => u.staffRequest?.status === "pending").map(u => `<div class="form-group">
+        <strong>${safeText(u.name)} (@${safeText(u.login)})</strong>
+        <span>${u.staffRequest.requested_role === "teacher" ? "O‘qituvchi" : "Sinf rahbari"} · ${safeText(u.grade || "")}</span>
+        <div><button class="btn-secondary" onclick="reviewStaffRequest('${u.id}',false)">Rad etish</button>
+        <button class="btn-gold" onclick="reviewStaffRequest('${u.id}',true)">Tasdiqlash</button></div></div>`).join("")}</section>` : ""}
+
 
     <div class="grid-3">
       <div class="card">

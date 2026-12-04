@@ -81,6 +81,15 @@
         <label for="regName">Ism va familiya</label>
         <input type="text" id="regName" name="name" autocomplete="name" maxlength="100" placeholder="Masalan: Anvar Karimov" required />
       </div>
+      <div class="form-group">
+        <label for="regRole">Rolingiz</label>
+        <select id="regRole" aria-describedby="regRoleHint">
+          <option value="student">O‘quvchi</option>
+          <option value="teacher">O‘qituvchi</option>
+          <option value="homeroom">Sinf rahbari</option>
+        </select>
+        <small id="regRoleHint" class="auth-hint">O‘qituvchi va sinf rahbari vakolatlarini administrator tasdiqlaydi.</small>
+      </div>
       <div id="regClassWrap" class="form-group">
         <label for="regClass">Sinfingiz</label>
         <select id="regClass">

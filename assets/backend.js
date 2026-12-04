@@ -32,13 +32,14 @@ async function loadSnapshot(actor) {
     checked(client.from("point_events").select("reason,created_at").eq("user_id",actor).like("reason","m_*").order("created_at",{ascending:false}).limit(100)),
     testCatalogue(),allRows("rewards")
   ]);
+  const requests = new Map((await allRows("staff_role_requests","user_id,requested_role,status","user_id")).map(row => [row.user_id,row]));
   if(actor!==sessionId)return false;
   generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
   const uid=id=>profiles.find(p=>p.id===id);
   const day=new Date().toISOString().slice(0,10);
   const userRows=profiles.map(p=>{
     const info=p.profile_info||{};
-    return {...p,profileInfo:info,sharedExtras:info.sharedExtras||{},activeTitle:info.activeTitle||"",activeFrame:info.activeFrame||"",
+    return {...p,staffRequest:requests.get(p.id),profileInfo:info,sharedExtras:info.sharedExtras||{},activeTitle:info.activeTitle||"",activeFrame:info.activeFrame||"",
       avatarImg:p.avatar_url||"",weeklyPoints:p.weekly_points,spentPoints:p.spent_points,
       claimedMissions:p.id===actor?missions.map(m=>m.reason):[],owned:owned.filter(o=>o.user_id===p.id).map(o=>o.reward_id),
       testMistakes:p.id===actor?Object.fromEntries(attempts.filter(a=>a.student_id===actor && a.missed_indices?.length).map(a=>[a.test_id,a.missed_indices])):{},
@@ -348,7 +349,7 @@ async function handleAccess(e,create) {
       if(!formValue("regName"))throw Error("Ism va familiyangizni kiriting.");
       validateNewPassword(password);
       const data=await checked(client.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,
-        options:{data:{login,name:formValue("regName"),grade:formValue("regClass")}}}));
+        options:{data:{login,name:formValue("regName"),grade:formValue("regClass"),requested_role:formValue("regRole")}}}));
       if(!data.session)throw Error("Hisob tasdiqlanmadi.");
     }else{
       await checked(client.auth.setSession(await usernameSession(login,password)));
@@ -572,6 +573,11 @@ function finishTest(id,practice=false){
   }});
 }
 
+function reviewStaffRequest(id,approve) {
+  return change(() => rpc("review_staff_request",{applicant:id,approve}), {
+    close:false, message:approve ? "Ariza tasdiqlandi." : "Ariza rad etildi."
+  });
+}
 async function openChatSpaceEditor(type,id=null){
  const room=DB.rooms.find(r=>r.id===id);
  if(id&&room?.creatorId!==sessionId)return;

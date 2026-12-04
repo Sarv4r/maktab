@@ -1,18 +1,18 @@
 function mayCreateGroup() {
-  return currentUser && ["teacher","homeroom"].includes(currentUser.role);
+  return !!currentUser;
 }
 
 async function groupEditor(id=null) {
   const room=DB.rooms.find(r=>r.id===id);
   if(!mayCreateGroup() || (id && room?.creatorId!==currentUser.id))return;
-  const students=DB.users.filter(u=>u.role==="student"&&!u.banned&&!room?.members.includes(u.id))
+  const students=DB.users.filter(u=>u.id!==currentUser.id&&!u.banned&&!room?.members.includes(u.id))
     .sort((a,b)=>a.name.localeCompare(b.name,"uz"));
   openModal(`<form id="groupEditor"><h3>${id?"Guruhni boshqarish":"Guruh yaratish"}</h3>
     ${id?"":'<label class="form-group">Guruh nomi<input name="label" maxlength="120" required></label>'}
     <label class="form-group">Guruh username’i<input name="handle" placeholder="masalan, fizika_9" autocapitalize="none" spellcheck="false" pattern="@?[A-Za-z][A-Za-z0-9_]{3,31}" value="${safeText(room?.username||"")}" required><small>4–32 belgi. Lotin harfi bilan boshlang.</small></label>
     ${id?'<section class="group-inbox"><h4>Qo‘shilish so‘rovlari</h4><div data-inbox aria-live="polite">Yuklanmoqda…</div></section>':""}
-    <fieldset><legend>O‘quvchilarni tanlash</legend><input type="search" data-filter placeholder="Ism, familiya yoki sinf" aria-label="O‘quvchilarni qidirish">
-    <div class="group-picks">${students.map(u=>`<label><input type="checkbox" name="student" value="${safeText(u.id)}"><span>${safeText(u.name)}<small>${safeText(u.grade||"Sinf belgilanmagan")}</small></span></label>`).join("")||"Qo‘shish uchun o‘quvchi yo‘q."}</div></fieldset>
+    <fieldset><legend>A’zolarni tanlash</legend><input type="search" data-filter placeholder="Ism, familiya yoki sinf" aria-label="O‘quvchilarni qidirish">
+    <div class="group-picks">${students.map(u=>`<label><input type="checkbox" name="student" value="${safeText(u.id)}"><span>${safeText(u.name)}<small>${safeText(u.grade||"Sinf belgilanmagan")}</small></span></label>`).join("")||"Qo‘shish uchun foydalanuvchi yo‘q."}</div></fieldset>
     <div class="member-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Yopish</button><button class="btn-primary">${id?"Saqlash":"Guruh yaratish"}</button></div></form>`);
   const form=document.getElementById("groupEditor");
   form.querySelector("[data-filter]").oninput=e=>form.querySelectorAll(".group-picks label").forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
@@ -52,7 +52,7 @@ function lookupGroup(input,host) {
       const [group]=await rpc("group_lookup",{handle});
       if(!current()||!group)return;
       const button=document.createElement("button");button.type="button";button.className="btn-secondary";
-      button.textContent=group.state==="pending"?"So‘rov yuborilgan":group.state==="member"?"Guruhni ochish":"Qo‘shilish so‘rovini yuborish";
+      button.textContent=group.state==="pending"?"So‘rov yuborilgan":group.state==="member"?"Suhbatni ochish":"Qo‘shilish so‘rovini yuborish";
       button.disabled=group.state==="pending";
       const name=document.createElement("strong");name.textContent=group.name+" · @"+group.username;
       host.replaceChildren(name,button);

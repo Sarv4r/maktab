@@ -1095,3 +1095,13 @@ html:has(#authScreen:not(.hidden)) {scrollbar-gutter:stable}
 .group-picks input[type=checkbox]{width:1.2rem;height:1.2rem}.group-picks small {display:block;color:var(--muted)}
 .group-request button {padding:.5rem;border:1px solid var(--border);background:var(--surface);color:var(--ilm-ink);border-radius:7px}
 .group-match:not(:empty){background:var(--ilm-soft);justify-content:space-between;border-radius:10px;margin:.45rem}.group-match strong{overflow-wrap:anywhere}
+
+html[data-large-text="true"] {font-size:115%}
+html[data-less-motion="true"] *,html[data-less-motion="true"] *::before,html[data-less-motion="true"] *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+#modalCard:has(#profileSettings) {max-height:90dvh;overflow-y:auto;width:min(100%,32rem)}
+#profileSettings header {display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+#profileSettings header h2 {margin:0}
+#profileSettings header button {width:44px;height:44px;border-radius:50%;font-size:1.4rem}
+#profileSettings .account-action {justify-content:flex-start;gap:.75rem;padding-inline:.5rem}
+#profileSettings .profile-switch {margin-inline-start:auto}
+#profileSettings fieldset {margin:0 0 1rem}

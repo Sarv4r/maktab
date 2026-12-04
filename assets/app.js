@@ -1241,28 +1241,11 @@ function renderProfile(box) {
         </div>
         <div class="profile-actions">
           <button type="button" class="profile-tile" onclick="openEditProfileModal()"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12z"/></svg><span>Tahrirlash</span></button>
-          <button type="button" class="profile-tile" aria-expanded="false" aria-controls="profileSettings" onclick="toggleProfileSettings(this)"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3 .5-1h4l.7 2.4 1.7 1 2.4-.6 2 3.5-1.7 1.8v2.2l1.7 1.8-2 3.5-2.4-.6-1.7 1-.7 2.4h-4L9.3 18l-1.7-1-2.4.6-2-3.5 1.7-1.8v-2.2L3.2 8.3l2-3.5 2.4.6 1.7-1z"/><circle cx="12" cy="11.3" r="3"/></svg><span>Sozlamalar</span></button>
+          <button type="button" class="profile-tile" aria-haspopup="dialog" aria-controls="profileSettings" onclick="openProfileSettings()"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3 .5-1h4l.7 2.4 1.7 1 2.4-.6 2 3.5-1.7 1.8v2.2l1.7 1.8-2 3.5-2.4-.6-1.7 1-.7 2.4h-4L9.3 18l-1.7-1-2.4.6-2-3.5 1.7-1.8v-2.2L3.2 8.3l2-3.5 2.4.6 1.7-1z"/><circle cx="12" cy="11.3" r="3"/></svg><span>Sozlamalar</span></button>
         </div>
       </header>
       ${currentUser.role === "student" ? `<div class="profile-points"><span>O‘quv balansi</span><strong>${Number(currentUser.points)||0} ball</strong></div>` : ""}
-      <section id="profileSettings" class="account-panel" hidden><h3>Sozlamalar</h3>
-        <fieldset class="profile-sharing"><legend>Boshqalarga profilda ko‘rsatish</legend>
-          ${extraProfileFields.map(([key,label]) => `<label><span>${label}</span><input type="checkbox" ${Object.hasOwn(currentUser.sharedExtras || {},key) ? "checked" : ""} onchange="setExtraVisibility('${key}',this)"></label>`).join("")}
-        </fieldset>
-        <button type="button" class="account-action" onclick="openPasswordModal()"><span class="account-icon"><svg class="lock-icon" aria-hidden="true"><use href="#password-key"></use></svg></span>Parolni almashtirish</button>
-        <button type="button" class="account-action" id="profileNightMode" aria-pressed="${document.documentElement.dataset.theme === 'dark'}" onclick="document.getElementById('themeToggleBtn').click()">
-          <span class="account-icon"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z"/></svg></span>Tungi rejim<span class="profile-switch" aria-hidden="true"></span>
-        </button>
-        <button class="account-action" id="profileInstallBtn" onclick="installMaktabApp()" ${appInstalled() ? "disabled" : ""}>
-          <span class="account-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></span>
-          <span>${appInstalled() ? "Ilova o‘rnatilgan" : "Ilovani o‘rnatish"}</span>
-        </button>
-        ${currentUser.avatarImg ? '<button class="account-action" onclick="removeProfilePhoto()">Profil rasmini o‘chirish</button>' : ""}
-        <button type="button" class="account-action" onclick="logout()">
-          <span class="account-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m5-13 5 5-5 5m5-5H9"/></svg></span>
-          <span>Tizimdan chiqish</span>
-        </button>
-      </section>
+
       ${currentUser.role === "student" ? `<nav class="profile-sections" aria-label="Profil bo‘limlari">
         ${[["info","Ma’lumotlar"],["awards","Mukofotlar"],["certs","Sertifikatlar"]].map(([key,label]) => `<button type="button" data-profile-choice="${key}" aria-pressed="${key === "info"}" onclick="switchProfileSection('${key}')">${label}</button>`).join("")}
       </nav>` : ""}
@@ -1335,14 +1318,55 @@ function renderProfile(box) {
   if (active && currentUser.role === "student") switchProfileSection(active);
 }
 
-function toggleProfileSettings(button) {
-  const panel = document.getElementById("profileSettings");
-  panel.hidden = !panel.hidden;
-  button.setAttribute("aria-expanded", String(!panel.hidden));
+const displayPreferences = ["largeText", "lessMotion"];
+for (const key of displayPreferences) {
+  document.documentElement.dataset[key] = localStorage.getItem("ilm." + key) || "false";
 }
 
+function saveDisplayPreference(input) {
+  const key = input.dataset.pref;
+  document.documentElement.dataset[key] = String(input.checked);
+  localStorage.setItem("ilm." + key, String(input.checked));
+}
 
-
+function openProfileSettings() {
+  openModal(`<section id="profileSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><header><h2 id="settingsTitle">Profil sozlamalari</h2><button type="button" aria-label="Yopish" onclick="closeModal()">×</button></header>
+        <fieldset class="profile-sharing"><legend>Boshqalarga profilda ko‘rsatish</legend>
+          ${extraProfileFields.map(([key,label]) => `<label><span>${label}</span><input type="checkbox" ${Object.hasOwn(currentUser.sharedExtras || {},key) ? "checked" : ""} onchange="setExtraVisibility('${key}',this)"></label>`).join("")}
+        </fieldset>
+        <fieldset class="profile-sharing"><legend>Ushbu qurilmada</legend>
+        <label>Kattaroq matn<input type="checkbox" data-pref="largeText" onchange="saveDisplayPreference(this)"></label>
+        <label>Animatsiyalarni kamaytirish<input type="checkbox" data-pref="lessMotion" onchange="saveDisplayPreference(this)"></label></fieldset>
+        <button type="button" class="account-action" onclick="openPasswordModal()"><span class="account-icon"><svg class="lock-icon" aria-hidden="true"><use href="#password-key"></use></svg></span>Parolni almashtirish</button>
+        <button type="button" class="account-action" id="profileNightMode" aria-pressed="${document.documentElement.dataset.theme === 'dark'}" onclick="document.getElementById('themeToggleBtn').click()">
+          <span class="account-icon"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z"/></svg></span>Tungi rejim<span class="profile-switch" aria-hidden="true"></span>
+        </button>
+        <button class="account-action" id="profileInstallBtn" onclick="installMaktabApp()" ${appInstalled() ? "disabled" : ""}>
+          <span class="account-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></span>
+          <span>${appInstalled() ? "Ilova o‘rnatilgan" : "Ilovani o‘rnatish"}</span>
+        </button>
+        ${currentUser.avatarImg ? '<button class="account-action" onclick="removeProfilePhoto()">Profil rasmini o‘chirish</button>' : ""}
+        <button type="button" class="account-action" onclick="closeModal();logout()">
+          <span class="account-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m5-13 5 5-5 5m5-5H9"/></svg></span>
+          <span>Tizimdan chiqish</span>
+        </button>
+      </section>`);
+  const panel = document.getElementById("profileSettings");
+  panel.querySelectorAll("[data-pref]").forEach(input => {
+    input.checked = document.documentElement.dataset[input.dataset.pref] === "true";
+  });
+  panel.querySelector("header button").focus();
+  panel.onkeydown = event => {
+    if (event.key === "Escape") closeModal();
+    if (event.key !== "Tab") return;
+    const items = panel.querySelectorAll("button:enabled, input:enabled");
+    const edge = event.shiftKey ? 0 : items.length - 1;
+    if (document.activeElement === items[edge]) {
+      event.preventDefault();
+      items[event.shiftKey ? items.length - 1 : 0].focus();
+    }
+  };
+}
 
 function openPasswordModal() {
   openModal(`<form id="changePasswordForm" onsubmit="changePassword(event)">
@@ -1843,6 +1867,10 @@ function closeModal() {
   concealPasswords(card);
   card.querySelectorAll('input[type="password"]').forEach(input=>{input.value="";});
   document.getElementById("modalBackdrop").classList.add("hidden");
+  if (card.querySelector("#profileSettings")) {
+    card.replaceChildren();
+    document.querySelector('[aria-controls="profileSettings"]')?.focus();
+  }
 }
 function closeModalOnBg(e) { if (e.target.id === "modalBackdrop") closeModal(); }
 

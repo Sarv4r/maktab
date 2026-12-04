@@ -1057,10 +1057,16 @@ button.member-avatar {cursor:pointer}
   :root {--ilm-library:url("../library-3840.webp")}
 }
 
-/* Keep the tabs anchored while sizing the card to the active form. */
+/* Both forms contribute their intrinsic height to one grid track. */
 .access-panels {display:grid;align-items:start}
 .access-panels>form {grid-area:1/1;min-width:0}
-.access-panels>form.hidden {display:none!important}
+.access-panels>form.hidden {display:block!important;visibility:hidden;pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  .access-panels>form:not(.hidden) {animation:auth-panel-enter .22s ease-out both}
+  #loginForm {--entry-offset:-.35rem}
+  #registerForm {--entry-offset:.35rem}
+  @keyframes auth-panel-enter {from {opacity:0;transform:translateX(var(--entry-offset))} to {opacity:1;transform:none}}
+}
 #authScreen {
   min-height:100svh;box-sizing:border-box;align-items:flex-start;overflow:clip;
   padding-top:clamp(1rem,calc((100svh - 33rem)/2),10rem)

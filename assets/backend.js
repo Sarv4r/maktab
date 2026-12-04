@@ -74,7 +74,7 @@ async function loadSnapshot(actor) {
 const quizQuestions=new Map();
 const pendingChatMessages=new Map();
 let chatPrivacy={who_can_message:"everyone",hide_online:false,hide_last_seen:false,hide_read_receipts:false}, chatBlocks=[], chatPresence=[], chatPrivacyTimer=null;
-let chatPeerStatuses={};
+let chatPeerStatuses={},chatPresenceRefreshTimer=null;
 async function loadChatPrivacy(){
   if(!sessionId)return;
   const actor=sessionId;
@@ -88,39 +88,47 @@ async function loadChatPrivacy(){
   chatBlocks=blocks.map(b=>b.blocked_id);
   chatPresence=presence;
   const peers=[...new Set(DB.rooms.filter(r=>r.type==='direct').map(r=>directPeerId(r.id)).filter(Boolean))];
-  const states=await Promise.all(peers.map(async id=>[id,await rpc('chat_peer_status',{peer:id})]));
-  if(actor===sessionId)chatPeerStatuses=Object.fromEntries(states);
+  const states=peers.length?await rpc("chat_peer_statuses",{peers}):[];
+  if(actor===sessionId)chatPeerStatuses=Object.fromEntries(states.map(r=>[r.peer,r.status]));
 }
+let heartbeatBusy=false;
 async function chatHeartbeat(){
-  if(!sessionId||document.hidden)return;
+  if(!sessionId||document.hidden||heartbeatBusy)return;
+  heartbeatBusy=true;
   try{
     await checked(client.from("chat_presence").upsert({user_id:sessionId,last_seen:new Date().toISOString()}));
     await loadChatPrivacy();
     if(currentView==="chats")refreshChatDOM();
-  }catch(e){console.warn("Chat privacy:",e.message);}
+  }catch(e){console.warn("Chat privacy:",e.message);}finally{heartbeatBusy=false;}
+}
+async function chatGoOffline(){
+  if(!sessionId||!client)return;
+  try{await checked(client.from("chat_presence").delete().eq("user_id",sessionId));}catch{}
 }
 function chatPresenceLabel(id){
   const row=chatPresence.find(p=>p.user_id===id);
   if(!row)return "";
   const age=Date.now()-Date.parse(row.last_seen);
-  return age<90000?" · Onlayn":"";
+  return age<22000?" · Onlayn":"";
 }
 async function openChatSettings(){
   try{await loadChatPrivacy();}catch(e){notify(e.message,"error");return;}
-  openModal(`<h3 style="margin-bottom:18px">Chat sozlamalari</h3>
-  <form onsubmit="saveChatPrivacy(event)">
-    <div class="form-group"><label for="chatWho">Kim menga shaxsiy xabar yoza oladi?</label><select id="chatWho">
-    <option value="everyone" ${chatPrivacy.who_can_message==="everyone"?"selected":""}>Hamma</option>
-    <option value="existing" ${chatPrivacy.who_can_message==="existing"?"selected":""}>Men avval yozgan odamlar</option>
-    <option value="nobody" ${chatPrivacy.who_can_message==="nobody"?"selected":""}>Hech kim</option></select></div>
-    ${[["chatHideOnline","Onlayn holatimni yashirish","hide_online"],["chatCompact","Ixcham xabarlar","compact_messages"],["chatMute","Xabar ovozini o‘chirish","mute_chat_sound"]].map(([id,label,key])=>`<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">${label}<input id="${id}" type="checkbox" style="width:20px;height:20px;flex:none;accent-color:var(--primary)" ${chatPrivacy[key]?"checked":""}></label>`).join("")}
-    <p style="font-size:12px;color:var(--muted);margin:10px 0">O‘qilganlik belgisi doim ko‘rinadi. Onlayn holatini alohida boshqarishingiz mumkin.</p>
-    <button class="btn-primary" type="submit">Saqlash</button>
-  </form>
-  <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px"><h4>Bloklangan foydalanuvchilar (${chatBlocks.length})</h4>
-    ${chatBlocks.map(id=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0"><span>${safeText(DB.users.find(u=>u.id===id)?.name||"Foydalanuvchi")}</span><button class="btn-secondary" type="button" data-id="${safeText(id)}" onclick="setChatBlock(this.dataset.id,false,true)">Blokdan chiqarish</button></div>`).join("")||'<p style="color:var(--muted);font-size:13px;margin:8px 0">Bloklangan foydalanuvchilar yo‘q.</p>'}
-    <button type="button" class="btn-secondary" onclick="openChatBlockPicker()">Foydalanuvchini bloklash</button>
-  </div>`);
+  const toggles=[["chatHideOnline","Onlayn holatini yashirish","Faolligingiz boshqalarga ko‘rinmaydi.","hide_online","M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7 M3 3l18 18"],["chatCompact","Ixcham xabarlar","Suhbatda kamroq joy egallaydi.","compact_messages","M4 6h16M4 12h10M4 18h16"],["chatMute","Xabar ovozini o‘chirish","Yangi xabarlar ovozsiz keladi.","mute_chat_sound","M3 9v6h4l5 4V5L7 9H3 M16 9l5 6m0-6-5 6"]];
+  openModal(`<section class="chat-premium-settings">
+    <header class="cps-hero"><div class="cps-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6z"/><path d="m8 12 3 3 5-6"/></svg></div><div><span>ILMNURI MESSENGER</span><h3>Chat sozlamalari</h3><p>Maxfiylik va suhbat tajribasi</p></div></header>
+    <form onsubmit="saveChatPrivacy(event)">
+      <div class="cps-label">MAXFIYLIK</div>
+      <div class="cps-panel"><label class="cps-select-label" for="chatWho">Kim menga xabar yoza oladi?<small>Shaxsiy suhbatlar uchun ruxsat</small></label><select id="chatWho">
+      <option value="everyone" ${chatPrivacy.who_can_message==="everyone"?"selected":""}>Hamma</option>
+      <option value="existing" ${chatPrivacy.who_can_message==="existing"?"selected":""}>Men avval yozgan odamlar</option>
+      <option value="nobody" ${chatPrivacy.who_can_message==="nobody"?"selected":""}>Hech kim</option></select>
+      ${toggles.map(([id,label,desc,key,path])=>`<label class="cps-row" for="${id}"><span class="cps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><span class="cps-copy"><strong>${label}</strong><small>${desc}</small></span><span class="cps-switch"><input id="${id}" type="checkbox" ${chatPrivacy[key]?"checked":""}><span></span></span></label>`).join("")}</div>
+      <div class="cps-label">XAVFSIZLIK</div>
+      <div class="cps-panel"><div class="cps-block-header"><strong>Bloklangan foydalanuvchilar</strong><span>${chatBlocks.length}</span></div>
+      ${chatBlocks.map(id=>`<div class="cps-block-user"><span>${safeText(DB.users.find(u=>u.id===id)?.name||"Foydalanuvchi")}</span><button class="btn-secondary" type="button" data-id="${safeText(id)}" onclick="setChatBlock(this.dataset.id,false,true)">Blokdan chiqarish</button></div>`).join("")||'<p class="cps-empty">Bloklangan foydalanuvchilar yo‘q.</p>'}
+      <button type="button" class="cps-block-action" onclick="openChatBlockPicker()">＋ Foydalanuvchini bloklash</button></div>
+      <button class="btn-primary cps-save" type="submit">O‘zgarishlarni saqlash</button>
+    </form></section>`);
 }
 async function saveChatPrivacy(e){
   e.preventDefault();const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
@@ -269,9 +277,12 @@ function startChatRealtime(){
     .on("postgres_changes",{event:"*",schema:"public",table:"chat_read_state"},()=>queueChatSync())
     .on("postgres_changes",{event:"*",schema:"public",table:"chat_blocks"},()=>loadChatPrivacy().then(refreshChatDOM).catch(()=>{}))
     .on("postgres_changes",{event:"*",schema:"public",table:"chat_privacy"},()=>loadChatPrivacy().then(refreshChatDOM).catch(()=>{}))
+    .on("postgres_changes",{event:"*",schema:"public",table:"chat_presence"},()=>{if(document.hidden)return;clearTimeout(chatPresenceRefreshTimer);chatPresenceRefreshTimer=setTimeout(async()=>{try{const actor=sessionId;const rows=await allRows("chat_presence","user_id,last_seen","user_id");if(actor===sessionId){chatPresence=rows;refreshChatDOM();}}catch{}},250);})
     .subscribe(status=>{if(status==="SUBSCRIBED")queueChatSync(0);});
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sessionId){queueChatSync(0);chatHeartbeat();}});
+document.addEventListener("visibilitychange",()=>{if(!sessionId)return;if(document.hidden)chatGoOffline();else{queueChatSync(0);chatHeartbeat();}});
+window.addEventListener("pagehide",()=>{chatGoOffline();});
+window.addEventListener("pageshow",()=>{if(sessionId)chatHeartbeat();});
 window.addEventListener("online",()=>{if(sessionId)queueChatSync(0);});
 async function pullForPage() {
   if(!sessionId)return false;
@@ -291,7 +302,7 @@ async function restoreSessionOnLoad() {
     await enterApp();
     startChatRealtime();
     await chatHeartbeat();
-    clearInterval(chatPrivacyTimer);chatPrivacyTimer=setInterval(chatHeartbeat,30000);
+    clearInterval(chatPrivacyTimer);chatPrivacyTimer=setInterval(chatHeartbeat,10000);
   }
 }
 function validateNewPassword(password) {
@@ -368,6 +379,7 @@ async function handleAccess(e,create) {
 function handleLogin(e){return handleAccess(e,false);}
 function handleRegister(e){return handleAccess(e,true);}
 async function logout(){
+  await chatGoOffline();
   try{await checked(client.auth.signOut({scope:"local"}));} catch(e){notify(e.message,"error");return;}
   await window.disconnectPhoneAlerts?.();
   if(chatChannel){client.removeChannel(chatChannel);chatChannel=null;}
@@ -579,6 +591,7 @@ function reviewStaffRequest(id,approve) {
   });
 }
 async function openChatSpaceEditor(type,id=null){
+ if(!id&&type==="channel"&&!["teacher","homeroom","admin"].includes(currentUser?.role))return notify("Kanal yaratish faqat o‘qituvchilar uchun.","error");
  const room=DB.rooms.find(r=>r.id===id);
  if(id&&room?.creatorId!==sessionId)return;
  openModal(`<h3>${id?"Tahrirlash":type==="group"?"Guruh yaratish":"Kanal yaratish"}</h3><form id="chatSpaceForm">

@@ -534,7 +534,7 @@ function openChatCreateMenu() {
     <h3 id="newChatHeading">Yangi suhbat</h3>
     <button type="button" onclick="openDirectChatModal()">${ICONS.user}<span>Shaxsiy chat</span></button>
     <button type="button" onclick="openChatSpaceEditor('group')">${ICONS.chat}<span>Guruh yaratish</span></button>
-    <button type="button" onclick="openChatSpaceEditor('channel')">${ICONS.news}<span>Kanal yaratish</span></button>
+    ${["teacher","homeroom","admin"].includes(currentUser.role)?`<button type="button" onclick="openChatSpaceEditor('channel')">${ICONS.news}<span>Kanal yaratish</span></button>`:""}
     <button type="button" class="btn-secondary" onclick="closeModal();document.querySelector('.ilm-chat-fab')?.focus()">Bekor qilish</button>
   </section>`);
   document.querySelector(".ilm-new-chat button").focus();

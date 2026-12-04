@@ -81,9 +81,11 @@ function chatUnreadCount(room){
 }
 function chatReceipt(m,room){
   if(m.senderId!==sessionId)return "";
-  if(pendingChatMessages.has(m.id))return '<span title="Yuborilmoqda" aria-label="Yuborilmoqda">◷</span>';
-  const seen=chatReadStates.some(r=>r.room_id===room&&r.user_id!==sessionId&&Date.parse(r.last_read_at)>=Date.parse(m.createdAt));
-  return seen?'<span style="color:#2563eb;font-weight:700" title="O‘qildi" aria-label="O‘qildi">✓✓</span>':'<span title="Yuborildi" aria-label="Yuborildi">✓</span>';
+  const pending=pendingChatMessages.has(m.id);
+  const seen=!pending&&chatReadStates.some(r=>r.room_id===room&&r.user_id!==sessionId&&Date.parse(r.last_read_at)>=Date.parse(m.createdAt));
+  const label=pending?"Yuborilmoqda":seen?"O‘qildi":"Yuborildi";
+  const path=pending?'<circle cx="9" cy="8" r="5.5"/><path d="M9 4.5V8l2.5 1.5"/>':seen?'<path d="m1.5 8 3.5 3.5L13 3.5M8.5 11.5l8-8"/>':'<path d="m4 8 3.5 3.5 8-8"/>';
+  return `<svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}" style="display:block;flex-shrink:0"><title>${label}</title>${path}</svg>`;
 }
 async function markVisibleChatRead(){
   if(!chatReadLoaded||!sessionId||currentView!=="chats"||document.hidden||!document.hasFocus())return;

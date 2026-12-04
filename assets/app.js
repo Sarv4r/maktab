@@ -547,8 +547,8 @@ function renderChats(box, incremental = false) {
   if (activeRoom && activeRoom.id !== activeRoomId) { activeRoomId = activeRoom.id; replyTarget = null; }
   const msgs = activeRoom ? DB.messages[activeRoomId] || [] : [];
   const oldInput = box.querySelector("#chatInput");
-  const sameRoom = oldInput?.dataset.room === activeRoomId;
-  const draft = sameRoom ? oldInput.value : readChatDraft(activeRoomId);
+  const sameRoom = box.querySelector(".chat-layout")?.dataset.room === activeRoomId;
+  const draft = sameRoom && oldInput ? oldInput.value : readChatDraft(activeRoomId);
   const previousList = sameRoom && box.querySelector("#chatMsgList");
   const readingHistory = previousList?.clientHeight > 0 && previousList.scrollHeight - previousList.clientHeight - previousList.scrollTop > 60;
   const scrollTop = readingHistory ? previousList.scrollTop : null;
@@ -563,13 +563,13 @@ function renderChats(box, incremental = false) {
   const query = oldSearch?.value || "";
   const searching = oldSearch && oldSearch === document.activeElement;
   const sideScroll = box.querySelector(".chat-list")?.scrollTop || 0;
-  const typing = sameRoom && document.activeElement === oldInput;
+  const typing = sameRoom && !!oldInput && document.activeElement === oldInput;
   const peer = room => room.type === "direct" && room.members?.includes(currentUser.id)
     ? DB.users.find(u => u.id === room.members.find(id => id !== currentUser.id)) : null;
   const kind = room => room.type === "channel" ? "Kanal" : room.type === "direct" ? "Shaxsiy suhbat" : "Guruh";
   const contact = activeRoom && peer(activeRoom);
   const markup = `
-    <section class="chat-layout ilm-chat ${chatThreadOpen && activeRoom ? "thread-open" : ""}">
+    <section data-room="${safeText(activeRoomId)}" class="chat-layout ilm-chat ${chatThreadOpen && activeRoom ? "thread-open" : ""}">
       <aside class="chat-sidebar" data-filter="${activeFilter}">
         <header class="ilm-chat-title"><h2>Chatlar</h2></header>
         <label class="ilm-room-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
@@ -584,7 +584,7 @@ function renderChats(box, incremental = false) {
             return `<button type="button" data-kind="${chatRoomType(r)}" data-search="${safeText(String(name || "").toLocaleLowerCase("uz"))}" class="ilm-room ${r.id===activeRoomId ? "selected" : ""}" data-id="${safeText(r.id)}" onclick="selectRoom(this.dataset.id)">
               ${person ? renderAvatarHTML(person,42,16,false) : `<span class="ilm-room-icon">${safeText(name?.trim().charAt(0) || "#")}</span>`}
               <span class="ilm-room-copy"><strong>${safeText(name)}</strong><small><span data-draft-preview ${roomDraft ? "" : "hidden"}><b class="ilm-draft-label">Qoralama</b> · <span>${safeText(roomDraft)}</span></span><span data-last-preview ${roomDraft ? "hidden" : ""}>${safeText(last?.text || kind(r))}</span></small></span>
-              <time>${safeText(last?.time)}</time></button>`;
+              <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><time>${safeText(last?.time)}</time>${chatUnreadCount(r.id)>0?`<span aria-label="${chatUnreadCount(r.id)} ta o‘qilmagan xabar" style="background:#2563eb;color:white;border-radius:999px;min-width:21px;height:21px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${chatUnreadCount(r.id)>99?"99+":chatUnreadCount(r.id)}</span>`:""}</span></button>`;
           }).join("")}
           <p class="ilm-no-matches" role="status" hidden></p>
         </div>
@@ -619,7 +619,7 @@ function renderChats(box, incremental = false) {
               <div data-message-id="${safeText(m.id)}" class="msg-bubble ${m.senderId === currentUser.id ? 'mine' : ''}">
                 <div class="msg-meta">
                   <span>${memberLink(m.senderId,m.senderName)}</span>
-                  <span style="color:var(--muted);font-weight:500;">${safeText(m.time)}</span>
+                  <span style="color:var(--muted);font-weight:500;">${safeText(m.time)} ${chatReceipt(m,activeRoomId)}</span>
                 </div>
                 ${m.replyTo ? `<div style="font-size:11.5px;background:rgba(37,99,235,0.05);padding:4px 9px;border-left:2.5px solid var(--primary);margin-bottom:6px;border-radius:6px;color:var(--muted);">Javob: ${safeText(m.replyTo)}</div>` : ''}
                 ${m.mediaType === 'image' ? `<img data-msg-media="${safeText(m.id)}" style="max-width:220px;border-radius:10px;margin-bottom:6px;display:block;" />` : ''}
@@ -705,6 +705,7 @@ function renderChats(box, incremental = false) {
       }
       previousList.scrollTop = readingHistory ? scrollTop : previousList.scrollHeight;
       hydrateMedia();
+      scheduleChatRead();
       return;
     }
   }
@@ -731,6 +732,7 @@ function renderChats(box, incremental = false) {
   const list = document.getElementById("chatMsgList");
   if (list) list.scrollTop = scrollTop ?? list.scrollHeight;
   hydrateMedia();
+  scheduleChatRead();
 }
 
 function selectRoom(id) { if (id !== activeRoomId) replyTarget = null; chatThreadOpen = true; activeRoomId = id; renderChats(document.getElementById("mainContent")); }

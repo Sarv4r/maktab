@@ -62,6 +62,56 @@
  #appScreen .main-wrap {transition:margin-left .2s ease}
 }
 </style>
+<style>
+@media screen {
+ :root {
+  color-scheme:light;--bg:#f7f7f8;--surface:#fff;--text:#202124;--muted:#595b60;
+  --border:#cdced1;--border-soft:#dedfe1;--primary:#414348;--primary-hover:#252629;--primary-soft:#ebebed;
+  --frost-pane:rgb(255 255 255 / .78);--frost-overlay:rgb(255 255 255 / .91);--frost-edge:#d2d3d6;
+  --frost-scene:radial-gradient(ellipse at 12% 8%,#fff 8%,transparent 56%),radial-gradient(ellipse at 94% 65%,#dedfe1,transparent 48%),linear-gradient(120deg,#f1f1f2,#fafafa);
+  --frost-shadow:inset 0 1px #ffffffb3,0 6px 22px #17181b0b;
+  --ilm-soft:#ededee;--ilm-ink:#303136;--ilm-rule:var(--border);--ilm-accent:#3b3c40;--ilm-brass:#797b80;
+  --ilm-banner:linear-gradient(120deg,#ffffffdb,#f1f1f3bd);
+ }
+ :root[data-theme="dark"] {
+  color-scheme:dark;--bg:#252628;--surface:#323336;--text:#f4f4f5;--muted:#c1c2c6;
+  --border:#57585d;--border-soft:#4b4c50;--primary:#dadadd;--primary-hover:#f3f3f3;--primary-soft:#424347;
+  --frost-pane:rgb(51 52 55 / .81);--frost-overlay:rgb(48 49 52 / .94);--frost-edge:#535459;
+  --frost-scene:radial-gradient(ellipse at 15% 12%,#414245,transparent 54%),radial-gradient(ellipse at 86% 60%,#363739,transparent 46%),linear-gradient(120deg,#242527,#2b2c2e);
+  --frost-shadow:inset 0 1px #ffffff0d,0 7px 24px #10101228;
+  --ilm-soft:#404145;--ilm-ink:#ededee;--ilm-rule:var(--border);--ilm-accent:#4c4d51;--ilm-brass:#aaaab0;
+  --ilm-banner:linear-gradient(120deg,#414246dc,#323336c9);
+ }
+ :root #appScreen {--workspace-action:#515257;--workspace-selected:var(--ilm-soft);--workspace-ink:var(--text);--workspace-muted:var(--muted)}
+ :root #appScreen #sidebar,#authScreen,.app-shell {background:var(--frost-scene)}
+ :root #appScreen #sidebar {background:var(--frost-pane);color:var(--text);border-color:var(--frost-edge);box-shadow:var(--frost-shadow)}
+ #appScreen #sidebar :is(.brand-logo,.nav-item,.glass-action) {color:var(--text)}
+ #appScreen #sidebar :is(.nav-item.active,.nav-item:hover,.glass-action:hover,.glass-search) {background:var(--ilm-soft);border-color:var(--frost-edge)}
+ #sidebar :is(.brand-crest,.glass-foot) {border-color:var(--frost-edge)}
+ #sidebar .nav-pill {background:var(--text);color:var(--surface)}
+ #appScreen #mainContent :is(.ilm-page-head,.mos-hero,.profile-summary,.ilm-test-head,.ilm-ranking-head),
+ #modalCard :is(.member-head,.cps-hero) {background:var(--ilm-banner);color:var(--text);border:1px solid var(--frost-edge);box-shadow:var(--frost-shadow)}
+ #appScreen #mainContent :is(.ilm-page-head,.mos-hero,.profile-summary,.ilm-test-head,.ilm-ranking-head) :is(h2,h3,.page-title,.page-sub,p,time,small,.profile-brand),
+ #modalCard :is(.member-head,.cps-hero) :is(h2,h3,p,span) {color:var(--text)}
+ #appScreen #mainContent .page-title svg {color:var(--muted)}
+ #appScreen #mainContent :is(.profile-tile,.profile-camera,.ilm-gold,.btn-gold),#appScreen #mainContent .ilm-page-head .btn-secondary {background:var(--surface);border:1px solid var(--border);color:var(--text)}
+ :is(#appScreen,#authScreen,#modalCard) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.btn-secondary,.profile-sections,.msg-bubble:not(.mine)) {border-color:var(--border)}
+ #appScreen :is(.topbar,.bottom-nav,.chat-input-bar),#authScreen .tabs,#modalCard .cps-panel {border:1px solid var(--frost-edge);background:var(--frost-overlay)}
+ #authScreen .auth-card,#modalCard,#privacyPolicy,#appScreen #mainContent :is(.card,.account-panel,.help-group,.home-shortcut,.ilm-chat,.ilm-test-row,.ilm-question,.ilm-ranking-list,.home-stats) {border:1px solid var(--frost-edge)}
+ #appScreen #mainContent .msg-bubble.mine {background:#505156;color:white;border:1px solid #696a6e}
+ #authScreen .access-brand::before {filter:grayscale(1)}
+ #authScreen .access-brand::after {background:linear-gradient(0deg,#212123ed,transparent)}
+}
+@keyframes ilm-panel-appear {from{opacity:.55}to{opacity:1}}
+@media screen and (prefers-reduced-motion:no-preference) {
+ html:not([data-less-motion="true"]) #mainContent > :not(script):not(style) {animation:ilm-panel-appear .22s ease-out}
+ html:not([data-less-motion="true"]) :is(#appScreen,#authScreen,#modalCard,#privacyPolicy) :is(button,summary,input,select,textarea,a) {transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,translate .16s}
+ html:not([data-less-motion="true"]) :is(#appScreen,#authScreen,#modalCard) button:enabled:active {translate:0 1px}
+}
+@media (prefers-reduced-motion:reduce) {
+ *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
 </head>
 <body>
 <svg class="ilm-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" width="0" height="0">

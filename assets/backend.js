@@ -23,19 +23,26 @@ async function testCatalogue() {
   if (!testCache) testCache=allRows("tests","id,author_id,title,grade,subject").catch(e=>{testCache=null;throw e;});
   return testCache;
 }
+let snapshotReadyAt = 0;
+let snapshotOwner = null;
+function hasFreshSnapshot() {
+  return currentUser && sessionId === snapshotOwner && performance.now() - snapshotReadyAt < 10000;
+}
 async function loadSnapshot(actor) {
-  const [profiles,rooms,members,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards]=await Promise.all([
+  const [profiles,rooms,members,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards,staffRequests]=await Promise.all([
     allRows("profiles"),allRows("rooms"),allRows("room_members","*","room_id"),
     checked(client.from("messages").select("id,sender_id,room_id,body,created_at,reply_to,media_type").order("created_at",{ascending:false}).limit(300)),
     allRows("message_reactions","*","message_id"),allRows("tasks"),allRows("submissions"),allRows("announcements"),allRows("announcement_views","*","announcement_id"),
     allRows("certificates"),allRows("user_rewards","*","user_id"),allRows("test_attempts"),
     checked(client.from("point_events").select("reason,created_at").eq("user_id",actor).like("reason","m_*").order("created_at",{ascending:false}).limit(100)),
-    testCatalogue(),allRows("rewards")
+    testCatalogue(),allRows("rewards"),
+    allRows("staff_role_requests","user_id,requested_role,requested_subject,status","user_id")
   ]);
-  const requests = new Map((await allRows("staff_role_requests","user_id,requested_role,requested_subject,status","user_id")).map(row => [row.user_id,row]));
+  const requests = new Map(staffRequests.map(row => [row.user_id,row]));
   if(actor!==sessionId)return false;
   generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
-  const uid=id=>profiles.find(p=>p.id===id);
+  const profilesById = new Map(profiles.map(profile => [profile.id, profile]));
+  const uid = id => profilesById.get(id);
   const day=new Date().toISOString().slice(0,10);
   const userRows=profiles.map(p=>{
     const info=p.profile_info||{};
@@ -47,8 +54,17 @@ async function loadSnapshot(actor) {
       testedToday:attempts.some(a=>a.student_id===p.id&&a.created_at.startsWith(day))};
   });
   const messages={};
+  const reactionsByMessage = new Map();
+  for (const reaction of reactions) {
+    let counts = reactionsByMessage.get(reaction.message_id);
+    if (!counts) {
+      counts = {Ajoyib:[], Foydali:[]};
+      reactionsByMessage.set(reaction.message_id, counts);
+    }
+    counts[reaction.reaction]?.push(reaction.user_id);
+  }
   for(const m of msgs.reverse()) {
-    const reactedBy={Ajoyib:[],Foydali:[]};for(const r of reactions)if(r.message_id===m.id)reactedBy[r.reaction]?.push(r.user_id);
+    const reactedBy = reactionsByMessage.get(m.id) || {Ajoyib:[], Foydali:[]};
     (messages[m.room_id]||=[]).push({id:m.id,text:m.body,senderId:m.sender_id,senderName:uid(m.sender_id)?.name||"Foydalanuvchi",
       time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type});
   }
@@ -69,6 +85,8 @@ async function loadSnapshot(actor) {
   currentUser=DB.users.find(p=>p.id===actor);
   if(!currentUser||currentUser.banned){await logout();return false;}
   if(!DB.rooms.some(r=>r.id===activeRoomId))activeRoomId=generalId||DB.rooms[0]?.id||"";
+  snapshotOwner = actor;
+  snapshotReadyAt = performance.now();
   return true;
 }
 const quizQuestions=new Map();

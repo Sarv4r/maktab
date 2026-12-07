@@ -340,7 +340,7 @@ async function navigate(viewId, openChat = false) {
   const box = document.getElementById("mainContent");
 
   const loadingText = {ranking:"Reyting yuklanmoqda…", admin:"Boshqaruv paneli yuklanmoqda…", chats:"Chatlar yuklanmoqda…"}[viewId];
-  if (loadingText) {
+  if (loadingText && !hasFreshSnapshot()) {
     const delay = setTimeout(() => {
       if (navigationVersion === version) showViewLoader(loadingText);
     }, 150);

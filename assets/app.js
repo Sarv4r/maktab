@@ -970,7 +970,7 @@ function startTestModal(testId, practice = false) {
     <p>${practice ? "Xatolar ustida mashq · Ball o‘zgarmaydi" : "Har bir to‘g‘ri javob uchun murakkabligiga qarab 5–10 ball · Bir marta topshiriladi"}</p></div></header>
     ${indices.map((idx,order)=>{
       const question=test.questions[idx];
-      return `<fieldset class="ilm-question"><legend>${order+1}. ${safeText(question.q)} · ${questionPoints(question)} ball</legend>
+      return `<fieldset class="ilm-question"><legend><span class="quiz-prompt">${order+1}. ${safeText(question.q)}</span> <span class="quiz-points">${questionPoints(question)} ball</span></legend>
         ${question.options.map((opt,i)=>`<label><input type="radio" name="q_${idx}" value="${i}"><span>${safeText(opt)}</span></label>`).join("")}</fieldset>`;
     }).join("")}
     <div class="ilm-quiz-actions"><button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>

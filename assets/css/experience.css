@@ -1199,3 +1199,27 @@ html[data-less-motion="true"] *,html[data-less-motion="true"] *::before,html[dat
 @media screen and (hover:hover) and (prefers-reduced-motion:no-preference) {
   html:not([data-less-motion="true"]) :is(.home-shortcut,.profile-tile,.btn-secondary,.btn-primary):enabled:hover {translate:0 -2px}
 }
+
+/* Keep native fieldset names inside their cards, including when names wrap. */
+#modalCard :is(.ilm-question,#groupEditor fieldset) {
+  min-inline-size:0;
+  padding:clamp(.75rem,2.5vw,1rem);
+}
+#modalCard :is(.ilm-question,#groupEditor fieldset)>legend {
+  float:inline-start;
+  box-sizing:border-box;
+  inline-size:100%;
+  margin:0 0 .65rem;
+  padding:0;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+#modalCard :is(.ilm-question,#groupEditor fieldset)>legend+* {clear:both}
+#modalCard .quiz-points {display:inline-block;white-space:nowrap;padding:.08rem .45rem;border-radius:.5rem;background:var(--ilm-soft);color:var(--ilm-ink);font-size:.8em;font-weight:600}
+#modalCard .ilm-quiz .ilm-question label {margin-block:.35rem 0;line-height:1.45}
+#modalCard [data-teacher-question] label {display:grid;gap:.25rem;border:0;padding:0;margin:.55rem 0 0}
+#modalCard [data-teacher-question] :is(input,select) {min-width:0;width:100%;box-sizing:border-box}
+#modalCard .ilm-quiz .ilm-test-head {background:var(--ilm-banner);color:var(--text);border:1px solid var(--frost-edge);border-inline-start:3px solid var(--champagne-line);border-radius:14px}
+#modalCard .ilm-quiz .ilm-test-head :is(h3,p) {color:inherit}
+#modalCard .ilm-quiz .ilm-test-head>div {min-width:0}
+#modalCard .ilm-quiz-actions>button {flex:1 1 9rem;min-width:0;white-space:normal}

@@ -1155,3 +1155,47 @@ html[data-less-motion="true"] *,html[data-less-motion="true"] *::before,html[dat
 .chat-premium-settings .cps-block-action {width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--border);color:#0d9488;padding:13px 0;font-weight:650;cursor:pointer}
 .chat-premium-settings .cps-save {width:100%;margin:18px 0 0;border-radius:13px;padding:13px;background:#087c73;color:white;font-weight:700;border:0}
 @media(max-width:420px){.chat-premium-settings .cps-hero{padding:13px;gap:10px}.chat-premium-settings .cps-hero h3{font-size:18px}.chat-premium-settings .cps-panel{padding:0 10px}.chat-premium-settings .cps-copy strong{font-size:12px}}
+
+/* Frosted workspace surfaces and restrained entry motion. */
+@media screen {
+  :root {
+    --frost-pane:rgb(255 255 251 / .73);
+    --frost-overlay:rgb(252 253 247 / .93);
+    --frost-edge:rgb(255 255 255 / .83);
+    --frost-shadow:0 8px 30px #30382012,inset 0 1px #ffffff80;
+    --frost-scene:radial-gradient(ellipse at 10% 12%,#d5e5ab,transparent 43%),radial-gradient(ellipse at 91% 29%,#ecd7b6,transparent 44%),linear-gradient(135deg,#e8eee5,#cbd7d4 65%,#e9e2cd);
+    --ilm-banner:linear-gradient(118deg,#253b34ed,#384d3de8 57%,#536431ed);
+  }
+  :root[data-theme="dark"] {
+    --frost-pane:rgb(35 42 42 / .78);
+    --frost-overlay:rgb(31 37 37 / .95);
+    --frost-edge:rgb(224 241 211 / .18);
+    --frost-shadow:0 8px 30px #070a0c30,inset 0 1px #ffffff12;
+    --frost-scene:radial-gradient(ellipse at 10% 9%,#394832,transparent 46%),radial-gradient(ellipse at 94% 29%,#443933,transparent 42%),linear-gradient(135deg,#192624,#182226 65%,#242923);
+    --ilm-banner:linear-gradient(118deg,#233631ed,#304538e8 57%,#445232ed);
+  }
+  body,#appScreen,#authScreen {background:var(--frost-scene)}
+  #appScreen .main-wrap,#appScreen #mainContent {background:transparent}
+  #appScreen #mainContent :is(.card,.account-panel,.profile-sections,.profile-points,.home-stats,.help-group,.ilm-test-row,.ilm-question,.ilm-filters,.ilm-empty,.ilm-ranking-list,.ilm-ranking-period,.ilm-chat),
+  #authScreen .auth-card {
+    background:var(--frost-pane);border-color:var(--frost-edge);box-shadow:var(--frost-shadow)
+  }
+  #appScreen :is(.topbar,.bottom-nav),#phonePrompt:not([hidden]),#modalCard,#privacyPolicy,#modalCard:has(.member-head) {
+    background:var(--frost-overlay);border-color:var(--frost-edge);box-shadow:var(--frost-shadow)
+  }
+  #appScreen .ilm-chat :is(.chat-sidebar,.chat-main,.chat-messages) {background:transparent}
+  #appScreen #mainContent .home-shortcut {background:var(--frost-pane);border-color:var(--frost-edge);box-shadow:var(--frost-shadow)}
+  #modalBackdrop {background:rgb(22 29 25 / .47)}
+  #appScreen :is(.topbar,.bottom-nav),#modalCard,#privacyPolicy,#authScreen .auth-card,#appScreen #mainContent :is(.home-stats,.account-panel,.ilm-chat) {
+    -webkit-backdrop-filter:blur(16px) saturate(120%);backdrop-filter:blur(16px) saturate(120%)
+  }
+  #authScreen .access-forms {background:transparent}
+}
+@keyframes ilm-glass-enter {from {opacity:.5;translate:0 5px} to {opacity:1;translate:0 0}}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-less-motion="true"]) :is(#modalBackdrop:not(.hidden) #modalCard,#privacyPolicy[open],#mainContent>.ilm-page-head,#mainContent>.card,#mainContent>.home-stats) {animation:ilm-glass-enter .24s ease-out}
+  html:not([data-less-motion="true"]) :is(.home-shortcut,.profile-tile,.btn-secondary,.btn-primary) {transition:background-color .16s,box-shadow .16s,translate .16s}
+}
+@media screen and (hover:hover) and (prefers-reduced-motion:no-preference) {
+  html:not([data-less-motion="true"]) :is(.home-shortcut,.profile-tile,.btn-secondary,.btn-primary):enabled:hover {translate:0 -2px}
+}

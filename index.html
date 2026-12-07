@@ -67,20 +67,20 @@
  :root {
   color-scheme:light;--bg:#f7f7f8;--surface:#fff;--text:#202124;--muted:#595b60;
   --border:#cdced1;--border-soft:#dedfe1;--primary:#414348;--primary-hover:#252629;--primary-soft:#ebebed;
-  --frost-pane:rgb(255 255 255 / .78);--frost-overlay:rgb(255 255 255 / .91);--frost-edge:#d2d3d6;
+  --frost-pane:rgb(255 255 255 / .78);--frost-overlay:rgb(255 255 255 / .91);--frost-edge:#d9c8a8;
   --frost-scene:radial-gradient(ellipse at 12% 8%,#fff 8%,transparent 56%),radial-gradient(ellipse at 94% 65%,#dedfe1,transparent 48%),linear-gradient(120deg,#f1f1f2,#fafafa);
   --frost-shadow:inset 0 1px #ffffffb3,0 6px 22px #17181b0b;
-  --ilm-soft:#ededee;--ilm-ink:#303136;--ilm-rule:var(--border);--ilm-accent:#3b3c40;--ilm-brass:#797b80;
-  --ilm-banner:linear-gradient(120deg,#ffffffdb,#f1f1f3bd);
+  --ilm-soft:#f3ead9;--ilm-ink:#604b2a;--ilm-rule:var(--border);--ilm-accent:#3b3c40;--ilm-brass:#967345;
+  --ilm-banner:linear-gradient(120deg,#fffffcdb,#f2e8d6c7);
  }
  :root[data-theme="dark"] {
   color-scheme:dark;--bg:#252628;--surface:#323336;--text:#f4f4f5;--muted:#c1c2c6;
   --border:#57585d;--border-soft:#4b4c50;--primary:#dadadd;--primary-hover:#f3f3f3;--primary-soft:#424347;
-  --frost-pane:rgb(51 52 55 / .81);--frost-overlay:rgb(48 49 52 / .94);--frost-edge:#535459;
+  --frost-pane:rgb(51 52 55 / .81);--frost-overlay:rgb(48 49 52 / .94);--frost-edge:#766750;
   --frost-scene:radial-gradient(ellipse at 15% 12%,#414245,transparent 54%),radial-gradient(ellipse at 86% 60%,#363739,transparent 46%),linear-gradient(120deg,#242527,#2b2c2e);
   --frost-shadow:inset 0 1px #ffffff0d,0 7px 24px #10101228;
-  --ilm-soft:#404145;--ilm-ink:#ededee;--ilm-rule:var(--border);--ilm-accent:#4c4d51;--ilm-brass:#aaaab0;
-  --ilm-banner:linear-gradient(120deg,#414246dc,#323336c9);
+  --ilm-soft:#493f31;--ilm-ink:#ecd7af;--ilm-rule:var(--border);--ilm-accent:#4c4d51;--ilm-brass:#cfb587;
+  --ilm-banner:linear-gradient(120deg,#4b4439dc,#333333cf);
  }
  :root #appScreen {--workspace-action:#515257;--workspace-selected:var(--ilm-soft);--workspace-ink:var(--text);--workspace-muted:var(--muted)}
  :root #appScreen #sidebar,#authScreen,.app-shell {background:var(--frost-scene)}
@@ -101,6 +101,19 @@
  #appScreen #mainContent .msg-bubble.mine {background:#505156;color:white;border:1px solid #696a6e}
  #authScreen .access-brand::before {filter:grayscale(1)}
  #authScreen .access-brand::after {background:linear-gradient(0deg,#212123ed,transparent)}
+}
+@media screen {
+ :root {--champagne-fill:linear-gradient(115deg,#f5e7cc,#dfc79f 70%,#d5b98a);--champagne-label:#352918;--champagne-line:#ba9c6d}
+ :root[data-theme="dark"] {--champagne-fill:linear-gradient(115deg,#ecdbba,#d2b68a);--champagne-label:#302515;--champagne-line:#ac9168}
+ #authScreen .btn-primary,#appScreen .btn-primary,#modalCard .btn-primary,
+ #appScreen #mainContent :is(.btn-gold,.ilm-gold,.profile-tile:first-child),
+ #appScreen #sidebar .nav-item.active,#appScreen .bnav-btn.active,#authScreen .tab-btn.active {
+   background:var(--champagne-fill);color:var(--champagne-label);border:1px solid var(--champagne-line)
+ }
+ #appScreen #sidebar .nav-item.active svg,#appScreen .bnav-btn.active svg {color:inherit}
+ #appScreen #sidebar .nav-pill {background:#e5cfa8;color:#382b19}
+ #appScreen #mainContent .page-title svg {color:var(--ilm-brass)}
+ :is(#authScreen,#appScreen,#modalCard) :is(input[type="checkbox"],input[type="radio"]) {accent-color:var(--ilm-brass)}
 }
 @keyframes ilm-panel-appear {from{opacity:.55}to{opacity:1}}
 @media screen and (prefers-reduced-motion:no-preference) {

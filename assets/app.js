@@ -283,7 +283,7 @@ function renderSidebarMenu() {
   }
 
   nav.innerHTML = items.map(it => `
-    <button class="nav-item ${currentView === it.id ? 'active' : ''}" ${currentView === it.id ? 'aria-current="page"' : ""} onclick="navigate('${it.id}')">
+    <button data-view="${it.id}" class="nav-item ${currentView === it.id ? 'active' : ''}" ${currentView === it.id ? 'aria-current="page"' : ""} onclick="navigate('${it.id}')">
       <div class="nav-item-left">${it.icon}<span>${it.label}</span></div>
       ${it.badge ? `<span class="nav-pill">${it.badge}</span>` : ''}
     </button>
@@ -308,7 +308,7 @@ function renderBottomNav() {
         { id: "profile", label: "Profil", icon: ICONS.user }
       ];
   bnav.innerHTML = quick.map(q => `
-    <button class="bnav-btn ${currentView === q.id ? 'active' : ''}" ${currentView === q.id ? 'aria-current="page"' : ""} onclick="navigate('${q.id}')">
+    <button data-view="${q.id}" class="bnav-btn ${currentView === q.id ? 'active' : ''}" ${currentView === q.id ? 'aria-current="page"' : ""} onclick="navigate('${q.id}')">
       ${q.icon}
       <span>${q.label}</span>
       <span class="bnav-bar"></span>
@@ -412,8 +412,8 @@ function renderDashboard(box) {
   const today = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
   const weekdays = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
   const displayDate = `${date.getDate()}-${homeMonths[date.getMonth()]}, ${weekdays[date.getDay()]}`;
-  const action = (view,label,icon) => `<button type="button" class="home-shortcut" onclick="navigate('${view}')">${ICONS[icon]} ${label}</button>`;
-  const header = (title,subtitle) => `<header class="ilm-page-head home-header"><div><h2 class="page-title">${safeText(title)}</h2><p class="page-sub">${safeText(subtitle)}</p></div><time>${safeText(displayDate)}</time></header>`;
+  const action = (view,label,icon) => `<button type="button" data-view="${view}" class="home-shortcut" onclick="navigate('${view}')">${ICONS[icon]} ${label}</button>`;
+  const header = (title,subtitle) => `<header class="ilm-page-head home-header"><div><h2 class="page-title">${safeText(title)}</h2><p class="page-sub">${safeText(subtitle)}</p></div><time>${safeText(displayDate)}</time><span class="home-books" aria-hidden="true"><i></i><i></i><i></i></span></header>`;
   if (r === "student") {
     const earned = getTotalEarnedPoints(currentUser);
     const students = DB.users.filter(u=>u.role==="student").sort((a,b)=>getTotalEarnedPoints(b)-getTotalEarnedPoints(a)||a.name.localeCompare(b.name,"uz"));

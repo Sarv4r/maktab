@@ -413,11 +413,11 @@ function renderDashboard(box) {
   const weekdays = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
   const displayDate = `${date.getDate()}-${homeMonths[date.getMonth()]}, ${weekdays[date.getDay()]}`;
   const action = (view,label,icon) => `<button type="button" data-view="${view}" class="home-shortcut" onclick="navigate('${view}')">${ICONS[icon]} ${label}</button>`;
-  const header = (title,subtitle) => `<header class="ilm-page-head home-header"><div><h2 class="page-title">${safeText(title)}</h2><p class="page-sub">${safeText(subtitle)}</p></div><time>${safeText(displayDate)}</time><span class="home-books" aria-hidden="true"><i></i><i></i><i></i></span></header>`;
+  let subtitle, shortcuts, stats, agenda = "", missionsPanel = "";
   if (r === "student") {
     const earned = getTotalEarnedPoints(currentUser);
-    const students = DB.users.filter(u=>u.role==="student").sort((a,b)=>getTotalEarnedPoints(b)-getTotalEarnedPoints(a)||a.name.localeCompare(b.name,"uz"));
-    const rank = students.findIndex(u=>u.id===currentUser.id)+1;
+    const students = rankedStudents(false);
+    const rank = students.findIndex(({user})=>user.id===currentUser.id)+1;
     const tasks = DB.tasks.filter(t=>!t.submissions?.some(s=>s.studentId===currentUser.id)).map(task=>{
       const deadline=homeDeadline(task.deadline,today);
       return {task,order:deadline.order,detail:deadline.label};
@@ -429,27 +429,56 @@ function renderDashboard(box) {
       {id:"m_chat_"+dayKey,title:"Ochiq chatda qatnashish",reward:15,done:DB.rooms.filter(room=>room.is_public).flatMap(room=>DB.messages[room.id]||[]).some(m=>m.senderId===currentUser.id && m.createdAt.startsWith(dayKey))}
     ];
     const claimed = currentUser.claimedMissions || [];
-    box.innerHTML = header(`Salom, ${currentUser.name}`, [currentUser.grade,`${Math.floor(earned/150)+1}-daraja`,`${currentUser.streak||1} kunlik seriya`].filter(Boolean).join(" · "))
-      + homeTaskList(tasks,"Topshiriladigan vazifalar","Hozircha topshiriladigan vazifa yo‘q.","Ochish")
-      + `<nav class="home-shortcuts" aria-label="Tezkor o‘tish">${action("tests","Test yechish","test")}${action("announcements","E’lonlar","news")}${action("chats","Chatlar","chat")}</nav>`
-      + homeStats([["Balans",`${currentUser.points} ball`,`Jami ${earned} ball`],["Reyting",`${rank}-o‘rin`,`${students.length} o‘quvchi orasida`],["Sertifikat",`${Math.min(100,Math.round(currentUser.points/1200*100))}%`,"Maqsad · 1 200 ball"]])
-      + `<section class="card"><h3>Kunlik missiyalar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
+    subtitle = [currentUser.grade, `${Math.floor(earned/150)+1}-daraja`, `${currentUser.streak||1} kunlik seriya`].filter(Boolean).join(" · ");
+    agenda = homeTaskList(tasks,"Topshiriladigan vazifalar","Hozircha topshiriladigan vazifa yo‘q.","Ochish");
+    shortcuts = action("announcements","E’lonlar","news") + action("store","Mukofotlar","store") + action("ai","AI ustoz","ai");
+    stats = homeStats([["Balans",`${currentUser.points} ball`,`Jami ${earned} ball`],["Reyting",`${rank}-o‘rin`,`${students.length} o‘quvchi orasida`],["Sertifikat",`${Math.min(100,Math.round(currentUser.points/1200*100))}%`,"Maqsad · 1 200 ball"]]);
+    missionsPanel = `<section class="desk-section"><h3>Kunlik missiyalar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
       ${claimed.includes(m.id)?'<span class="badge badge-green">Olingan</span>':m.done?`<button class="btn-gold" onclick="claimMission('${m.id}',${m.reward})">Ballni olish</button>`:'<span class="badge">Jarayonda</span>'}</div>`).join("")}</section>`;
   } else if (r==="teacher" || r==="homeroom") {
     const own=DB.tasks.filter(t=>t.teacherId===currentUser.id);
     const reviews=own.map(task=>({task,count:(task.submissions||[]).filter(x=>x.grade===null).length}))
       .filter(x=>x.count).sort((a,b)=>b.count-a.count).map(x=>({...x,detail:`${x.count} ta ish baholanmagan`}));
-    box.innerHTML = header(currentUser.name, r==="teacher" ? `${currentUser.subject || "Fan"} o‘qituvchisi` : `${currentUser.grade || "Sinf"} rahbari`)
-      + homeTaskList(reviews,"Tekshirish navbati","Tekshiriladigan ishlar yo‘q.","Tekshirish")
-      + `<nav class="home-shortcuts" aria-label="Ustoz amallari"><button class="home-shortcut" onclick="navigate('tasks').then(openCreateTaskModal)">${ICONS.task} Vazifa berish</button><button class="home-shortcut" onclick="navigate('tests').then(openCreateTestModal)">${ICONS.test} Test tuzish</button>${action("student_certs","Sertifikatlar","cert")}${action("ranking","Reyting","rank")}</nav>`
-      + homeStats([["Baholanmagan",`${reviews.reduce((n,x)=>n+x.count,0)} ta`],["Topshiriladigan sertifikat",`${DB.certificates.filter(c=>!c.delivered).length} ta`],["Mualliflik testlari",`${(DB.customTests||[]).filter(t=>t.authorId===currentUser.id).length} ta`]]);
+    subtitle = r==="teacher" ? `${currentUser.subject || "Fan"} o‘qituvchisi` : `${currentUser.grade || "Sinf"} rahbari`;
+    agenda = homeTaskList(reviews,"Tekshirish navbati","Tekshiriladigan ishlar yo‘q.","Tekshirish");
+    shortcuts = `<button class="home-shortcut" onclick="navigate('tasks').then(openCreateTaskModal)">${ICONS.task} Vazifa berish</button><button class="home-shortcut" onclick="navigate('tests').then(openCreateTestModal)">${ICONS.test} Test tuzish</button>${action("student_certs","Sertifikatlar","cert")}`;
+    stats = homeStats([["Baholanmagan",`${reviews.reduce((n,x)=>n+x.count,0)} ta`],["Topshiriladigan sertifikat",`${DB.certificates.filter(c=>!c.delivered).length} ta`],["Mualliflik testlari",`${(DB.customTests||[]).filter(t=>t.authorId===currentUser.id).length} ta`]]);
   } else {
     const learners = DB.users.filter(u=>u.role==="student").length;
     const teachers = DB.users.filter(u=>["homeroom","teacher"].includes(u.role)).length;
-    box.innerHTML = header("Maktab boshqaruvi","Ma’muriyat kabineti")
-      + `<nav class="home-shortcuts" aria-label="Boshqaruv amallari">${action("admin","Admin paneli","admin")}<button class="home-shortcut" onclick="navigate('admin').then(openAdminCreateUserModal)">${ICONS.user} Yangi foydalanuvchi</button><button class="home-shortcut" onclick="navigate('admin').then(openAdminBroadcastModal)">${ICONS.news} Ommaviy e’lon</button></nav>`
-      + homeStats([["Foydalanuvchilar",`${DB.users.length} nafar`,`${learners} o‘quvchi · ${teachers} ustoz`],["Suhbatlar",`${DB.rooms.length} ta`],["Berilgan sertifikat",`${DB.certificates.length} ta`]]);
+    subtitle = "Ma’muriyat kabineti";
+    shortcuts = `${action("admin","Admin paneli","admin")}<button class="home-shortcut" onclick="navigate('admin').then(openAdminCreateUserModal)">${ICONS.user} Yangi foydalanuvchi</button><button class="home-shortcut" onclick="navigate('admin').then(openAdminBroadcastModal)">${ICONS.news} Ommaviy e’lon</button>`;
+    stats = homeStats([["Foydalanuvchilar",`${DB.users.length} nafar`,`${learners} o‘quvchi · ${teachers} ustoz`],["Suhbatlar",`${DB.rooms.length} ta`],["Berilgan sertifikat",`${DB.certificates.length} ta`]]);
   }
+  const leaders = rankedStudents(true).slice(0,4);
+  const latest = DB.announcements[0];
+  box.innerHTML = `<div class="desk">
+    <div class="desk-feed">
+      <header class="desk-intro">
+        <div class="desk-identity">${renderAvatarHTML(currentUser,38,15)}
+          <div><h2>${safeText(currentUser.name)}</h2><small>${safeText(subtitle)}</small></div>
+          <time>${safeText(displayDate)}</time>
+        </div>
+        <button type="button" class="desk-search" onclick="mosOpenSearch()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>IlmNuri’da qidirish</button>
+        <nav class="home-shortcuts" aria-label="Tezkor o‘tish">${shortcuts}</nav>
+      </header>
+      <section class="desk-feature">
+        <div class="desk-byline"><img src="./assets/icon-48.png" width="34" height="34" alt=""><div><strong>IlmNuri</strong><small>O‘quv bo‘limi</small></div></div>
+        <button type="button" class="desk-cover" onclick="navigate('tests')"><span class="desk-cover-tag">${ICONS.test} ${SUBJECTS.length} ta fan</span><strong>Fan testlari</strong><span class="desk-cover-action">Testlarni ochish <b aria-hidden="true">↗</b></span></button>
+      </section>
+      ${agenda}${missionsPanel}
+    </div>
+    <aside class="desk-side" aria-label="Maktab yangiliklari va natijalar">
+      <section class="desk-section">
+        <div class="desk-heading"><h3>Haftalik reyting</h3><button type="button" aria-label="Haftalik reytingni to‘liq ko‘rish" onclick="rankingTab='weekly';navigate('ranking')">Barchasi</button></div>
+        ${leaders.length ? `<ol class="desk-leaders">${leaders.map(({user,score})=>`<li>${renderAvatarHTML(user,33,13)}<div>${memberLink(user.id,user.name)}<small>${safeText(user.grade)}</small></div><span>${safeText(score)} ball</span></li>`).join("")}</ol>` : '<p class="desk-muted">Reytingda hozircha o‘quvchilar yo‘q.</p>'}
+      </section>
+      <section class="desk-section"><div class="desk-heading"><h3>So‘nggi e’lon</h3><button type="button" aria-label="Barcha e’lonlarni ko‘rish" onclick="navigate('announcements')">Barchasi</button></div>
+        ${latest ? `<small class="desk-muted">${memberLink(latest.authorId,latest.author)} · ${safeText(latest.date)}</small><h4>${safeText(latest.title)}</h4><p class="desk-excerpt">${safeText(latest.body)}</p>` : '<p class="desk-muted">Hozircha e’lon yo‘q.</p>'}
+      </section>
+      <section class="desk-section"><h3>${r==="student" ? "Natijalarim" : "Ko‘rsatkichlar"}</h3>${stats}</section>
+    </aside>
+  </div>`;
 }
 
 
@@ -1148,11 +1177,15 @@ function animateRankingScores(panel, formatter) {
   requestAnimationFrame(tick);
 }
 
-function renderRanking(box) {
-  const weekly = rankingTab === "weekly";
-  const entries = DB.users.filter(user => user.role === "student")
+function rankedStudents(weekly) {
+  return DB.users.filter(user => user.role === "student")
     .map(user => ({user, score:weekly ? user.weeklyPoints || 0 : getTotalEarnedPoints(user)}))
     .sort((a,b) => b.score - a.score || a.user.name.localeCompare(b.user.name,"uz"));
+}
+
+function renderRanking(box) {
+  const weekly = rankingTab === "weekly";
+  const entries = rankedStudents(weekly);
   const number = new Intl.NumberFormat("uz-UZ");
   box.innerHTML = `<section class="ilm-ranking">
     <header class="ilm-ranking-head"><h2>Maktab reytingi</h2><p>${weekly ? "Haftalik" : "Jami"} yig‘ilgan ball · ${entries.length} o‘quvchi</p></header>

@@ -24,7 +24,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="./assets/icon-48.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <meta name="theme-color" content="#365fe3">
+  <meta name="theme-color" content="#31484a">
   <link rel="stylesheet" href="./assets/css/styles.css">
   <link rel="stylesheet" href="./assets/css/experience.css">
   <link rel="stylesheet" href="./assets/css/campus.css" media="screen">
@@ -140,7 +140,8 @@
   <div class="main-wrap">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px;">
-        <button class="menu-toggle" onclick="toggleMobileSidebar()">☰</button>
+        <span class="desk-wordmark"><img width="26" height="26" src="./assets/icon-48.png" alt="">IlmNuri</span>
+        <button class="menu-toggle" aria-label="Bo‘limlar menyusi" onclick="toggleMobileSidebar()">☰</button>
         <div>
           <div id="topUserName" style="font-weight:700;font-size:15px;color:var(--text);"></div>
           <div id="topUserSub" style="font-size:11.5px;color:var(--muted);"></div>
@@ -219,7 +220,7 @@ function glassCloseDrawer() {
     fold.setAttribute("aria-expanded",String(!compact));
     fold.setAttribute("aria-label",compact ? "Menyuni kengaytirish" : "Menyuni yig‘ish");
   }
-  try { setRail(localStorage.getItem("ilm.compactMenu") === "true"); } catch {}
+  try { setRail(localStorage.getItem("ilm.compactMenu") !== "false"); } catch {}
   fold.onclick = () => {
     const compact = !shell.hasAttribute("data-rail");
     setRail(compact);

@@ -1,10 +1,10 @@
 /* Section colors are shared by the page, its menu entry and its shortcuts. */
 :root {
   color-scheme:light;
-  --bg:#f4f5ef; --surface:#fffdf8; --text:#233634; --muted:#52635e;
-  --border:#c5cec5; --border-soft:#dce2d9;
+  --bg:#f3f7f7; --surface:#fff; --text:#182f36; --muted:#566b73;
+  --border:#cbd9db; --border-soft:#e0e9ea;
   --lilac:#ece7ff; --violet:#5c4298;
-  --mint:#d9f5e9; --teal:#176553;
+  --mint:#dcf4ed; --teal:#126658;
   --apricot:#ffead9; --terracotta:#914325;
   --sky:#e2f1ff; --blue:#295780;
   --rose:#fbe4ee; --berry:#8c3b61;
@@ -18,7 +18,7 @@
   --ilm-banner:linear-gradient(115deg,var(--lilac),var(--sky));
 }
 :root[data-theme=dark] {
-  color-scheme:dark; --bg:#1d292a; --surface:#293636; --text:#f3f5ef; --muted:#c4cec7;
+  color-scheme:dark; --bg:#122024; --surface:#1c2e32; --text:#f3f5ef; --muted:#c4cec7;
   --border:#54596b; --border-soft:#414656;
   --lilac:#423854; --violet:#ddc9ff; --mint:#293e3a; --teal:#abe9cf;
   --apricot:#48382f; --terracotta:#ffc8a8; --sky:#2d3e52; --blue:#b7dcff;
@@ -40,59 +40,72 @@ body,#appScreen {background:var(--bg)}
 #appScreen :is(.topbar,.bottom-nav),#authScreen .auth-card,#modalCard,#privacyPolicy,#appScreen #mainContent :is(.home-stats,.account-panel,.ilm-chat) {backdrop-filter:none;-webkit-backdrop-filter:none}
 #appScreen :is(.topbar,.bottom-nav) {background:var(--surface);border-color:var(--border-soft)}
 #appScreen #sidebar {
-  inset:12px auto 12px 12px;width:min(260px,82vw);padding:18px 12px 12px;
+  inset:0 auto 0 0;width:min(280px,86vw);padding:20px 14px 16px;
   color:var(--text);background:var(--surface);border:1px solid var(--border-soft);
-  border-radius:24px;box-shadow:var(--frost-shadow);box-sizing:border-box
+  border-radius:0;box-shadow:none;box-sizing:border-box
 }
+#appScreen #sidebar>div {height:100%;min-height:0;display:flex;flex-direction:column}
 #sidebar .glass-brand {display:flex;align-items:center;gap:8px}
 #appScreen #sidebar .brand-logo {min-width:0;flex:1;margin:0;color:var(--text);font-size:1.42rem}
 #sidebar .brand-crest {width:36px;height:36px;border-radius:11px}
-#sidebar .glass-fold {width:32px;height:32px;border:1px solid var(--border);border-radius:50%;color:var(--violet);background:var(--lilac);font-size:20px}
+#sidebar .glass-fold {width:32px;height:32px;border:1px solid var(--border);border-radius:50%;color:var(--teal);background:var(--mint);font-size:20px}
 #appScreen #sidebar .nav-menu {margin:14px 0;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;gap:3px}
 #appScreen #sidebar :is(.nav-item,.glass-action) {border:1px solid transparent;border-radius:12px;box-shadow:none;font:inherit;font-size:.89rem;color:var(--text);background:transparent;min-height:42px}
-#appScreen #sidebar .nav-item {padding:7px 10px}
+#appScreen #sidebar .nav-item {padding:7px 10px;flex-shrink:0}
 #sidebar .nav-item-left {gap:10px}
 #sidebar .nav-item-left>svg,#sidebar [data-mos-view] .nav-item-left>span:first-child {background:var(--wash);color:var(--ink);border-radius:8px;padding:5px;width:18px;height:18px;box-sizing:content-box;flex:none}
-#appScreen #sidebar .nav-item.active,#appScreen #sidebar .nav-item:hover,#appScreen .bnav-btn.active {color:var(--ink);background:var(--wash)}
+#appScreen #sidebar .nav-item:hover {color:var(--ink);background:var(--wash)}
 #appScreen .bnav-btn.active .bnav-bar {background:var(--ink)}
 #sidebar .nav-pill {background:var(--wash);color:var(--ink)}
 #appScreen #sidebar .glass-action {display:flex;align-items:center;gap:11px;padding:8px 12px;width:100%}
-#appScreen #sidebar .glass-search {margin-top:16px;background:var(--bg);border-color:var(--border-soft)}
+
 #sidebar .glass-action svg {width:19px;height:19px;flex:none}
 #sidebar .glass-foot {border-top:1px solid var(--border-soft);padding-top:8px}
 @media(min-width:821px){
-  #appScreen .main-wrap {margin-left:284px}
+  #appScreen {--workspace-sidebar:clamp(216px,18.5vw,272px)}
+  #appScreen #sidebar {width:var(--workspace-sidebar);overflow:visible}
+  #appScreen .main-wrap {margin-left:var(--workspace-sidebar)}
+  #appScreen #mainContent {max-width:84rem;margin-inline:auto}
+  #appScreen #sidebar .nav-item-left>:is(svg,span:first-child) {padding:0;background:none;color:inherit}
   #appScreen[data-rail] #sidebar {width:70px;padding-inline:6px}
-  #appScreen[data-rail] .main-wrap {margin-left:94px}
-  #appScreen[data-rail] #sidebar .glass-fold {position:absolute;right:0;top:9px;width:21px;height:21px;transform:rotate(180deg);font-size:14px}
+  #appScreen[data-rail] .main-wrap {margin-left:70px}
+  #appScreen[data-rail] #sidebar .glass-fold {position:absolute;right:-7px;top:13px;width:21px;height:21px;transform:rotate(180deg);font-size:14px}
   #appScreen[data-rail] #sidebar :is(.nav-item-left>span:last-child,.glass-action span,.glass-brand strong) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   #appScreen[data-rail] #sidebar .nav-pill {display:none}
   #appScreen[data-rail] #sidebar :is(.glass-action,.nav-item,.brand-logo) {justify-content:center;padding-inline:0}
 }
 @media(max-width:820px){
-  #appScreen #sidebar:not(.open) {transform:translateX(calc(-100% - 20px));visibility:hidden}
+  #appScreen #sidebar {box-shadow:14px 0 50px #0b25232b;transition:transform .24s ease-out,visibility 0s}
+  #appScreen #sidebar:not(.open) {transform:translateX(calc(-100% - 20px));visibility:hidden;transition-delay:0s,.24s}
+  #appScreen #sidebarOverlay {display:block;visibility:hidden;pointer-events:none;opacity:0;background:#10292c62;backdrop-filter:none;transition:opacity .2s,visibility 0s .2s}
+  #appScreen #sidebarOverlay.show {visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s}
+  html:has(#sidebar.open) {overflow:hidden}
   #appScreen #sidebar.open {transform:none}
   #sidebar .glass-fold {display:none}
 }
 
 /* Entry and shared page furniture */
 #authScreen {
-  background:radial-gradient(ellipse at top left,var(--mint),transparent 56%),radial-gradient(ellipse at 96% 14%,var(--lilac),transparent 54%),linear-gradient(150deg,var(--bg) 40%,var(--apricot));
-  padding-block:clamp(1rem,4vh,3rem);align-items:safe center;
+  background:radial-gradient(ellipse at top left,var(--mint),transparent 54%),linear-gradient(135deg,var(--bg) 55%,var(--sky));
+  padding-top:clamp(1rem,calc((100svh - 32rem)/2),8rem);align-items:flex-start
 }
-#authScreen .auth-card {background:var(--surface);border:1px solid var(--border-soft);border-radius:24px;box-shadow:0 16px 55px #433a6c17}
+#authScreen .auth-card {padding:0;overflow:hidden;background:var(--surface);border:1px solid var(--border-soft);border-radius:24px;box-shadow:0 16px 60px #17384815}
+#authScreen .access-brand {color:#fff;background:#123e41}
+#authScreen .access-brand :is(.brand-logo,p) {color:inherit}
+#authScreen .access-forms {padding:clamp(1.1rem,4vw,3rem)}
 #authScreen .tabs {background:var(--bg);border-color:var(--border-soft)}
-#authScreen .tab-btn.active {color:var(--violet);background:var(--lilac)}
-#authScreen .privacy-link {color:var(--violet)}
-#authScreen .btn-primary,#modalCard .btn-primary,#appScreen .btn-primary {background:#5e4aaa;color:white;border:1px solid #524090;box-shadow:0 3px 9px #4b389324}
-#authScreen .btn-primary:hover,#modalCard .btn-primary:hover,#appScreen .btn-primary:hover {background:#514095}
+#authScreen .tab-btn {min-width:0;padding-inline:4px;font-size:.91rem}
+#authScreen .tab-btn.active {color:var(--teal);background:var(--surface)}
+#authScreen .privacy-link {color:var(--teal);min-height:40px}
+#authScreen .btn-primary,#modalCard .btn-primary,#appScreen .btn-primary {background:#116558;color:white;border:1px solid #115b51;box-shadow:none}
+#authScreen .btn-primary:hover,#modalCard .btn-primary:hover,#appScreen .btn-primary:hover {background:#0b5147}
 #authScreen .form-group :is(input,select) {background:var(--bg);color:var(--text);border-color:var(--border);border-radius:11px}
-@media(min-width:1000px) {
-  #authScreen .access-brand {background:var(--lilac);color:var(--text);padding:2.7rem 2.5rem}
-  #authScreen .access-brand::before {position:static;flex:1;min-height:9rem;max-height:25rem;margin-bottom:1.8rem;border-radius:130px 130px 20px 20px;background-position:50% 45%;box-shadow:8px 8px 0 var(--mint)}
-  #authScreen .access-brand::after {content:none}
-  #authScreen .access-brand .brand-logo {color:var(--text);flex-direction:row;align-items:center;font-size:clamp(2rem,3.6vw,3.6rem);line-height:1.1}
-  #authScreen .access-brand p {color:var(--muted);max-width:34ch}
+#authScreen .form-group label {font-size:.89rem}
+@media(max-width:999px) {
+  #authScreen {padding-top:clamp(1rem,9svh,5rem)}
+  #authScreen .access-brand {padding:1.45rem;background:linear-gradient(95deg,#07343bf7,#0b3c40c2 65%,#0a353868),url("../library-1200.webp") center 54%/cover}
+  #authScreen .access-brand .brand-logo {margin:0;font-size:1.9rem}
+  #authScreen .access-brand p {font-size:.88rem;max-width:31ch}
 }
 #appScreen #mainContent :is(.ilm-page-head,.mos-hero,.profile-summary,.ilm-test-head,.ilm-ranking-head),
 #modalCard :is(.member-head,.cps-hero,.ilm-test-head) {
@@ -100,13 +113,13 @@ body,#appScreen {background:var(--bg)}
 }
 #appScreen #mainContent :is(.ilm-page-head,.mos-hero,.profile-summary,.ilm-test-head,.ilm-ranking-head) :is(h2,h3,.page-title,.page-sub,p,time,small,.profile-brand),
 #modalCard :is(.member-head,.cps-hero,.ilm-test-head) :is(h2,h3,p,span) {color:inherit}
-#appScreen #mainContent :is(.ilm-page-head,.mos-hero,.ilm-test-head,.ilm-ranking-head,.profile-summary) :is(h2,h3) {font-family:Georgia,serif;letter-spacing:-.028em;color:var(--text);text-wrap:balance}
+#appScreen #mainContent :is(.ilm-page-head,.mos-hero,.ilm-test-head,.ilm-ranking-head,.profile-summary) :is(h2,h3) {font-family:inherit;font-weight:700;letter-spacing:-.028em;color:var(--text);text-wrap:balance}
 #appScreen #mainContent .page-title svg {color:var(--ink)}
 #appScreen #mainContent :is(.ilm-page-head,.profile-summary) :is(.btn-secondary,.profile-tile,.profile-camera),#appScreen #mainContent .mos-hero-actions button {
   color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:10px
 }
 #appScreen #mainContent :is(.card,.account-panel,.help-group,.ilm-test-row,.ilm-filters,.ilm-ranking-list,.ilm-chat) {background:var(--surface);border:1px solid var(--border-soft);border-radius:16px;box-shadow:var(--frost-shadow)}
-#appScreen .profile-summary::after {background:repeating-linear-gradient(132deg,transparent 0 19px,var(--wash) 20px 23px)}
+#appScreen .profile-summary::after {content:none}
 #modalCard,#privacyPolicy {background:var(--surface);border-color:var(--border);color:var(--text)}
 #modalCard .quiz-points,#modalCard .ilm-question label:has(input:checked) {background:var(--apricot);color:var(--terracotta)}
 #modalCard .account-icon {background:var(--sky);color:var(--blue)}
@@ -124,168 +137,223 @@ body,#appScreen {background:var(--bg)}
   html:not([data-less-motion="true"]) #mainContent>:is(.card,.ilm-page-head,.home-stats) {animation:none}
 }
 @media(prefers-reduced-motion:no-preference) {
-  #appScreen #sidebar {transition:width .18s ease,transform .18s ease}
+  @media(min-width:821px) {#appScreen #sidebar {transition:width .18s ease}}
   #appScreen .main-wrap {transition:margin-left .18s ease}
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
-/* Reading-room photograph: Kam Idris, https://unsplash.com/photos/U39FPHKfDu0 */
-:root {
-  --room-film:linear-gradient(114deg,#132d35a8 2%,#27313762 55%,#b68a5147);
-  --desk-glass:linear-gradient(112deg,rgba(44,67,71,.91),rgba(73,74,72,.88) 59%,rgba(103,84,67,.89));
-  --desk-ink:#fffaf1; --desk-muted:#e0e7e3; --desk-line:#ffffff36; --desk-tint:#ffffff0f;
-  --desk-mint:#cce7d8; --desk-gold:#ffe0a8;
+/* Main navigation and compact mobile toolbar */
+#appScreen {--workspace-panel:var(--surface);--workspace-muted:var(--muted);--workspace-line:var(--border-soft);--workspace-action:#126658}
+#appScreen .topbar {
+  display:flex;flex-wrap:nowrap;gap:12px;min-height:70px;
+  padding:10px clamp(16px,2.5vw,40px);background:var(--surface);
 }
-:root[data-theme=dark] {
-  --room-film:linear-gradient(114deg,#09191dd9,#152125a6 58%,#42372992);
-  --desk-glass:linear-gradient(112deg,#192d31f0,#272f31e8 58%,#493d32e3);
-  --desk-muted:#cedbd6; --desk-line:#ffffff28;
+#appScreen .page-name {font-size:1.18rem;font-weight:700;letter-spacing:-.026em}
+#appScreen .mobile-brand,#appScreen #topRoleBadge {display:none}
+#appScreen .topbar .top-tools {display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+#appScreen .top-identity {margin-left:6px;padding-left:16px;border-left:1px solid var(--border-soft);max-width:16rem}
+#appScreen .top-identity .member-name {color:var(--text);font-weight:650}
+#appScreen #themeToggleBtn.theme-toggle,#appScreen .topbar .mos-tool-btn,#appScreen .menu-toggle {
+  width:42px;min-width:42px;height:42px;min-height:42px;justify-content:center;padding:0;
+  border-radius:12px;box-shadow:none;background:var(--bg);border:1px solid transparent;color:var(--text)
 }
-body {position:relative;isolation:isolate;background:#394c4d}
-body::before {content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:var(--room-film),url("../study-room.webp") center/cover no-repeat}
-#appScreen,#authScreen {background:transparent}
-#appScreen .main-wrap {background:color-mix(in srgb,var(--surface) 93%,transparent);border:1px solid var(--desk-line);box-shadow:0 18px 64px #152b3038}
-#appScreen .main-wrap:has(>#mainContent[data-page=dashboard]),#authScreen .auth-card {background:var(--desk-glass)}
-#appScreen .topbar {background:var(--frost-overlay);border-bottom:1px solid var(--border-soft)}
-.desk-wordmark {display:none}
-#appScreen .bottom-nav {border-top:1px solid var(--border-soft)}
-#authScreen .auth-card {border:1px solid var(--desk-line);overflow:hidden}
-#authScreen .access-forms {padding:clamp(1.2rem,3.2vw,2.8rem);border-radius:16px;background:var(--surface)}
-#authScreen .access-brand {color:var(--desk-ink)}
-#authScreen .access-brand .brand-logo,#authScreen .access-brand p {color:inherit}
-#authScreen .access-brand .brand-crest {border-radius:10px}
-#authScreen .btn-primary,#modalCard .btn-primary,#appScreen .btn-primary {background:#276458;border-color:#20564c}
-#authScreen .btn-primary:hover,#modalCard .btn-primary:hover,#appScreen .btn-primary:hover {background:#20564c}
-#authScreen .tab-btn.active {background:var(--mint);color:var(--teal)}
-@media(min-width:1000px) {
-  #authScreen .access-brand {background:transparent;padding:clamp(1.6rem,3vw,2.5rem)}
-  #authScreen .access-brand::before {border-radius:16px;border:1px solid var(--desk-line);box-shadow:none}
-  #authScreen .access-forms {border-radius:0;align-self:stretch}
+#appScreen #themeToggleBtn :is(.theme-toggle-copy,.theme-toggle-track) {display:none}
+#appScreen .topbar #mosInstallBtn {width:auto;padding-inline:12px}
+#appScreen #mosToolbar .mos-tool-btn:first-child {width:auto;justify-content:flex-start;padding-inline:12px;gap:9px;color:var(--muted)}
+#appScreen #mosToolbar .mos-shortcut {background:var(--surface);border-color:var(--border-soft);color:var(--muted)}
+#appScreen .topbar :is(.menu-toggle,.mos-tool-btn) svg {width:20px;height:20px}
+#appScreen #sidebar .glass-action {font-size:.88rem;text-align:start}
+#appScreen #sidebar #navMenu {margin-top:26px}
+#appScreen #sidebar .nav-item {font-size:.92rem;min-height:44px;color:var(--muted);font-weight:550}
+#appScreen #sidebar .nav-item.active {font-weight:700;color:var(--teal);background:var(--mint)}
+#appScreen #sidebar .nav-item.active svg {color:var(--teal)}
+#appScreen .bottom-nav {border-top:1px solid var(--border-soft);box-shadow:0 -6px 24px #10383808}
+#appScreen .bottom-nav .bnav-btn {font-size:.72rem;color:var(--muted);font-weight:550;gap:4px;min-height:52px;border-radius:13px}
+#appScreen .bottom-nav .bnav-btn.active {color:var(--teal);background:var(--mint);font-weight:700}
+#appScreen .bottom-nav .bnav-btn svg {width:21px;height:21px}
+#appScreen .bnav-bar {display:none}
+#appScreen :is(.topbar,.bottom-nav,#sidebar) {box-sizing:border-box}
+@media(max-width:1100px) {
+  #appScreen #mosInstallBtn,#appScreen .top-identity,#appScreen .topbar :is(.mos-shortcut,.mos-tool-label) {display:none}
+  #appScreen #mosToolbar .mos-tool-btn:first-child {width:42px;justify-content:center;padding:0;color:var(--text)}
 }
-@media(max-width:999px) {
-  #authScreen .auth-card {padding:0}
-  #authScreen .access-brand {padding:1.3rem 1.4rem}
-  #authScreen .access-forms {border-radius:15px 15px 0 0}
-}
-
-#appScreen #sidebar {
-  background:var(--desk-glass);border:1px solid var(--desk-line);box-shadow:inset 0 1px #ffffff18,0 6px 26px #1525262b;color:var(--desk-ink)
-}
-#appScreen #sidebar :is(.brand-logo,.nav-item,.glass-action) {color:var(--desk-ink)}
-#appScreen #sidebar :is(.nav-item.active,.nav-item:hover,.glass-action:hover) {background:#ffffff24;border-color:var(--desk-line)}
-#appScreen #sidebar .glass-search {background:#152b303d;border-color:var(--desk-line)}
-#sidebar .nav-item-left>svg,#sidebar [data-mos-view] .nav-item-left>span:first-child {background:transparent;color:inherit}
-#sidebar .glass-fold {background:var(--desk-mint);border:0;color:#173e35;cursor:pointer}
-#sidebar .glass-foot {border-color:var(--desk-line)}
-@media(min-width:821px) {
-  #appScreen {--rail-width:230px;display:grid;grid-template-columns:var(--rail-width) minmax(0,1fr);align-items:start;align-content:start;gap:clamp(12px,1.45vw,22px);width:min(1200px,calc(100% - 48px));margin-inline:auto;padding-block:clamp(22px,6vh,68px)}
-  #appScreen[data-rail] {--rail-width:60px}
-  #appScreen #sidebar,#appScreen[data-rail] #sidebar {position:sticky;inset:auto;top:24px;width:100%;max-height:calc(100dvh - 48px);margin:0;padding:12px 7px;overflow:visible;box-sizing:border-box}
-  #appScreen #sidebar>div {min-height:0;max-height:calc(100dvh - 76px)}
-  #appScreen:not([data-rail]) #sidebar {padding-inline:12px}
-  #appScreen[data-rail] #sidebar {align-self:start;margin-top:clamp(48px,15vh,170px);border-radius:32px;top:12px}
-  #appScreen[data-rail] #sidebar #navMenu {margin-block:5px}
-  #appScreen[data-rail] #sidebar .glass-fold {right:-7px;top:0}
-  #appScreen[data-rail] #sidebar .nav-item:not(:is([data-view="dashboard"],[data-view="chats"],[data-view="tests"],[data-view="ranking"],[data-view="profile"],[data-view="admin"],.active)) {display:none}
-  #appScreen[data-rail] #sidebar .glass-search {margin:5px 0 0;background:transparent;border-color:transparent}
-  #appScreen[data-rail] #sidebar .nav-item {border-radius:50%;width:42px;height:42px;align-self:center}
-  #appScreen .main-wrap,#appScreen[data-rail] .main-wrap {margin:0;padding:0;border-radius:28px;min-width:0}
-  #appScreen .topbar {border-radius:27px 27px 0 0;min-height:56px;top:0}
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) .topbar {position:relative;background:transparent;border-color:var(--desk-line)}
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) .topbar>div:first-child>div {display:none}
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) .desk-wordmark {display:flex;align-items:center;gap:9px;color:var(--desk-ink);font:700 1.25rem Georgia,serif}
-  .desk-wordmark img {border-radius:7px}
-  #appScreen #mainContent:not([data-page=dashboard]) {width:100%;box-sizing:border-box}
-}
-@media(min-width:821px) and (max-height:650px) {
-  #appScreen[data-rail] #sidebar {margin-top:0}
-}
-
-#appScreen #mainContent[data-page=dashboard] {padding:0;max-width:none;background:transparent}
-.desk {--pad:clamp(1rem,2.25vw,2rem);display:grid;grid-template-columns:minmax(0,1.85fr) minmax(230px,1fr);color:var(--desk-ink);font-size:.93rem;line-height:1.5}
-.desk :is(h2,h3,h4,p,ol) {margin:0}
-.desk :is(.desk-feed,.desk-side,.desk-leaders li>div,.desk-identity>div) {min-width:0}
-.desk :is(h2,h3,h4,.member-name,strong) {color:var(--desk-ink)}
-.desk :is(h2,h3,h4) {overflow-wrap:anywhere}
-.desk :is(.desk-intro,.desk-feature,.desk-section),#appScreen #mainContent .desk .home-agenda {padding:var(--pad);margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;border-bottom:1px solid var(--desk-line)}
-.desk .desk-intro {display:grid;gap:14px}
-.desk-identity,.desk-byline,.desk-heading {display:flex;align-items:center;gap:11px}
-.desk .desk-identity h2 {font-weight:700;font-family:inherit;font-size:1.08rem;line-height:1.25;letter-spacing:0}
-.desk .desk-identity time {margin-inline-start:auto;flex:none;color:var(--desk-muted);font-size:.8rem}
-.desk :is(.desk-muted,.desk-excerpt,.home-empty,.home-reward),.desk-identity small,.desk-byline small,.desk-leaders small {color:var(--desk-muted)}
-.desk small {font-size:.8rem}
-.desk-search {display:flex;align-items:center;gap:10px;text-align:start;width:100%;min-height:42px;padding:8px 14px;border:1px solid var(--desk-line);border-radius:12px;background:#13262d54;color:var(--desk-ink);font:inherit;cursor:pointer}
-#appScreen #mainContent .desk .home-shortcuts {display:flex;gap:7px;flex-wrap:wrap;margin:0}
-#appScreen #mainContent .desk .home-shortcut,.desk .desk-heading>button,.desk .home-section-head button,.desk .desk-cover-action {display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:5px 11px;min-height:30px;border:1px solid var(--desk-line);border-radius:99px;background:var(--desk-tint);color:var(--desk-ink);line-height:1.2;font-family:inherit;font-size:.8rem;font-weight:600;box-shadow:none;cursor:pointer}
-#appScreen .desk .home-shortcut svg {padding:0;background:transparent;border:0;color:inherit;width:15px;height:15px}
-.desk .desk-heading {justify-content:space-between;flex-wrap:wrap;margin-bottom:.85rem}
-.desk h3,.desk .home-section-head h3 {font-size:1rem;font-weight:700;letter-spacing:-.015em;color:var(--desk-ink)}
-.desk .desk-byline img {border-radius:50%}
-.desk-byline small,.desk-leaders small {display:block}
-.desk .desk-cover {position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:8px;text-align:start;color:white;width:calc(100% - 45px);margin:14px 0 0 45px;min-height:clamp(165px,17vw,245px);padding:clamp(16px,2.2vw,28px);border:1px solid #ffffff3d;border-radius:17px;overflow:hidden;background:linear-gradient(75deg,#102c31eb,#17372f91 50%,#30291a12),url("../library-1200.webp") center 55%/cover;cursor:pointer}
-.desk .desk-cover strong {color:white;font:700 clamp(1.65rem,3.1vw,2.7rem)/1.05 Georgia,serif;letter-spacing:-.035em}
-.desk-cover-tag {display:inline-flex;align-items:center;gap:5px;color:#193e34;background:var(--desk-mint);border-radius:99px;padding:3px 9px;font-size:.76rem;font-weight:650}
-.desk-cover-tag svg {width:14px;height:14px}
-.desk .desk-cover-action {border:0;padding:0;background:none;color:white}
-.desk .desk-cover-action b {color:var(--desk-gold)}
-.desk-side {border-inline-start:1px solid var(--desk-line);background:#e2be8809}
-.desk-leaders {list-style:none;padding:0;display:grid;gap:12px}
-.desk-leaders li {display:flex;align-items:center;gap:9px}
-.desk-leaders .member-name {text-align:start;color:inherit;overflow-wrap:anywhere}
-.desk-leaders li>span:last-child {margin-inline-start:auto;white-space:nowrap;color:var(--desk-gold);font-size:.8rem;font-weight:650}
-.desk h4 {font-size:1rem;margin-block:.35rem}
-.desk-excerpt {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-#appScreen #mainContent .desk .home-stats {display:block;margin:8px 0 0;padding:0;border:0;background:none;box-shadow:none}
-#appScreen .desk .home-stats>div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;padding:.6rem 0;border:0;border-bottom:1px solid var(--desk-line);border-radius:0;background:none}
-#appScreen .desk .home-stats>div:last-child {border:0}
-#appScreen .desk .home-stats dt,#appScreen .desk .home-stats small {color:var(--desk-muted)}
-#appScreen .desk .home-stats dd {text-align:end;color:var(--desk-ink);font-size:1rem;margin:0}
-.desk .home-empty {margin-top:.7rem}
-.desk .home-section-head h3 span {background:var(--desk-tint);color:var(--desk-gold)}
-.desk .home-agenda li,.desk .ilm-work-row {border-color:var(--desk-line)}
-.desk .home-agenda li small {color:var(--desk-muted)}
-.desk .btn-secondary {color:var(--desk-ink);background:var(--desk-tint);border-color:var(--desk-line)}
-.desk .desk-section:last-child,.desk-feed>.desk-feature:last-child {border-bottom:0}
-
-@media(max-width:940px) { .desk {grid-template-columns:minmax(0,1.5fr) minmax(210px,1fr)} }
 @media(max-width:820px) {
-  #appScreen .main-wrap {border:0;box-shadow:none}
-  .desk {grid-template-columns:minmax(0,1fr)}
-  .desk-side {border-inline-start:0;border-block-start:1px solid var(--desk-line)}
-  .desk .desk-cover {width:100%;margin-left:0}
-  .desk .desk-identity {flex-wrap:wrap}
-  .desk .desk-identity time {flex-shrink:1}
-  #appScreen .desk-feed .desk-intro {padding-top:1rem}
-  body::before {background-position:58% center}
+  #appScreen .page-name {display:none}
+  #appScreen .mobile-brand {display:inline;font-weight:750;font-size:1.35rem;line-height:1.1;letter-spacing:-.04em}
+  #appScreen .topbar {min-height:62px;padding:9px 13px;gap:5px;padding-top:calc(9px + var(--mos-inset-top))}
+  #appScreen .topbar :is(.mos-toolbar,.top-tools) {gap:4px}
+  #appScreen .topbar #topAvatarHolder {display:none}
+  #appScreen #mainContent:not([data-page=chats]) {padding:14px max(14px,env(safe-area-inset-right)) 20px max(14px,env(safe-area-inset-left))}
+  #appScreen #sidebar {padding-top:calc(16px + var(--mos-inset-top));padding-bottom:calc(14px + var(--mos-inset-bottom))}
+  #appScreen .main-wrap {margin-left:0}
+}
+@media(max-width:359px) {
+  #appScreen .mobile-brand {font-size:1.13rem}
+  #appScreen .topbar {padding-inline:9px}
+  #appScreen .bottom-nav .bnav-btn {font-size:.66rem}
 }
 
-#appScreen #sidebar .nav-item.active {color:var(--desk-ink);box-shadow:none;border-color:var(--desk-line)}
-#appScreen #sidebar .nav-item.active svg {color:var(--desk-gold)}
-#appScreen #mainContent:not([data-page=dashboard]) :is(.ilm-page-head,.ilm-test-head,.profile-summary,.mos-hero,.ilm-ranking-head) {
-  background:linear-gradient(120deg,var(--wash),color-mix(in srgb,var(--surface) 83%,transparent) 73%);
-  border:1px solid color-mix(in srgb,var(--ink) 21%,var(--surface));
+/* The main action and the student's progress appear first at every width. */
+#mainContent[data-page=dashboard] {container-type:inline-size}
+.overview {
+  --gap:clamp(14px,1.6vw,24px);
+  display:grid;gap:var(--gap);grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);
+  grid-template-areas:"welcome progress" "actions leaders" "main leaders";
+  align-items:start;line-height:1.5
 }
-#appScreen #mainContent:not([data-page=dashboard]) :is(.card,.account-panel,.help-group,.ilm-ranking-list,.ilm-test-row) {
-  background:color-mix(in srgb,var(--surface) 92%,transparent)
+.overview>* {min-width:0}
+.overview :is(h1,h3,h4,ol,p,dl) {margin:0}
+#appScreen #mainContent .overview .card {border:1px solid var(--border-soft);box-shadow:0 3px 12px #12363d05;margin:0;border-radius:19px;padding:clamp(17px,1.8vw,26px)}
+.overview .welcome {
+  grid-area:welcome;align-self:stretch;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  position:relative;isolation:isolate;overflow:hidden;min-height:235px;color:#fff;border-radius:20px;
+  background:#0d3d3b;padding:clamp(24px,2.4vw,38px)
 }
-@media(min-width:821px) {
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) .topbar :is(.mos-tool-btn,#themeToggleBtn,#topRoleBadge) {
-    background:var(--desk-tint);color:var(--desk-ink);border:1px solid var(--desk-line);border-radius:99px
+.overview .welcome::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(95deg,#062e31fa 0%,#093839ef 34%,#0b3335b8 58%,#0e2e2c3d 85%,#0c17182b),
+    url("../bookshelf.webp") center 57%/cover no-repeat
+}
+.overview .welcome time {font-size:.87rem;color:#c5e5db;font-weight:550}
+.overview .welcome h1 {max-width:24ch;letter-spacing:-.035em;color:white;font-size:clamp(1.55rem,2.3vw,2.25rem);line-height:1.18;overflow-wrap:anywhere;margin:.5rem 0 .35rem;text-wrap:balance}
+.overview .welcome p {color:#e0eeeb;font-size:.94rem}
+#appScreen #mainContent .welcome .home-shortcut {
+  flex-direction:row;gap:9px;min-height:44px;background:#ffe4a5;color:#263325;
+  border:0;border-radius:12px;margin-top:1.35rem;padding:10px 19px;font-size:.94rem;font-weight:700;box-shadow:none
+}
+.overview .progress-card {grid-area:progress;align-self:stretch;display:flex;flex-direction:column}
+.overview h3,.overview .home-section-head h3 {font-weight:700;line-height:1.35;letter-spacing:-.022em;color:var(--text);font-size:1.07rem}
+#appScreen #mainContent .overview .home-stats {display:grid;grid-template-columns:1fr;flex:1;gap:0;padding:0;margin:10px 0 0;border:0;box-shadow:none;background:none;border-radius:0}
+.overview .home-stats>div {display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;justify-content:space-between;padding:9px 0;border:none}
+.overview .home-stats>div+div {border-top:1px solid var(--border-soft)}
+.overview .home-stats>div:last-child {padding-bottom:0}
+.overview .home-stats dt {font-size:.91rem;color:var(--muted);font-weight:550}
+.overview .home-stats dd {margin:0;text-align:right;color:var(--text);font-size:1.13rem;line-height:1.3}
+.overview .home-stats>div:first-child dd {color:var(--teal)}
+.overview .home-stats small {margin:2px 0 0;color:var(--muted);font-size:.77rem}
+#appScreen #mainContent .overview .home-shortcuts {grid-area:actions;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+#appScreen #mainContent .overview .home-shortcuts button {
+  display:flex;align-items:center;justify-content:flex-start;min-width:0;min-height:74px;
+  flex-direction:row;gap:10px;padding:12px 14px;color:var(--text);background:var(--surface);
+  border:1px solid var(--border-soft);border-radius:16px;box-shadow:0 3px 10px #12363d04;
+  font-size:.9rem;font-weight:650;overflow-wrap:anywhere
+}
+.overview .home-shortcuts button svg {width:21px;height:21px;padding:10px;box-sizing:content-box;border-radius:12px;background:var(--sky);color:var(--blue);flex:none}
+.overview .home-shortcuts button:nth-child(2) svg {background:var(--lemon);color:var(--amber)}
+.overview .home-shortcuts button:nth-child(3) svg {background:var(--lilac);color:var(--violet)}
+.overview .overview-main {grid-area:main;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.overview .weekly-leaders {grid-area:leaders}
+.overview .home-section-head {margin-bottom:8px;gap:6px}
+.overview .home-section-head h3 span {background:var(--mint);color:var(--teal);margin-left:3px;font-size:.78rem}
+.overview .home-section-head .member-name {display:inline-flex;align-items:center;gap:4px;font-size:.84rem;font-weight:650;color:var(--teal);min-height:38px}
+.overview .home-section-head .member-name::after {content:"›";font-size:1.15rem;line-height:1}
+.overview .home-agenda li:first-child {border-top:0}
+.overview :is(.home-agenda li,.ilm-work-row) {padding-block:14px;gap:10px}
+.overview .home-agenda li strong,.overview .ilm-work-row>div {font-size:.95rem;font-weight:600;line-height:1.4;color:var(--text)}
+.overview :is(.home-agenda li small,.home-reward,.home-empty,.news-excerpt) {font-size:.85rem;color:var(--muted);font-weight:400}
+#appScreen .overview .home-agenda li .btn-secondary,#appScreen .overview .btn-gold {min-height:40px;color:var(--teal);background:var(--mint);border:none;border-radius:11px;font-size:.88rem;font-weight:650;padding-inline:15px}
+#appScreen .overview .btn-gold {color:#fff;background:#126658}
+.overview .weekly-leaders ol {padding:0;list-style:none}
+.overview .weekly-leaders li {display:flex;align-items:center;gap:10px;padding:13px 0}
+.overview .weekly-leaders li+li {border-top:1px solid var(--border-soft)}
+.overview .weekly-leaders li:last-child {padding-bottom:0}
+.overview .weekly-leaders li>div {min-width:0}
+.overview .place {min-width:14px;color:var(--muted);font-size:.86rem;text-align:center;font-weight:650}
+.overview .weekly-leaders .member-name {color:var(--text);text-align:start;font-size:.91rem;font-weight:650;overflow-wrap:anywhere}
+.overview .weekly-leaders small,.overview .latest-news small {display:block;font-size:.8rem;color:var(--muted)}
+.overview .weekly-leaders strong {margin-left:auto;white-space:nowrap;font-size:.84rem;font-weight:650;color:var(--teal)}
+.overview .news-excerpt {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:5px 0 12px}
+.overview .latest-news h4 {font-size:1rem;color:var(--text)}
+.overview .latest-news small button {color:var(--teal)}
+@container (max-width:940px) {
+  #appScreen #mainContent .overview .home-shortcuts button {flex-direction:column;gap:7px;justify-content:center;font-size:.85rem;padding:12px 5px}
+}
+@container (max-width:770px) {
+  .overview {grid-template-columns:minmax(0,1fr);grid-template-areas:"welcome" "progress" "actions" "main" "leaders"}
+  .overview .welcome {min-height:185px;padding:21px;border-radius:18px}
+  .overview .welcome h1 {font-size:clamp(1.35rem,6.2vw,1.8rem)}
+  .overview .welcome p {font-size:.87rem}
+  .overview .welcome time {font-size:.8rem}
+  #appScreen #mainContent .welcome .home-shortcut {margin-top:16px;font-size:.9rem}
+  #appScreen #mainContent .overview .progress-card {padding:16px 10px}
+  .overview .progress-card h3 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #appScreen #mainContent .overview .home-stats {grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+  .overview .home-stats>div {display:block;text-align:center;padding:0 6px}
+  .overview .home-stats>div+div {border:0;border-inline-start:1px solid var(--border-soft)}
+  .overview .home-stats dt {font-size:.8rem;line-height:1.35}
+  .overview .home-stats dd {text-align:center;font-size:1.1rem;margin-top:5px}
+  .overview .home-stats small {font-size:.72rem;line-height:1.35;margin-top:4px}
+  #appScreen #mainContent .overview .home-shortcuts {gap:9px}
+  .overview .home-shortcuts button svg {padding:8px}
+  #appScreen #mainContent .overview .card:not(.progress-card) {padding:14px 16px}
+  .overview .home-section-head h3,.overview h3 {font-size:1.04rem}
+}
+@container (max-width:355px) {
+  .overview .home-stats dd {font-size:.96rem}
+  .overview .home-stats dt {font-size:.74rem}
+  #appScreen #mainContent .overview .home-shortcuts button {font-size:.78rem}
+  .overview .weekly-leaders li {gap:7px}
+}
+
+/* Photographs from Unsplash: photo-1516979187457-637abb4f9353 and photo-1517842645767-c639042777db. */
+#mainContent[data-page=profile],#mainContent[data-page=ranking] {--page-photo:url("../library-1200.webp")}
+#mainContent[data-page=tasks],#mainContent[data-page=tests] {--page-photo:url("../notebook.webp")}
+#appScreen #mainContent:is([data-page=tasks],[data-page=tests],[data-page=profile],[data-page=ranking])
+  :is(.ilm-page-head,.ilm-test-head,.profile-summary,.ilm-ranking-head) {
+  background:linear-gradient(96deg,#0b373efc 2%,#0b3841de 47%,#0c222c80 100%),var(--page-photo) center 55%/cover;
+  border:0;color:white
+}
+#appScreen #mainContent :is(.ilm-test-head,.profile-summary,.ilm-ranking-head) h2,
+#appScreen #mainContent[data-page=tasks] .page-title,
+#appScreen #mainContent[data-page=tasks] .page-title svg {color:inherit}
+#appScreen #mainContent :is(.profile-summary,.ilm-test-head,.ilm-ranking-head) p,
+#appScreen #mainContent[data-page=tasks] .page-sub {color:#e3efec}
+#appScreen #mainContent .profile-summary :is(.profile-camera,.profile-tile) {color:#163938;background:#ffffffeb;border-color:#fff5}
+#mainContent[data-page=ai] #aiPrompt {flex:1;width:0}
+#mainContent[data-page=ai] #aiPrompt+button {flex:none;white-space:nowrap}
+#appScreen #mainContent[data-page=store] .btn-gold {background:#ffdf98;color:#3f2b10;border:1px solid #ebca85}
+#appScreen #mainContent .ilm-work-row>div {min-width:0}
+#appScreen .overview .ilm-work-row :is(.btn-gold,.badge) {flex:none}
+#appScreen #mainContent h2[tabindex="-1"]:focus {outline:none}
+#appScreen .nav-item :is(.nav-item-left,.nav-item-left>span:last-child) {text-align:start}
+#appScreen #mainContent .home-section-head button {min-height:40px}
+@media (max-width:600px) {
+  #appScreen #mainContent .home-section-head button {min-height:44px}
+  #appScreen #mainContent .overview .btn-secondary,#appScreen #mainContent .overview .btn-gold {min-height:44px}
+  #appScreen .overview .home-agenda li {flex-wrap:nowrap}
+  #appScreen .overview .home-agenda button {flex:none}
+  #appScreen #mainContent .overview .home-agenda li strong {overflow-wrap:anywhere}
+  #appScreen #mainContent .overview .home-section-head {margin-bottom:0}
+  #appScreen .topbar #mosToolbar button,#appScreen .topbar #themeToggleBtn,#appScreen .topbar .menu-toggle {min-height:44px;min-width:44px}
+}
+
+/* Navigation can wait for data without unmounting the current page. */
+#viewLoader:not([hidden]) {
+  display:flex;position:fixed;top:calc(78px + var(--mos-inset-top));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:90vw;min-height:0;padding:10px 16px;z-index:80;
+  pointer-events:none;background:var(--surface);border:1px solid var(--border-soft);border-radius:24px;box-shadow:0 6px 25px #152b3021
+}
+#viewLoader .ilm-loader {display:flex;align-items:center;gap:10px}
+#viewLoader .ilm-loader :is(img,strong) {display:none}
+#viewLoader .ilm-loader-mark {width:20px;height:20px}
+#viewLoader .ilm-loader-message {margin:0;font-size:.85rem}
+#modalBackdrop {backdrop-filter:none;-webkit-backdrop-filter:none;background:#0d212976;animation:none}
+#appScreen #mainContent {animation:none}
+@media (prefers-reduced-motion:no-preference) {
+  :is(#appScreen,#authScreen,#modalCard,#privacyPolicy) button:enabled {
+    transition:scale .13s ease,background-color .17s,color .17s,border-color .17s,box-shadow .17s;
+    touch-action:manipulation
   }
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) #themeToggleBtn {width:40px;height:40px;padding:0;justify-content:center}
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) #themeToggleBtn :is(.theme-toggle-copy,.theme-toggle-track) {display:none}
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) .theme-toggle-icon {color:var(--desk-gold)!important}
-  #appScreen .main-wrap:has(>#mainContent[data-page=dashboard]) .mos-shortcut {background:transparent;color:var(--desk-muted);border-color:var(--desk-line)}
-}
-@media(min-width:1750px) {
-  #appScreen {width:min(75vw,100rem)}
+  :is(#appScreen,#authScreen,#modalCard,#privacyPolicy) button:enabled:active {scale:.975}
+  #modalBackdrop {transition:opacity .16s ease,display .16s allow-discrete}
+  #modalBackdrop.hidden {opacity:0;pointer-events:none}
+  @starting-style {#modalBackdrop:not(.hidden) {opacity:0}}
+  #viewLoader:not([hidden]),.ilm-chat-menu[open]>div,.help-group details[open]>p {animation:ilm-glass-enter .18s ease-out}
+  #appScreen .topbar,#appScreen .bottom-nav,#appScreen,#appScreen .card {transition:background-color .18s,color .18s}
 }
 @media (hover:hover) {
-  .desk :is(.desk-search,.desk-heading button,.home-section-head button):hover {background:#ffffff26;border-color:#ffffff68}
-  .desk-cover:hover .desk-cover-action {text-decoration:underline;text-underline-offset:3px}
-}
-@media (prefers-reduced-motion:no-preference) {
-  html:not([data-less-motion=true]) .desk {animation:ilm-glass-enter .22s ease-out}
+  #appScreen #mainContent .overview .home-shortcuts button:hover {border-color:var(--border);box-shadow:0 4px 12px #152b3010}
+  #appScreen .topbar :is(.mos-tool-btn,.menu-toggle):hover,#appScreen #themeToggleBtn:hover {background:var(--mint);color:var(--teal)}
 }

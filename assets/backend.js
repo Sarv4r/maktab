@@ -581,10 +581,35 @@ async function loadTestGroup(grade,subject){
   for(const t of DB.customTests)t.questions=quizQuestions.get(t.id)||[];
 }
 let testLoadVersion=0;
-async function renderTests(box){
-  const v=++testLoadVersion;
-  try{await loadTestGroup(filterTestGrade,filterTestSubj);if(currentView==="tests"&&v===testLoadVersion)paintTests(box);}
-  catch(e){notify(e.message,"error");}
+async function renderTests(box) {
+  const request = ++testLoadVersion;
+  const navigation = navigationVersion;
+  const active = () => currentUser && currentView === "tests" &&
+    request === testLoadVersion && navigation === navigationVersion;
+  const delay = setTimeout(() => {
+    if (active()) showViewLoader("Testlar yuklanmoqda…");
+  }, 160);
+  try {
+    await loadTestGroup(filterTestGrade, filterTestSubj);
+    if (!active()) return;
+    const changed = box.dataset.page !== "tests";
+    box.dataset.page = "tests";
+    paintTests(box);
+    finishPage(box, changed);
+    if (!changed) revealPanel(box.querySelector(".ilm-list-heading"));
+  } catch (error) {
+    if (!active()) return;
+    const changed = box.dataset.page !== "tests";
+    box.dataset.page = "tests";
+    box.innerHTML = `<section class="card" role="alert">
+      <h2>Testlarni yuklab bo‘lmadi</h2><p class="page-sub">Internet aloqasini tekshirib, yana urinib ko‘ring.</p>
+      <button type="button" class="btn-secondary" onclick="navigate('tests')">Qayta urinish</button>
+    </section>`;
+    finishPage(box, changed);
+  } finally {
+    clearTimeout(delay);
+    if (active()) document.getElementById("viewLoader").hidden = true;
+  }
 }
 function finishTest(id,practice=false){
   const t=DB.customTests.find(t=>t.id===id);

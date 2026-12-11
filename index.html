@@ -133,21 +133,22 @@
 
   <aside id="sidebar" class="sidebar">
     <div>
-      <div class="glass-brand"><div class="brand-logo" style="padding:4px 8px;"><img class="brand-crest" src="./assets/icon-192.png" srcset="./assets/icon-192.png 192w, ./assets/icon-512.png 512w" sizes="(min-width: 2400px) 72px, 48px" alt=""> <strong>IlmNuri</strong></div><button type="button" class="glass-fold" aria-controls="navMenu" aria-expanded="true" aria-label="Menyuni yig‘ish">‹</button></div><button type="button" class="glass-action glass-search" onclick="glassCloseDrawer();mosOpenSearch()" title="Qidirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>Qidirish</span></button><nav id="navMenu" class="nav-menu"></nav><div class="glass-foot"><button type="button" class="glass-action " onclick="document.getElementById('themeToggleBtn').click()" title="Mavzuni almashtirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg><span>Mavzuni almashtirish</span></button></div>
+      <div class="glass-brand"><div class="brand-logo" style="padding:4px 8px;"><img class="brand-crest" src="./assets/icon-192.png" srcset="./assets/icon-192.png 192w, ./assets/icon-512.png 512w" sizes="(min-width: 2400px) 72px, 48px" alt=""> <strong>IlmNuri</strong></div><button type="button" class="glass-fold" aria-controls="navMenu" aria-expanded="true" aria-label="Menyuni yig‘ish">‹</button></div><nav id="navMenu" aria-label="Barcha bo‘limlar" class="nav-menu"></nav><div class="glass-foot"><button type="button" class="glass-action " onclick="document.getElementById('themeToggleBtn').click()" title="Kun / tun rejimi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg><span>Kun / tun rejimi</span></button></div>
     </div>
   </aside>
 
   <div class="main-wrap">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px;">
-        <span class="desk-wordmark"><img width="26" height="26" src="./assets/icon-48.png" alt="">IlmNuri</span>
-        <button class="menu-toggle" aria-label="Bo‘limlar menyusi" onclick="toggleMobileSidebar()">☰</button>
-        <div>
+        <span class="page-name" id="pageName"></span>
+        <button class="menu-toggle" aria-label="Bo‘limlar menyusi" aria-controls="sidebar" aria-expanded="false" onclick="toggleMobileSidebar()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+        <span class="mobile-brand">IlmNuri</span>
+      </div>
+      <div class="top-tools">
+        <div class="top-identity">
           <div id="topUserName" style="font-weight:700;font-size:15px;color:var(--text);"></div>
           <div id="topUserSub" style="font-size:11.5px;color:var(--muted);"></div>
         </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;">
         <span id="topRoleBadge" class="badge badge-blue"></span>
         <div id="topAvatarHolder"></div>
       </div>
@@ -158,11 +159,11 @@
       <button type="button" class="btn-secondary" onclick="enablePhoneAlerts(false)">Xabarlarni yoqish</button>
       <button type="button" class="member-name" onclick="postponePhonePrompt()">Keyinroq</button>
     </aside>
-    <div id="viewLoader" class="ilm-view-loader" hidden></div>
+    <div id="viewLoader" class="ilm-view-loader" role="status" hidden></div>
     <main id="mainContent" class="content-area"></main>
   </div>
 
-  <nav id="mobileBottomNav" class="bottom-nav"></nav>
+  <nav id="mobileBottomNav" class="bottom-nav" aria-label="Asosiy bo‘limlar"></nav>
 </div>
 
 <dialog id="privacyPolicy" aria-labelledby="privacyTitle">
@@ -220,7 +221,7 @@ function glassCloseDrawer() {
     fold.setAttribute("aria-expanded",String(!compact));
     fold.setAttribute("aria-label",compact ? "Menyuni kengaytirish" : "Menyuni yig‘ish");
   }
-  try { setRail(localStorage.getItem("ilm.compactMenu") !== "false"); } catch {}
+  try { setRail(localStorage.getItem("ilm.compactMenu") === "true"); } catch {}
   fold.onclick = () => {
     const compact = !shell.hasAttribute("data-rail");
     setRail(compact);

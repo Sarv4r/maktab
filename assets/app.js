@@ -206,6 +206,8 @@ function concealPasswords(container) {
   container.querySelectorAll('.auth-reveal[aria-pressed="true"]').forEach(togglePassword);
 }
 function switchAuthTab(tab) {
+  const panels = document.querySelector(".access-panels");
+  const start = panels.offsetHeight;
   concealPasswords(document.getElementById("authScreen"));
   document.getElementById("tabRegBtn").setAttribute("aria-pressed",String(tab==="register"));
   document.getElementById("tabLoginBtn").setAttribute("aria-pressed",String(tab==="login"));
@@ -215,6 +217,12 @@ function switchAuthTab(tab) {
   document.getElementById("tabLoginBtn").classList.toggle("active", tab === "login");
   document.getElementById("registerForm").classList.toggle("hidden", tab !== "register");
   document.getElementById("loginForm").classList.toggle("hidden", tab !== "login");
+  if (panels.animate && motionEnabled()) {
+    panels.getAnimations().forEach(animation => animation.cancel());
+    const end = panels.offsetHeight;
+    if (start !== end) panels.animate([{height:start+"px"}, {height:end+"px"}],
+      {id:"ilm-tabs", duration:210, easing:"ease-out"});
+  }
 }
 
 
@@ -222,15 +230,13 @@ function enterApp() {
   queueMicrotask(() => window.openPendingAnnouncements?.());
   document.getElementById("authScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
-  updateTopbar();
-  renderSidebarMenu();
-  renderBottomNav();
   return navigate("dashboard");
 }
 
 function toggleMobileSidebar() {
-  document.getElementById("sidebar").classList.toggle("open");
-  document.getElementById("sidebarOverlay").classList.toggle("show");
+  const opened = document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("sidebarOverlay").classList.toggle("show", opened);
+  document.querySelector(".menu-toggle").setAttribute("aria-expanded", String(opened));
 }
 
 function updateTopbar() {
@@ -256,42 +262,64 @@ function updateTopbar() {
   document.getElementById("topAvatarHolder").innerHTML = renderAvatarHTML(currentUser, 36, 14);
 }
 
+function markCurrentView(nav) {
+  for (const item of nav.querySelectorAll("button")) {
+    const selected = (item.dataset.view || item.dataset.mosView) === currentView;
+    item.classList.toggle("active", selected);
+    if (selected) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
+}
+
 function renderSidebarMenu() {
   const nav = document.getElementById("navMenu");
   const r = currentUser.role;
   const pendingCerts = DB.certificates.filter(c => !c.delivered).length;
 
   const items = [
-    { id: "dashboard", label: "Bosh Sahifa", icon: ICONS.home },
-    { id: "chats", label: "Chatlar va Kanallar", icon: ICONS.chat },
+    { id: "dashboard", label: "Bosh sahifa", icon: ICONS.home },
+    { id: "chats", label: "Chatlar", icon: ICONS.chat },
     { id: "tasks", label: "Vazifalar", icon: ICONS.task, badge: DB.tasks.length || null },
-    { id: "tests", label: "Fan Testlari", icon: ICONS.test },
-    { id: "ai", label: "AI Ustoz", icon: ICONS.ai },
-    { id: "ranking", label: "Top Reyting", icon: ICONS.rank }
+    { id: "tests", label: "Fan testlari", icon: ICONS.test },
+    { id: "ai", label: "AI ustoz", icon: ICONS.ai },
+    { id: "ranking", label: "Reyting", icon: ICONS.rank }
   ];
 
   if (r === "student") {
-    items.push({ id: "store", label: "Mukofotlar Do'koni", icon: ICONS.store });
+    items.push({ id: "store", label: "Mukofotlar", icon: ICONS.store });
   }
   if (r === "teacher" || r === "homeroom" || r === "admin") {
-    items.push({ id: "student_certs", label: "O'quvchilar Sertifikatlari", icon: ICONS.cert, badge: pendingCerts || null });
+    items.push({ id: "student_certs", label: "Sertifikatlar", icon: ICONS.cert, badge: pendingCerts || null });
   }
-  items.push({ id: "announcements", label: "Maktab E'lonlari", icon: ICONS.news });
-  items.push({ id: "profile", label: "Profil va Mukofotlarim", icon: ICONS.user });
+  items.push({ id: "announcements", label: "E’lonlar", icon: ICONS.news });
+  items.push({ id: "profile", label: "Profil", icon: ICONS.user });
   if (r === "admin") {
-    items.push({ id: "admin", label: "Super Admin Paneli", icon: ICONS.admin, badge: DB.users.length });
+    items.push({ id: "admin", label: "Admin paneli", icon: ICONS.admin, badge: DB.users.length });
   }
 
+  const model = items.map(item => item.id + ":" + (item.badge || 0)).join("|");
+  if (nav.dataset.model === model) {
+    markCurrentView(nav);
+    return;
+  }
+  nav.dataset.model = model;
+  const previousScroll = nav.scrollTop;
   nav.innerHTML = items.map(it => `
     <button data-view="${it.id}" class="nav-item ${currentView === it.id ? 'active' : ''}" ${currentView === it.id ? 'aria-current="page"' : ""} onclick="navigate('${it.id}')">
       <div class="nav-item-left">${it.icon}<span>${it.label}</span></div>
       ${it.badge ? `<span class="nav-pill">${it.badge}</span>` : ''}
     </button>
   `).join("");
+  nav.scrollTop = previousScroll;
 }
 
 function renderBottomNav() {
   const bnav = document.getElementById("mobileBottomNav");
+  if (bnav.dataset.role === currentUser.role) {
+    markCurrentView(bnav);
+    return;
+  }
+  bnav.dataset.role = currentUser.role;
   const quick = currentUser.role === "admin"
     ? [
         { id: "dashboard", label: "Asosiy", icon: ICONS.home },
@@ -332,8 +360,7 @@ async function navigate(viewId, openChat = false) {
   const version = resetViewLoader();
   if (viewId !== "chats" || currentView !== "chats") chatThreadOpen = openChat;
   currentView = viewId;
-  document.getElementById("sidebar").classList.remove("open");
-  document.getElementById("sidebarOverlay").classList.remove("show");
+  glassCloseDrawer();
   renderSidebarMenu();
   renderBottomNav();
   updateTopbar();
@@ -346,23 +373,25 @@ async function navigate(viewId, openChat = false) {
     }, 150);
     try {
       await pullForPage();
+    } catch (error) {
+      if (version !== navigationVersion || !currentUser) return;
+      notify("Ma’lumotlar yangilanmadi. Oxirgi yuklangan ma’lumotlar ko‘rsatilmoqda.", "info");
     } finally {
       clearTimeout(delay);
       if (navigationVersion === version) document.getElementById("viewLoader").hidden = true;
     }
     if (version !== navigationVersion || !currentUser) return;
     updateTopbar();
+    renderSidebarMenu();
   }
 
   if (currentView !== viewId) return;
+  if (viewId === "tests") return renderTests(box);
+  const changed = box.dataset.page !== viewId;
   box.dataset.page = viewId;
-  if (viewId === "dashboard") {
-    renderDashboard(box);
-    window.scrollTo(0, 0);
-  }
+  if (viewId === "dashboard") renderDashboard(box);
   else if (viewId === "chats") renderChats(box);
   else if (viewId === "tasks") renderTasks(box);
-  else if (viewId === "tests") await renderTests(box);
   else if (viewId === "ai") renderAI(box);
   else if (viewId === "ranking") renderRanking(box);
   else if (viewId === "store") renderStore(box);
@@ -370,6 +399,40 @@ async function navigate(viewId, openChat = false) {
   else if (viewId === "announcements") renderAnnouncements(box);
   else if (viewId === "profile") renderProfile(box);
   else if (viewId === "admin") renderAdmin(box);
+  finishPage(box, changed);
+}
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function motionEnabled() {
+  return document.documentElement.dataset.lessMotion !== "true" && !reducedMotion.matches;
+}
+
+function stopPageMotion() {
+  if (motionEnabled()) return;
+  for (const animation of document.getAnimations?.() || []) {
+    if (animation.id === "ilm-reveal" || animation.id === "ilm-tabs") animation.cancel();
+  }
+}
+
+reducedMotion.addEventListener?.("change", stopPageMotion);
+
+function revealPanel(element) {
+  if (!element?.animate) return;
+  element.getAnimations().filter(animation => animation.id === "ilm-reveal").forEach(animation => animation.cancel());
+  if (!motionEnabled()) return;
+  element.animate([
+    {opacity: .68, transform: "translateY(6px)"},
+    {opacity: 1, transform: "none"}
+  ], {id: "ilm-reveal", duration: 200, easing: "cubic-bezier(.2,.7,.2,1)"});
+}
+
+function finishPage(box, changed) {
+  const label = document.querySelector("#navMenu .nav-item.active .nav-item-left>span:last-child");
+  document.getElementById("pageName").textContent = label?.textContent || "IlmNuri";
+  if (!changed) return;
+  window.scrollTo({top:0, behavior:"instant"});
+  revealPanel(box);
 }
 
 /* ================= 1. BOSH SAHIFA ================= */
@@ -389,13 +452,13 @@ async function openDashboardTask(id) {
   await navigate("tasks");
   const task = document.getElementById("home-task-"+id);
   if (!task) return;
-  task.scrollIntoView({block:"center"});
+  task.scrollIntoView({block:"center", behavior:motionEnabled() ? "smooth" : "instant"});
   task.focus({preventScroll:true});
 }
 
 function homeTaskList(items, heading, empty, action) {
   return `<section class="card home-agenda">
-    <div class="home-section-head"><h3>${heading} <span>${items.length}</span></h3><button type="button" class="member-name" onclick="navigate('tasks')">Barcha vazifalar</button></div>
+    <div class="home-section-head"><h3>${heading} <span>${items.length}</span></h3><button type="button" class="member-name" onclick="navigate('tasks')" aria-label="Barcha vazifalarni ko‘rish">Barchasi</button></div>
     ${items.length ? `<ul>${items.slice(0,3).map(({task,detail})=>`<li>
       <div><strong>${safeText(task.title)}</strong><small>${safeText(task.subject)} · ${safeText(detail)}</small></div>
       <button type="button" class="btn-secondary" data-task="${safeText(task.id)}" onclick="openDashboardTask(this.dataset.task)">${action}</button></li>`).join("")}</ul>` : `<p class="home-empty">${empty}</p>`}
@@ -406,6 +469,13 @@ function homeStats(items) {
   return `<dl class="home-stats">${items.map(([label,value,note])=>`<div><dt>${safeText(label)}</dt><dd>${safeText(value)}${note ? `<small>${safeText(note)}</small>` : ""}</dd></div>`).join("")}</dl>`;
 }
 
+async function openDashboardForm(view, openForm) {
+  const pending = navigate(view);
+  const version = navigationVersion;
+  await pending;
+  if (navigationVersion === version && currentView === view && currentUser) openForm();
+}
+
 function renderDashboard(box) {
   const r = currentUser.role;
   const date = new Date();
@@ -413,7 +483,7 @@ function renderDashboard(box) {
   const weekdays = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
   const displayDate = `${date.getDate()}-${homeMonths[date.getMonth()]}, ${weekdays[date.getDay()]}`;
   const action = (view,label,icon) => `<button type="button" data-view="${view}" class="home-shortcut" onclick="navigate('${view}')">${ICONS[icon]} ${label}</button>`;
-  let subtitle, shortcuts, stats, agenda = "", missionsPanel = "";
+  let subtitle, shortcuts, primaryAction, stats, agenda = "", missionsPanel = "";
   if (r === "student") {
     const earned = getTotalEarnedPoints(currentUser);
     const students = rankedStudents(false);
@@ -430,10 +500,11 @@ function renderDashboard(box) {
     ];
     const claimed = currentUser.claimedMissions || [];
     subtitle = [currentUser.grade, `${Math.floor(earned/150)+1}-daraja`, `${currentUser.streak||1} kunlik seriya`].filter(Boolean).join(" · ");
-    agenda = homeTaskList(tasks,"Topshiriladigan vazifalar","Hozircha topshiriladigan vazifa yo‘q.","Ochish");
+    primaryAction = action("tests","Test yechish","test");
+    agenda = homeTaskList(tasks,"Vazifalarim","Hozircha topshiriladigan vazifa yo‘q.","Ochish");
     shortcuts = action("announcements","E’lonlar","news") + action("store","Mukofotlar","store") + action("ai","AI ustoz","ai");
     stats = homeStats([["Balans",`${currentUser.points} ball`,`Jami ${earned} ball`],["Reyting",`${rank}-o‘rin`,`${students.length} o‘quvchi orasida`],["Sertifikat",`${Math.min(100,Math.round(currentUser.points/1200*100))}%`,"Maqsad · 1 200 ball"]]);
-    missionsPanel = `<section class="desk-section"><h3>Kunlik missiyalar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
+    missionsPanel = `<section class="card daily-missions"><h3>Kunlik topshiriqlar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
       ${claimed.includes(m.id)?'<span class="badge badge-green">Olingan</span>':m.done?`<button class="btn-gold" onclick="claimMission('${m.id}',${m.reward})">Ballni olish</button>`:'<span class="badge">Jarayonda</span>'}</div>`).join("")}</section>`;
   } else if (r==="teacher" || r==="homeroom") {
     const own=DB.tasks.filter(t=>t.teacherId===currentUser.id);
@@ -441,44 +512,54 @@ function renderDashboard(box) {
       .filter(x=>x.count).sort((a,b)=>b.count-a.count).map(x=>({...x,detail:`${x.count} ta ish baholanmagan`}));
     subtitle = r==="teacher" ? `${currentUser.subject || "Fan"} o‘qituvchisi` : `${currentUser.grade || "Sinf"} rahbari`;
     agenda = homeTaskList(reviews,"Tekshirish navbati","Tekshiriladigan ishlar yo‘q.","Tekshirish");
-    shortcuts = `<button class="home-shortcut" onclick="navigate('tasks').then(openCreateTaskModal)">${ICONS.task} Vazifa berish</button><button class="home-shortcut" onclick="navigate('tests').then(openCreateTestModal)">${ICONS.test} Test tuzish</button>${action("student_certs","Sertifikatlar","cert")}`;
+    primaryAction = `<button class="home-shortcut" onclick="openDashboardForm('tasks',openCreateTaskModal)">${ICONS.task} Vazifa berish</button>`;
+    shortcuts = `<button class="home-shortcut" onclick="openDashboardForm('tests',openCreateTestModal)">${ICONS.test} Test tuzish</button>${action("student_certs","Sertifikatlar","cert")}${action("announcements","E’lonlar","news")}`;
     stats = homeStats([["Baholanmagan",`${reviews.reduce((n,x)=>n+x.count,0)} ta`],["Topshiriladigan sertifikat",`${DB.certificates.filter(c=>!c.delivered).length} ta`],["Mualliflik testlari",`${(DB.customTests||[]).filter(t=>t.authorId===currentUser.id).length} ta`]]);
   } else {
     const learners = DB.users.filter(u=>u.role==="student").length;
     const teachers = DB.users.filter(u=>["homeroom","teacher"].includes(u.role)).length;
     subtitle = "Ma’muriyat kabineti";
-    shortcuts = `${action("admin","Admin paneli","admin")}<button class="home-shortcut" onclick="navigate('admin').then(openAdminCreateUserModal)">${ICONS.user} Yangi foydalanuvchi</button><button class="home-shortcut" onclick="navigate('admin').then(openAdminBroadcastModal)">${ICONS.news} Ommaviy e’lon</button>`;
+    primaryAction = action("admin","Admin paneli","admin");
+    shortcuts = `<button class="home-shortcut" onclick="openDashboardForm('admin',openAdminCreateUserModal)">${ICONS.user} Hisob yaratish</button><button class="home-shortcut" onclick="openDashboardForm('admin',openAdminBroadcastModal)">${ICONS.news} E’lon berish</button>${action("tests","Fan testlari","test")}`;
     stats = homeStats([["Foydalanuvchilar",`${DB.users.length} nafar`,`${learners} o‘quvchi · ${teachers} ustoz`],["Suhbatlar",`${DB.rooms.length} ta`],["Berilgan sertifikat",`${DB.certificates.length} ta`]]);
   }
   const leaders = rankedStudents(true).slice(0,4);
   const latest = DB.announcements[0];
-  box.innerHTML = `<div class="desk">
-    <div class="desk-feed">
-      <header class="desk-intro">
-        <div class="desk-identity">${renderAvatarHTML(currentUser,38,15)}
-          <div><h2>${safeText(currentUser.name)}</h2><small>${safeText(subtitle)}</small></div>
-          <time>${safeText(displayDate)}</time>
-        </div>
-        <button type="button" class="desk-search" onclick="mosOpenSearch()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>IlmNuri’da qidirish</button>
-        <nav class="home-shortcuts" aria-label="Tezkor o‘tish">${shortcuts}</nav>
-      </header>
-      <section class="desk-feature">
-        <div class="desk-byline"><img src="./assets/icon-48.png" width="34" height="34" alt=""><div><strong>IlmNuri</strong><small>O‘quv bo‘limi</small></div></div>
-        <button type="button" class="desk-cover" onclick="navigate('tests')"><span class="desk-cover-tag">${ICONS.test} ${SUBJECTS.length} ta fan</span><strong>Fan testlari</strong><span class="desk-cover-action">Testlarni ochish <b aria-hidden="true">↗</b></span></button>
-      </section>
+  box.innerHTML = `<div class="overview">
+    <header class="welcome">
+      <time>${safeText(displayDate)}</time>
+      <h1>Salom, ${safeText(currentUser.name)}!</h1>
+      <p>${safeText(subtitle)}</p>
+      ${primaryAction}
+    </header>
+    <section class="card progress-card">
+      <h3>${r==="student" ? "Natijalarim" : "Ko‘rsatkichlar"}</h3>
+      ${stats}
+    </section>
+    <nav class="home-shortcuts" aria-label="Tezkor o‘tish">${shortcuts}</nav>
+    <div class="overview-main">
       ${agenda}${missionsPanel}
+      <section class="card latest-news">
+        <div class="home-section-head"><h3>So‘nggi e’lon</h3>
+          <button type="button" class="member-name" aria-label="Barcha e’lonlarni ko‘rish" onclick="navigate('announcements')">Barchasi</button>
+        </div>
+        ${latest ? `<h4>${safeText(latest.title)}</h4><p class="news-excerpt">${safeText(latest.body)}</p>
+          <small>${memberLink(latest.authorId,latest.author)} · ${safeText(latest.date)}</small>` : '<p class="home-empty">Hozircha e’lon yo‘q.</p>'}
+      </section>
     </div>
-    <aside class="desk-side" aria-label="Maktab yangiliklari va natijalar">
-      <section class="desk-section">
-        <div class="desk-heading"><h3>Haftalik reyting</h3><button type="button" aria-label="Haftalik reytingni to‘liq ko‘rish" onclick="rankingTab='weekly';navigate('ranking')">Barchasi</button></div>
-        ${leaders.length ? `<ol class="desk-leaders">${leaders.map(({user,score})=>`<li>${renderAvatarHTML(user,33,13)}<div>${memberLink(user.id,user.name)}<small>${safeText(user.grade)}</small></div><span>${safeText(score)} ball</span></li>`).join("")}</ol>` : '<p class="desk-muted">Reytingda hozircha o‘quvchilar yo‘q.</p>'}
-      </section>
-      <section class="desk-section"><div class="desk-heading"><h3>So‘nggi e’lon</h3><button type="button" aria-label="Barcha e’lonlarni ko‘rish" onclick="navigate('announcements')">Barchasi</button></div>
-        ${latest ? `<small class="desk-muted">${memberLink(latest.authorId,latest.author)} · ${safeText(latest.date)}</small><h4>${safeText(latest.title)}</h4><p class="desk-excerpt">${safeText(latest.body)}</p>` : '<p class="desk-muted">Hozircha e’lon yo‘q.</p>'}
-      </section>
-      <section class="desk-section"><h3>${r==="student" ? "Natijalarim" : "Ko‘rsatkichlar"}</h3>${stats}</section>
-    </aside>
+    <section class="card weekly-leaders">
+      <div class="home-section-head">
+        <h3>Haftalik reyting</h3>
+        <button type="button" class="member-name" aria-label="Haftalik reytingni to‘liq ko‘rish" onclick="rankingTab='weekly';navigate('ranking')">Barchasi</button>
+      </div>
+      ${leaders.length ? `<ol>${leaders.map(({user,score},index)=>`
+        <li><span class="place">${index+1}</span>${renderAvatarHTML(user,36,14)}
+          <div>${memberLink(user.id,user.name)}<small>${safeText(user.grade)}</small></div>
+          <strong>${safeText(score)} ball</strong>
+        </li>`).join("")}</ol>` : '<p class="home-empty">Reytingda hozircha o‘quvchilar yo‘q.</p>'}
+    </section>
   </div>`;
+
 }
 
 
@@ -624,7 +705,7 @@ function renderChats(box, incremental = false) {
       <div class="chat-main">
         ${activeRoom ? `
           <header class="chat-header">
-            <button type="button" class="ilm-chat-back" aria-label="Suhbatlar ro‘yxatiga qaytish" onclick="chatThreadOpen=false;renderChats(document.getElementById('mainContent'))">‹</button>
+            <button type="button" class="ilm-chat-back" aria-label="Suhbatlar ro‘yxatiga qaytish" onclick="backToChatList()">‹</button>
             <div class="ilm-thread-title"><strong>${contact ? memberLink(contact.id,contact.name) : safeText(activeRoom.name)}</strong>
               <small>${kind(activeRoom)}${contact ? (chatBlocks.includes(contact.id) ? " · Bloklangan" : safeText(chatPresenceLabel(contact.id))) : ""}${activeRoom.type==="direct" ? "" : " · "+(activeRoom.id===generalId ? DB.users.length : activeRoom.members?.length || 0)+" a’zo"}${activeRoom.desc && activeRoom.desc !== kind(activeRoom) ? " · "+safeText(activeRoom.desc) : ""}</small></div>
             <details class="ilm-chat-menu"><summary aria-label="Suhbat amallari">⋮</summary><div>
@@ -769,7 +850,22 @@ function renderChats(box, incremental = false) {
   scheduleChatRead();
 }
 
-function selectRoom(id) { if (id !== activeRoomId) replyTarget = null; chatThreadOpen = true; activeRoomId = id; renderChats(document.getElementById("mainContent")); }
+function selectRoom(id) {
+  const changed = !chatThreadOpen || id !== activeRoomId;
+  if (id !== activeRoomId) replyTarget = null;
+  chatThreadOpen = true;
+  activeRoomId = id;
+  const box = document.getElementById("mainContent");
+  renderChats(box);
+  if (changed) revealPanel(box.querySelector(".chat-main"));
+}
+
+function backToChatList() {
+  chatThreadOpen = false;
+  const box = document.getElementById("mainContent");
+  renderChats(box);
+  revealPanel(box.querySelector(".chat-sidebar"));
+}
 
 
 
@@ -871,12 +967,12 @@ function renderTasks(box) {
           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <div>
               <span class="badge badge-blue">${safeText(t.subject)}</span>
-              <span class="badge badge-gold">Max: ${t.maxPoints} ball</span>
+              ${t.maxPoints != null ? `<span class="badge badge-gold">${safeText(t.maxPoints)} ballgacha</span>` : ""}
               <h3 style="margin-top:8px;color:var(--text);font-size:16px;">${safeText(t.title)}</h3>
             </div>
             <div style="font-size:12px;color:var(--muted);">
               <div><strong>Ustoz:</strong> ${memberLink(t.teacherId,t.teacherName)}</div>
-              <div>Muddat: ${t.deadline}</div>
+              <div>${t.deadline ? "Muddat: "+safeText(t.deadline) : "Muddat belgilanmagan"}</div>
             </div>
           </div>
           <p class="ilm-body-copy">${safeText(t.desc)}</p>
@@ -1154,7 +1250,7 @@ function askAI(event) {
 }
 
 function animateRankingScores(panel, formatter) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!motionEnabled()) return;
   const counters = Array.from(panel.querySelectorAll("[data-ranking-score]"), node => ({
     node, target:Number(node.dataset.rankingScore), value:0
   })).filter(counter => Number.isFinite(counter.target) && counter.target !== 0);
@@ -1163,7 +1259,7 @@ function animateRankingScores(panel, formatter) {
   const start = performance.now();
   function tick(now) {
     if (!panel.isConnected) return;
-    const progress = Math.min(1, Math.max(0, (now - start) / 1000));
+    const progress = motionEnabled() ? Math.min(1, Math.max(0, (now - start) / 1000)) : 1;
     const eased = 1 - (1 - progress) ** 3;
     for (const counter of counters) {
       const value = progress === 1 ? counter.target : Math.trunc(counter.target * eased);
@@ -1297,7 +1393,11 @@ function renderStore(box) {
 
 /* ================= 8. PROFIL ================= */
 function switchProfileSection(id) {
-  document.querySelectorAll("[data-profile-section]").forEach(panel => { panel.hidden = panel.dataset.profileSection !== id; });
+  document.querySelectorAll("[data-profile-section]").forEach(panel => {
+    const opening = panel.hidden && panel.dataset.profileSection === id;
+    panel.hidden = panel.dataset.profileSection !== id;
+    if (opening) revealPanel(panel);
+  });
   document.querySelectorAll("[data-profile-choice]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.profileChoice === id)));
 }
 
@@ -1423,6 +1523,7 @@ for (const key of displayPreferences) {
 function saveDisplayPreference(input) {
   const key = input.dataset.pref;
   document.documentElement.dataset[key] = String(input.checked);
+  if (key === "lessMotion") stopPageMotion();
   localStorage.setItem("ilm." + key, String(input.checked));
 }
 
@@ -1963,8 +2064,11 @@ function confirmDeleteUser(uid) {
 
 /* Modal Helpers */
 function openModal(html) {
-  document.getElementById("modalCard").innerHTML = html;
+  const card = document.getElementById("modalCard");
+  card.innerHTML = html;
+  card.scrollTop = 0;
   document.getElementById("modalBackdrop").classList.remove("hidden");
+  revealPanel(card);
 }
 function closeModal() {
   const card=document.getElementById("modalCard");

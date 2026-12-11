@@ -7,7 +7,7 @@ const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const pad=n=>String(n).padStart(2,"0"),dateKey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),today=()=>dateKey(new Date());
 const fmt=d=>{if(!d)return "Sana belgilanmagan";const x=new Date(d+"T00:00:00");return isNaN(x)?"":x.toLocaleDateString("uz-UZ",{day:"numeric",month:"long",year:"numeric"});};
 let searchResults=[],noticeItems=[];
-const iconPaths={"📚":"<path d='M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0 0 4h14'/>","📢":"<path d='m3 9 18-5v16L3 15z M7 16l2 5'/>","💬":"<path d='M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4z'/>","👤":"<circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2'/>","📝":"<path d='M4 20h4L20 8l-4-4L4 16z'/>","🧠":"<path d='M9 18h6m-5 4h4M8 15a7 7 0 1 1 8 0l-1 3H9z'/>","📊":"<path d='M4 20V10m8 10V4m8 16v-7'/>","✎":"<path d='M4 20h4L20 8l-4-4L4 16z'/>","🌙":"<path d='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z'/>","⌕":"<circle cx='10' cy='10' r='6'/><path d='m15 15 5 5'/>","♧":"<path d='M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4'/>","▤":"<path d='M4 20V10m8 10V4m8 16v-7'/>"};function replaceIcons(){const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);for(const n of nodes){if(!n.parentElement||n.parentElement.closest('script,style,textarea,input,[contenteditable],svg'))continue;const value=n.nodeValue;if(!Object.keys(iconPaths).some(k=>value.includes(k)))continue;const frag=document.createDocumentFragment();for(const part of value.split(/(📚|📢|💬|👤|📝|🧠|📊|✎|🌙|⌕|♧|▤)/u)){if(iconPaths[part]){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','18');svg.setAttribute('height','18');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('aria-hidden','true');svg.style.verticalAlign='middle';svg.innerHTML=iconPaths[part];frag.append(svg)}else frag.append(document.createTextNode(part))}n.replaceWith(frag)}}
+const iconPaths={"📚":"<path d='M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0 0 4h14'/>","📢":"<path d='m3 9 18-5v16L3 15z M7 16l2 5'/>","💬":"<path d='M21 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4z'/>","👤":"<circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2'/>","📝":"<path d='M4 20h4L20 8l-4-4L4 16z'/>","🧠":"<path d='M9 18h6m-5 4h4M8 15a7 7 0 1 1 8 0l-1 3H9z'/>","📊":"<path d='M4 20V10m8 10V4m8 16v-7'/>","✎":"<path d='M4 20h4L20 8l-4-4L4 16z'/>","🌙":"<path d='M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z'/>","⌕":"<circle cx='10' cy='10' r='6'/><path d='m15 15 5 5'/>","♧":"<path d='M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4'/>","▤":"<path d='M4 20V10m8 10V4m8 16v-7'/>"};function replaceIcons(root){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=root.nodeType===Node.TEXT_NODE?[root]:[];while(walker.nextNode())nodes.push(walker.currentNode);for(const n of nodes){if(!n.parentElement||n.parentElement.closest('script,style,textarea,input,[contenteditable],svg'))continue;const value=n.nodeValue;if(!Object.keys(iconPaths).some(k=>value.includes(k)))continue;const frag=document.createDocumentFragment();for(const part of value.split(/(📚|📢|💬|👤|📝|🧠|📊|✎|🌙|⌕|♧|▤)/u)){if(iconPaths[part]){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','18');svg.setAttribute('height','18');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('aria-hidden','true');svg.style.verticalAlign='middle';svg.innerHTML=iconPaths[part];frag.append(svg)}else frag.append(document.createTextNode(part))}n.replaceWith(frag)}}
 function insights(box){
 const d=db(),u=user(),students=(d.users||[]).filter(x=>x.role==="student"),tasks=d.tasks||[];
 if(u.role==="student"){
@@ -144,7 +144,7 @@ function help(box) {
     await window.navigate(profileSection ? "profile" : target);
     if (profileSection && currentView === "profile") {
       const choice = target === "settings" ? box.querySelector('[aria-controls="profileSettings"]') : box.querySelector('[data-profile-choice="certs"]');
-      if (choice) { choice.click(); choice.focus(); choice.scrollIntoView({block:"center"}); }
+      if (choice) { choice.click(); choice.focus({preventScroll:true}); choice.scrollIntoView({block:"center",behavior:motionEnabled()?"smooth":"instant"}); }
     } else if (currentView === target) {
       window.scrollTo(0, 0);
     }
@@ -155,7 +155,31 @@ function help(box) {
 function mountTools(){if(!user())return;const top=$(".topbar"),right=top&&top.lastElementChild;if(!right||$("#mosToolbar"))return;const wrap=document.createElement("div");wrap.id="mosToolbar";wrap.className="mos-toolbar";wrap.innerHTML='<button class="mos-tool-btn" title="Qidiruv (Ctrl+K)" onclick="mosOpenSearch()">⌕ <span class="mos-tool-label">Qidiruv</span><span class="mos-shortcut">Ctrl K</span></button><button class="mos-tool-btn" title="Bildirishnomalar" onclick="mosOpenNotices()">♧ <span id="mosNoticeDot" class="mos-dot" style="display:none"></span></button>';right.insertBefore(wrap,right.firstChild);const tools=wrap.querySelectorAll("button");if(tools[0])tools[0].setAttribute("aria-label","Sayt bo‘ylab qidirish (Ctrl+K)");if(tools[1])tools[1].setAttribute("aria-label","Bildirishnomalarni ochish");refreshDot();}
 function refreshDot(){const dot=$("#mosNoticeDot"),btn=dot&&dot.closest("button"),count=notices().length;if(dot)dot.style.display=count?"inline-block":"none";if(btn)btn.setAttribute("aria-label",count?"Bildirishnomalar, "+count+" ta":"Bildirishnomalar");}
 function mountNav(){const nav=$("#navMenu");if(!nav||!user())return;[['insights','▤','Natijalar tahlili'],['help','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .3c0 1.7-2.5 2.1-2.5 4M12 16.7h.01"/></svg>','Yordam markazi']].forEach(x=>{if(nav.querySelector('[data-mos-view="'+x[0]+'"]'))return;const b=document.createElement("button");b.className="nav-item"+(typeof currentView!=="undefined"&&currentView===x[0]?" active":"");b.dataset.mosView=x[0];b.innerHTML='<div class="nav-item-left"><span style="width:18px;text-align:center;font-weight:800">'+x[1]+'</span><span>'+x[2]+'</span></div>';b.onclick=()=>window.navigate(x[0]);nav.appendChild(b);});}
-const originalNavigate=window.navigate;if(typeof originalNavigate==="function")window.navigate=async function(view){if(["insights","help"].includes(view)){if(!user())return;resetViewLoader();currentView=view;$("#sidebar")?.classList.remove("open");$("#sidebarOverlay")?.classList.remove("show");const nav=$("#navMenu");nav?.querySelectorAll(".nav-item").forEach(b=>{const target=b.dataset.mosView||(b.getAttribute("onclick")||"").match(/navigate\([\'"]([^\'"]+)/)?.[1];b.classList.toggle("active",target===view);if(target===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});if(window.renderBottomNav)window.renderBottomNav();if(window.updateTopbar)window.updateTopbar();const box=$("#mainContent");box.dataset.page=view;if(view==="insights")insights(box);else help(box);return;}const result=await originalNavigate.apply(this,arguments);mountNav();mountTools();refreshDot();return result;};
+const originalNavigate = window.navigate;
+window.navigate = async function(view, ...options) {
+  if (view === "insights" || view === "help") {
+    if (!user()) return;
+    resetViewLoader();
+    currentView = view;
+    glassCloseDrawer();
+    mountNav();
+    markCurrentView($("#navMenu"));
+    renderBottomNav();
+    updateTopbar();
+    const box = $("#mainContent");
+    const changed = box.dataset.page !== view;
+    box.dataset.page = view;
+    if (view === "insights") insights(box);
+    else help(box);
+    finishPage(box, changed);
+    return;
+  }
+  const result = await originalNavigate.call(this, view, ...options);
+  mountNav();
+  mountTools();
+  refreshDot();
+  return result;
+};
 const originalEnter=window.enterApp;if(typeof originalEnter==="function")window.enterApp=function(){const result=originalEnter.apply(this,arguments);setTimeout(()=>{mountNav();mountTools();},0);return result;};
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch();}if(e.key==="/"&&!typing&&user()){e.preventDefault();openSearch();}if(e.key==="Escape"&&$("#modalBackdrop")&&!$("#modalBackdrop").classList.contains("hidden"))window.closeModal();});
 window.mosOpenSearch=openSearch;window.mosOpenNotices=openNotices;window.mosSearchOpen=async i=>{const x=searchResults[i];if(x){window.closeModal();if(x.memberId)openMember(x.memberId);else {await window.navigate(x.view);if(x.roomId)selectRoom(x.roomId);}}};window.mosNoticeOpen=i=>{const x=noticeItems[i];if(x){window.closeModal();window.navigate(x.view);}};window.mosExportCSV=exportCSV;
@@ -200,6 +224,28 @@ window.addEventListener("appinstalled", () => {
   if (button) { button.disabled = true; button.lastElementChild.textContent = "Ilova o‘rnatilgan"; }
 });
 function adaptTables(){document.querySelectorAll("#mainContent table,#modalCard table").forEach(table=>{if(table.parentElement.classList.contains("mos-table-scroll"))return;const wrap=document.createElement("div");wrap.className="mos-table-scroll";wrap.tabIndex=0;wrap.setAttribute("role","region");wrap.setAttribute("aria-label","Jadval");table.before(wrap);wrap.append(table)});const meta=document.querySelector("meta[name=theme-color]");if(meta)meta.content=document.documentElement.dataset.theme==="dark"?"#182235":"#ffffff";}
-let iconQueued=false;const iconObserver=new MutationObserver(()=>{if(iconQueued)return;iconQueued=true;requestAnimationFrame(()=>{iconQueued=false;replaceIcons();adaptTables()})});iconObserver.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+// Only process new content. Animated scores can update dozens of times per second.
+const newContent = new Set();
+let renderFrame = 0;
+const iconObserver = new MutationObserver(records => {
+  for (const record of records) {
+    const nodes = record.type === "characterData" ? [record.target] : record.addedNodes;
+    for (const node of nodes) {
+      if (node.nodeType === Node.TEXT_NODE && !/[📚📢💬👤📝🧠📊✎🌙⌕♧▤]/u.test(node.data)) continue;
+      if (node.nodeType === Node.ELEMENT_NODE && node.namespaceURI !== "http://www.w3.org/1999/xhtml") continue;
+      newContent.add(node);
+    }
+  }
+  if (renderFrame || !newContent.size) return;
+  renderFrame = requestAnimationFrame(() => {
+    renderFrame = 0;
+    for (const node of newContent) if (node.isConnected) replaceIcons(node);
+    newContent.clear();
+    adaptTables();
+  });
+});
+replaceIcons(document.body);
+adaptTables();
+iconObserver.observe(document.body, {childList:true, subtree:true, characterData:true});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{mountNav();mountTools();},{once:true});else{mountNav();mountTools();}
 })();

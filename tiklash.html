@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>IlmNuri · Parolni tiklash</title>
+<link rel="icon" href="assets/icon-48.png">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#bfebe0,transparent 62%),#f1f6fc;color:#172d42;font:16px/1.5 system-ui;padding:16px}
+main{background:white;padding:clamp(22px,6vw,38px);width:min(100%,430px);border-radius:24px;border-top:4px solid #d6ae64;box-shadow:0 20px 64px #19435619}
+header{display:flex;align-items:center;gap:12px;font:bold 28px Georgia}img{border-radius:13px}h1{font-size:22px;margin:24px 0 8px}p{color:#465a70;font-size:15px}label,a{font-size:14px;font-weight:600}input,button{display:block;font:inherit;border-radius:12px;padding:12px;width:100%;margin:6px 0 15px;border:1px solid #c4d3df}button{background:#096c64;color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.65}a{color:#086860}input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0}#msg{overflow-wrap:anywhere}
+</style></head>
+<body><main>
+<header><img src="./assets/icon-48.png" width="46" height="46" alt="">IlmNuri</header>
+<h1>Parolni tiklash</h1>
+<form id="request">
+<p>Hisobingizga ulangan elektron pochtani kiriting. Tiklash havolasini shu pochtaga yuboramiz.</p>
+<label>Elektron pochta<input type="email" name="email" autocomplete="email" required></label>
+<button>Havola yuborish</button>
+</form>
+<form id="reset" hidden>
+<p>Kamida 8 belgidan iborat yangi parol tanlang.</p>
+<label>Yangi parol<input type="password" name="first" autocomplete="new-password" minlength="8" required></label>
+<label>Parolni takrorlang<input type="password" name="second" autocomplete="new-password" minlength="8" required></label>
+<label><input type="checkbox" id="show">Parolni ko‘rsatish</label>
+<button>Yangi parolni saqlash</button>
+</form>
+<p id="msg" role="status"></p>
+<a href="./?admin=1">IlmNuri’ga kirish</a>
+</main>
+<script src="./assets/vendor/supabase.min.js"></script>
+<script>
+const supabaseUrl="https://thjqulyoclnjtbvhfdli.supabase.co";
+const publishableKey="sb_publishable_5JfpcLywSRpw-Dt09GyITQ_Y5emrzSY";
+const ask=document.querySelector('#request'), form=document.querySelector('#reset'), msg=document.querySelector('#msg');
+const returning=location.hash.length>1;
+if(returning){ask.hidden=true;msg.textContent="Havola tekshirilmoqda…"}
+const auth=supabase.createClient(supabaseUrl,publishableKey,{auth:{storageKey:"ilmnuri-recovery",persistSession:false,autoRefreshToken:false,flowType:"implicit"}}).auth;
+auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY" && session){
+    history.replaceState(null,"",location.pathname);
+    ask.hidden=true;form.hidden=false;msg.textContent="";
+  }
+});
+if(returning)auth.getSession().finally(()=>setTimeout(()=>{
+  if(form.hidden){
+    history.replaceState(null,"",location.pathname);
+    ask.hidden=false;msg.textContent="Havola yaroqsiz yoki muddati o‘tgan. Yangi havola so‘rang.";
+  }
+},600));
+function submit(el,work){
+  el.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=el.querySelector("button");
+    btn.disabled=true;msg.textContent="Bajarilmoqda…";
+    try{await work()}catch{msg.textContent="Ulanishda xatolik. Qayta urinib ko‘ring."}
+    finally{btn.disabled=false}
+  };
+}
+submit(ask,async()=>{
+  const {error}=await auth.resetPasswordForEmail(ask.elements.email.value.trim(),{redirectTo:new URL("./tiklash.html",location.href).href});
+  if(error){msg.textContent="Havola yuborilmadi. Biroz kutib qayta urinib ko‘ring.";return}
+  ask.hidden=true;msg.textContent="Agar pochta hisobga ulangan bo‘lsa, xat keladi. Kiruvchi xatlar va Spam bo‘limini tekshiring.";
+});
+document.querySelector("#show").onchange=e=>{for(const field of [form.elements.first,form.elements.second])field.type=e.target.checked?"text":"password"};
+submit(form,async()=>{
+  const password=form.elements.first.value;
+  if(password!==form.elements.second.value){msg.textContent="Parollar mos kelmadi.";return}
+  if(Array.from(password).length<8||new TextEncoder().encode(password).length>72){msg.textContent="Parol kamida 8 belgi va ko‘pi bilan 72 bayt bo‘lsin.";return}
+  const {error}=await auth.updateUser({password});
+  if(error){msg.textContent="Parol saqlanmadi. Boshqa parol tanlang yoki yangi havola so‘rang.";return}
+  form.reset();form.hidden=true;msg.textContent="Parol yangilandi. Yangi parol bilan tizimga kiring.";
+  await auth.signOut({scope:"global"}).catch(()=>{});
+  localStorage.removeItem("ilmnuri-auth-v2");
+});
+</script></body></html>

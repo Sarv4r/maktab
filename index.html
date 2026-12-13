@@ -2,6 +2,11 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    if(new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"){
+      location.replace("./tiklash.html"+location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>IlmNuri — Akademik Raqamli Ekotizim</title>
   <meta name="description" content="IlmNuri — o‘quvchilar, ustozlar va maktab ma’muriyati uchun yagona raqamli ta’lim platformasi. Vazifalar, testlar, chatlar va akademik tahlillar bir joyda.">
@@ -73,6 +78,7 @@
       </div>
       <p id="loginFeedback" class="auth-feedback" role="alert" hidden></p>
       <button type="submit" id="loginSubmitBtn" class="btn-primary">Kabinetga kirish</button>
+      <a class="privacy-link" href="./tiklash.html">Parolni unutdingizmi?</a>
     <button type="button" class="privacy-link" aria-haspopup="dialog" aria-controls="privacyPolicy" onclick="document.getElementById('privacyPolicy').showModal()">Maxfiylik siyosati</button>
     </form>
 

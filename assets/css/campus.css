@@ -405,3 +405,7 @@ body,#appScreen {background:var(--bg)}
 #staffWait [role=status]:not(:empty){margin:22px auto 8px;padding:10px 14px;border-radius:18px;background:#c9a25022;font-size:14px;font-weight:600}
 #staffWait button{margin-top:18px;min-height:48px;width:100%}
 @media(prefers-reduced-motion:no-preference){.staff-mark path{stroke-dasharray:110;animation:staffTick .6s ease-out}@keyframes staffTick{from{stroke-dashoffset:110}to{stroke-dashoffset:0}}}
+#mainContent .channel-gate{max-width:440px;margin:clamp(12px,6vh,76px) auto;display:grid;justify-items:center;gap:16px;padding:clamp(20px,5vw,36px);text-align:center;border-top:4px solid #d1ac65}
+.channel-gate h2{font-size:22px;line-height:1.25}
+.channel-gate :is(p,small){color:var(--muted);line-height:1.55}
+#mainContent .channel-gate :is(button,a){width:100%;margin:0;display:grid;place-items:center;min-height:46px;text-decoration:none}

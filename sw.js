@@ -1,4 +1,4 @@
-const CACHE = "maktabos-public-shell-v75";
+const CACHE = "maktabos-public-shell-v76";
 const files = ["./", "./index.html", "./assets/css/styles.css", "./assets/css/experience.css", "./assets/css/campus.css",
   "./assets/app.js", "./assets/backend.js", "./assets/groups.js", "./assets/vendor/supabase.min.js", "./assets/experience.js", "./assets/phone.js", "./assets/icon-48.png", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.webmanifest"];
 const runtimeFiles = [...files, "./assets/bookshelf.webp", "./assets/notebook.webp", "./assets/library-1200.webp", "./assets/library-3840.webp"];

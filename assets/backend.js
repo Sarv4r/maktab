@@ -19,8 +19,16 @@ async function allRows(table,columns="*",key="id") {
     list.push(...rows); if(rows.length<500) return list;
   }
 }
+async function readTestDirectory(){
+  const directory=[];
+  for(let start=0;;start+=500){
+    const rows=await checked(client.rpc("test_directory").order("id").range(start,start+499));
+    directory.push(...rows);
+    if(rows.length<500)return directory;
+  }
+}
 async function testCatalogue() {
-  if (!testCache) testCache=allRows("tests","id,author_id,title,grade,subject").catch(e=>{testCache=null;throw e;});
+  if (!testCache) testCache=readTestDirectory().catch(e=>{testCache=null;throw e;});
   return testCache;
 }
 let snapshotReadyAt = 0;
@@ -660,6 +668,69 @@ async function adminCreateUser(){
     await rpc("classic_admin_edit",{target:user.id,display_name:name,handle:login,school_grade:grade,school_subject:subject});
   });
 }
+let telegramSDK, membershipSequence=0;
+function loadTelegramLogin(){
+  if(window.Telegram?.Login)return Promise.resolve();
+  return telegramSDK ||= new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://oauth.telegram.org/js/telegram-login.js?6";
+    script.onload=()=>window.Telegram?.Login?resolve():reject();
+    script.onerror=reject;
+    document.head.append(script);
+  }).catch(()=>{telegramSDK=null;throw Error("Telegram")});
+}
+async function checkTestAccess(token=null,background=false){
+  if(currentUser?.role!=="student")return !!currentUser;
+  const seq=++membershipSequence, nav=navigationVersion;
+  const active=()=>seq===membershipSequence && nav===navigationVersion && currentView==="tests";
+  const box=document.getElementById("mainContent");
+  let data;
+  try{
+    data=await checked(client.functions.invoke("test-membership",{body:{id_token:token}}));
+  }catch{data=null}
+  if(!active())return false;
+  const state=data?.state;
+  if(state==="allowed"||state==="inactive")return true;
+  const quiz=document.querySelector("#modalCard .ilm-quiz");
+  if(background && quiz && state==="error")return false;
+  if(quiz){closeModal();quiz.remove()}
+  quizQuestions.clear();
+  for(const t of DB.customTests)t.questions=[];
+  const link=state==="link",join=state==="subscribe"||link;
+  box.dataset.page="tests";
+  box.innerHTML=`<section class="card channel-gate">
+    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="38" fill="#198fd1"/><path fill="white" d="M15 37 58 20Q62 19 61 24L54 55Q53 59 49 56L34 45 50 29 29 42 16 39Q12 38 15 37"/></svg>
+    <h2>${join?"Testlar uchun obuna majburiy":"Obunani tekshirib bo‘lmadi"}</h2>
+    <p role="status">${link?"Testlarni boshlash uchun @xasanov_team kanaliga obuna bo‘ling va Telegram hisobingizni bir marta ulang.":state==="subscribe"?"Testlarni boshlash uchun @xasanov_team kanaliga obuna bo‘ling.":state==="duplicate"?"Bu Telegram hisobi boshqa IlmNuri profiliga ulangan.":"Aloqani tekshirib, qayta urinib ko‘ring."}</p>
+    ${join?'<a class="btn-primary" href="https://t.me/xasanov_team" target="_blank" rel="noopener noreferrer">Kanalga obuna bo‘lish ↗</a>':""}
+    ${link?'<button class="btn-secondary" disabled id="telegramConnect">Telegramni ulash</button><small>Telegram ID hisobingizga bog‘lanadi. Bitta Telegram hisobini faqat bitta profilga ulash mumkin.</small>':""}
+    <button class="btn-secondary" onclick="renderTests(document.getElementById('mainContent'))">${state==="subscribe"?"Obunani tekshirish":"Qayta tekshirish"}</button>
+  </section>`;
+  finishPage(box,true);
+  if(link){
+    const button=document.getElementById("telegramConnect");
+    try{
+      await loadTelegramLogin();
+      button.disabled=false;
+      button.onclick=()=>window.Telegram.Login.auth({client_id:data.clientId,nonce:data.nonce},async result=>{
+        if(!active()||!result?.id_token)return;
+        button.disabled=true;
+        if(await checkTestAccess(result.id_token))await renderTests(box);
+      });
+    }catch{button.textContent="Telegram yuklanmadi"}
+  }
+  return false;
+}
+async function refreshTestAccess(){
+  if(document.hidden||currentView!=="tests"||currentUser?.role!=="student")return;
+  const locked=document.querySelector(".channel-gate");
+  if(locked && !locked.querySelector("a") || locked?.querySelector("#telegramConnect"))return;
+  if(locked)await renderTests(document.getElementById("mainContent"));
+  else if(document.querySelector(".ilm-tests"))await checkTestAccess(null,true);
+}
+document.addEventListener("visibilitychange",refreshTestAccess);
+setInterval(()=>{if(!document.querySelector(".channel-gate"))refreshTestAccess()},25000);
+
 async function loadTestGroup(grade,subject){
   const rows=await checked(client.from("tests").select("id,questions").in("grade",[grade,""]).eq("subject",subject));
   for(const row of rows)quizQuestions.set(row.id,(row.questions||[]).map(q=>({q:q.question,options:q.options,points:q.points||10})));
@@ -675,6 +746,7 @@ async function renderTests(box) {
     if (active()) showViewLoader("Testlar yuklanmoqda…");
   }, 160);
   try {
+    if(!await checkTestAccess()||!active())return;
     await loadTestGroup(filterTestGrade, filterTestSubj);
     if (!active()) return;
     const changed = box.dataset.page !== "tests";
@@ -696,7 +768,7 @@ async function renderTests(box) {
     if (active()) document.getElementById("viewLoader").hidden = true;
   }
 }
-function finishTest(id,practice=false){
+async function finishTest(id,practice=false){
   const t=DB.customTests.find(t=>t.id===id);
   if(!t)return;
   const indices=practice ? currentUser.testMistakes?.[id] || [] : t.questions.map((_,i)=>i);
@@ -706,6 +778,7 @@ function finishTest(id,practice=false){
     if(!choice)return notify("Har bir savolga javob belgilang.","info");
     responses[i]=Number(choice.value);
   }
+  if(!await checkTestAccess())return;
   return change(()=>rpc("classic_finish_test",{target:id,responses,practice}),{after:async result=>{
     await navigate("tests");
     const summary=practice?"Mashq yakunlandi":Number(result.score)+" ball";

@@ -1154,7 +1154,8 @@ function paintTests(box) {
   </section>`;
 }
 
-function startTestModal(testId, practice = false) {
+async function startTestModal(testId, practice = false) {
+  if(!await checkTestAccess())return;
   const test = getAllTests().find(t => t.id === testId);
   if (!test || currentUser.role !== "student") return;
   const solved = (currentUser.solvedTests || []).includes(testId);

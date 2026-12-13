@@ -701,23 +701,39 @@ async function checkTestAccess(token=null,background=false){
   box.innerHTML=`<section class="card channel-gate">
     <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="38" fill="#198fd1"/><path fill="white" d="M15 37 58 20Q62 19 61 24L54 55Q53 59 49 56L34 45 50 29 29 42 16 39Q12 38 15 37"/></svg>
     <h2>${join?"Testlar uchun obuna majburiy":"Obunani tekshirib bo‘lmadi"}</h2>
-    <p role="status">${link?"Testlarni boshlash uchun @xasanov_team kanaliga obuna bo‘ling va Telegram hisobingizni bir marta ulang.":state==="subscribe"?"Testlarni boshlash uchun @xasanov_team kanaliga obuna bo‘ling.":state==="duplicate"?"Bu Telegram hisobi boshqa IlmNuri profiliga ulangan.":"Aloqani tekshirib, qayta urinib ko‘ring."}</p>
+    <p role="status">${join?"@xasanov_team kanaliga obuna bo‘ling va «Tekshirish»ni bosing.":state==="duplicate"?"Bu Telegram hisobi boshqa IlmNuri profiliga ulangan.":"Aloqani tekshirib, qayta urinib ko‘ring."}</p>
     ${join?'<a class="btn-primary" href="https://t.me/xasanov_team" target="_blank" rel="noopener noreferrer">Kanalga obuna bo‘lish ↗</a>':""}
-    ${link?'<button class="btn-secondary" disabled id="telegramConnect">Telegramni ulash</button><small>Telegram ID hisobingizga bog‘lanadi. Bitta Telegram hisobini faqat bitta profilga ulash mumkin.</small>':""}
-    <button class="btn-secondary" onclick="renderTests(document.getElementById('mainContent'))">${state==="subscribe"?"Obunani tekshirish":"Qayta tekshirish"}</button>
+    <button class="btn-secondary" ${link?'disabled id="telegramConnect"':""}>Tekshirish</button>
+    ${link?'<small>Birinchi marta Telegram hisobingizni tasdiqlaysiz. U shu profilga bog‘lanadi.</small>':""}
   </section>`;
   finishPage(box,true);
+  const button=box.querySelector(".channel-gate button");
+  const status=box.querySelector(".channel-gate [role=status]");
+  const retry=()=>{
+    button.disabled=true;
+    button.textContent="Tekshirilmoqda…";
+    return renderTests(box);
+  };
+  button.onclick=retry;
   if(link){
-    const button=document.getElementById("telegramConnect");
     try{
       await loadTelegramLogin();
-      button.disabled=false;
-      button.onclick=()=>window.Telegram.Login.auth({client_id:data.clientId,nonce:data.nonce},async result=>{
-        if(!active()||!result?.id_token)return;
-        button.disabled=true;
-        if(await checkTestAccess(result.id_token))await renderTests(box);
-      });
-    }catch{button.textContent="Telegram yuklanmadi"}
+      button.onclick=()=>{
+        try{
+          window.Telegram.Login.auth({client_id:data.clientId,nonce:data.nonce},async result=>{
+            if(!active())return;
+            if(!result?.id_token){
+              status.textContent="Telegram tasdiqlanmadi. «Tekshirish»ni qayta bosing.";
+              return;
+            }
+            button.disabled=true;
+            button.textContent="Tekshirilmoqda…";
+            await renderTests(box,result.id_token);
+          });
+        }catch{status.textContent="Telegram ochilmadi. Brauzerda ochiluvchi oynalarga ruxsat bering."}
+      };
+    }catch{status.textContent="Telegram yuklanmadi. «Tekshirish»ni qayta bosing."}
+    button.disabled=false;
   }
   return false;
 }
@@ -737,7 +753,7 @@ async function loadTestGroup(grade,subject){
   for(const t of DB.customTests)t.questions=quizQuestions.get(t.id)||[];
 }
 let testLoadVersion=0;
-async function renderTests(box) {
+async function renderTests(box,telegramToken=null) {
   const request = ++testLoadVersion;
   const navigation = navigationVersion;
   const active = () => currentUser && currentView === "tests" &&
@@ -746,7 +762,7 @@ async function renderTests(box) {
     if (active()) showViewLoader("Testlar yuklanmoqda…");
   }, 160);
   try {
-    if(!await checkTestAccess()||!active())return;
+    if(!await checkTestAccess(telegramToken)||!active())return;
     await loadTestGroup(filterTestGrade, filterTestSubj);
     if (!active()) return;
     const changed = box.dataset.page !== "tests";

@@ -1605,6 +1605,7 @@ function openProfileSettings() {
         <label>Kattaroq matn<input type="checkbox" data-pref="largeText" onchange="saveDisplayPreference(this)"></label>
         <label>Animatsiyalarni kamaytirish<input type="checkbox" data-pref="lessMotion" onchange="saveDisplayPreference(this)"></label></fieldset>
         <button type="button" class="account-action" onclick="openPasswordModal()"><span class="account-icon"><svg class="lock-icon" aria-hidden="true"><use href="#password-key"></use></svg></span>Parolni almashtirish</button>
+        <button type="button" class="account-action" onclick="openRecoveryEmail()"><span class="account-icon" aria-hidden="true">@</span>Tiklash uchun email</button>
         <button type="button" class="account-action" id="profileNightMode" aria-pressed="${document.documentElement.dataset.theme === 'dark'}" onclick="document.getElementById('themeToggleBtn').click()">
           <span class="account-icon"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z"/></svg></span>Tungi rejim<span class="profile-switch" aria-hidden="true"></span>
         </button>
@@ -2019,6 +2020,7 @@ function openAdminCreateUserModal() {
       <select id="admNewSubj">${SUBJECTS.map(s => `<option value="${s}">${s}</option>`).join("")}</select>
     </div>
     <div class="form-group"><label>Login</label><input id="admNewLogin" placeholder="Login" /></div>
+    <div class="form-group"><label for="admEmail">Tiklash uchun email</label><input id="admEmail" required type="email" placeholder="ism@example.com" maxlength="254"></div>
     <div class="form-group"><label for="admNewPass">Parol</label><div class="auth-password"><input type="password" id="admNewPass" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Kamida 8 belgi" required><button type="button" class="auth-reveal" aria-controls="admNewPass" aria-label="Parolni ko‘rsatish" aria-pressed="false" onclick="togglePassword(this)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use class="show-icon" href="#eye-open"></use><use class="hide-icon" href="#eye-hidden"></use></svg></button></div></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>

@@ -377,7 +377,7 @@ async function handleAccess(e,create) {
     if(create){
       if(!formValue("regName"))throw Error("Ism va familiyangizni kiriting.");
       validateNewPassword(password);
-      const data=await checked(client.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,
+      const data=await checked(client.auth.signUp({email:recoveryEmail("regEmail"),password,
         options:{data:{login,name:formValue("regName"),grade:regRole.value === "teacher" ? "" : formValue("regClass"),requested_role:formValue("regRole"),requested_subject:regSubject.disabled ? null : regSubject.value}}}));
       if(!data.session)throw Error("Hisob tasdiqlanmadi.");
     }else{
@@ -388,7 +388,7 @@ async function handleAccess(e,create) {
     e.target.reset();
   }catch(err){
     const text=err.message||"";
-    feedback.textContent=/database error saving new user|duplicate|already registered/i.test(text)?"Bu foydalanuvchi nomi band bo‘lishi mumkin. Boshqa nom tanlang.":
+    feedback.textContent=/database error saving new user|duplicate|already registered/i.test(text)?"Username yoki email avval ishlatilgan. Ma’lumotlarni tekshiring.":
       /fetch|network|module|timeout/i.test(text)?"Ulanib bo‘lmadi. Internetni tekshirib, qayta urining.":
       /rate limit|too many/i.test(text)?"Urinishlar ko‘payib ketdi. Birozdan so‘ng qayta urining.":text;
     feedback.hidden=false;
@@ -592,7 +592,7 @@ async function adminCreateUser(){
   return change(async()=>{
     validateNewPassword(password);
     const signup=window.supabase.createClient(supabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"ilmnuri-create-account"}});
-    const {user}=await checked(signup.auth.signUp({email:crypto.randomUUID()+"@users.ilmnuri.invalid",password,options:{data:{name,login,grade}}}));
+    const {user}=await checked(signup.auth.signUp({email:recoveryEmail("admEmail"),password,options:{data:{name,login,grade}}}));
     await rpc("manage_account",{target:user.id,new_role:role,new_banned:false});
     await rpc("classic_admin_edit",{target:user.id,display_name:name,handle:login,school_grade:grade,school_subject:subject});
   });
@@ -703,4 +703,46 @@ regRole.form.addEventListener("reset", () => queueMicrotask(syncRegistrationSubj
 window.addEventListener("pageshow", syncRegistrationSubject);
 syncRegistrationSubject();
 
+}
+
+function recoveryEmail(id){
+  const email=formValue(id).toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)||email.endsWith(".invalid")||email.length>254)throw Error("Haqiqiy email manzilingizni kiriting.");
+  return email;
+}
+
+async function openRecoveryEmail(){
+  const actor=currentUser.id;
+  try{
+    const {user}=await checked(client.auth.getUser());
+    if(user.id!==actor)return;
+    if(user.email&&!user.email.endsWith(".invalid")){
+      openModal(`<div class="manager"><h2>Tiklash uchun email</h2><p>Hisobingizga ulangan manzil</p><strong>${safeText(user.email)}</strong><button class="btn-secondary" onclick="closeModal()">Yopish</button></div>`);
+      return;
+    }
+    openModal(`<form class="manager" id="linkMail">
+      <h2>Tiklash uchun email</h2>
+      <p>Faqat o‘zingiz foydalanadigan pochtani kiriting. Manzilni saqlashdan oldin tekshiring.</p>
+      <label>Elektron pochta<input required type="email" id="linkAddress" autocomplete="email" maxlength="254"></label>
+      <label>Emailni takrorlang<input required type="email" id="linkRepeat" maxlength="254"></label>
+      <label>Joriy parol<input required type="password" autocomplete="current-password" id="linkPassword"></label>
+      <p role="alert"></p><div class="manager-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Bekor qilish</button><button type="submit" class="btn-primary">Emailni ulash</button></div></form>`);
+    document.getElementById("linkMail").onsubmit=async event=>{
+      event.preventDefault();
+      const form=event.target,btn=form.querySelector('[type=submit]');
+      btn.disabled=true;
+      try{
+        const email=recoveryEmail("linkAddress");
+        if(email!==recoveryEmail("linkRepeat"))throw Error("Email manzillari mos emas.");
+        const tokens=await usernameSession(currentUser.login,rawValue("linkPassword"));
+        const identity=await checked(client.auth.getUser(tokens.access_token));
+        if(identity.user.id!==actor||sessionId!==actor||!form.isConnected)return;
+        const res=await fetch(supabaseUrl+"/functions/v1/account-recovery",{method:"POST",headers:{apikey:publishableKey,Authorization:"Bearer "+tokens.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"link",email})});
+        if(!res.ok)throw Error("Emailni ulab bo‘lmadi. Manzilni tekshiring.");
+        if(form.isConnected)closeModal();
+        notify("Email ulandi.","success");
+      }catch(e){form.querySelector("[role=alert]").textContent=e.message}
+      finally{btn.disabled=false}
+    };
+  }catch{notify("Emailni tekshirib bo‘lmadi.","error")}
 }

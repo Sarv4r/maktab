@@ -9,15 +9,18 @@
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top left,#bfebe0,transparent 62%),#f1f6fc;color:#172d42;font:16px/1.5 system-ui;padding:16px}
 main{background:white;padding:clamp(22px,6vw,38px);width:min(100%,430px);border-radius:24px;border-top:4px solid #d6ae64;box-shadow:0 20px 64px #19435619}
-header{display:flex;align-items:center;gap:12px;font:bold 28px Georgia}img{border-radius:13px}h1{font-size:22px;margin:24px 0 8px}p{color:#465a70;font-size:15px}label,a{font-size:14px;font-weight:600}input,button{display:block;font:inherit;border-radius:12px;padding:12px;width:100%;margin:6px 0 15px;border:1px solid #c4d3df}button{background:#096c64;color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.65}a{color:#086860}input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0}#msg{overflow-wrap:anywhere}
-</style></head>
+header{display:flex;align-items:center;gap:12px;font:bold 28px Georgia}img{border-radius:13px}h1{font-size:22px;margin:24px 0 8px}p{color:#465a70;font-size:15px}label,a{font-size:14px;font-weight:600}input,button,select{background:#fff;color:#172d42;display:block;font:inherit;border-radius:12px;padding:12px;width:100%;margin:6px 0 15px;border:1px solid #c4d3df}button{background:#096c64;color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.65}a{color:#086860}input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0}#msg{overflow-wrap:anywhere}
+summary{font-size:14px;color:#14625b;cursor:pointer}input:focus,select:focus{outline:3px solid #128c8226;border-color:#137c74}button:hover{background:#06554f}button:active{transform:translateY(1px)}@media(prefers-color-scheme:dark){body{background:#101f29;color:#edf6fa}main{background:#1c303b}input,select{background:#12252e;border-color:#47606a;color:white}p{color:#c6d7df}a,summary{color:#82dfcb}}</style></head>
 <body><main>
 <header><img src="./assets/icon-48.png" width="46" height="46" alt="">IlmNuri</header>
 <h1>Parolni tiklash</h1>
 <form id="request">
-<p>Hisobingizga ulangan elektron pochtani kiriting. Tiklash havolasini shu pochtaga yuboramiz.</p>
-<label>Elektron pochta<input type="email" name="email" autocomplete="email" required></label>
+<p>Hisobingiz ma’lumotlarini kiriting. Tiklash havolasi faqat hisobga ulangan pochtaga boradi.</p>
+<label>Foydalanuvchi nomi (username)<input name="login" placeholder="Masalan, anvar09" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="41" required></label>
+<label>Elektron pochta<input placeholder="ism@example.com" maxlength="254" type="email" name="email" autocomplete="email" required></label>
+<label>Hisobdagi rol<select name="role" required><option value="">Rolni tanlang</option><option value="student">O‘quvchi</option><option value="teacher">O‘qituvchi</option><option value="homeroom">Sinf rahbari</option><option value="admin">Administrator</option></select></label>
 <button>Havola yuborish</button>
+<details><summary>Email ulanmagan bo‘lsa</summary><p>Hisobga kira olsangiz, Profil → Sozlamalar → Tiklash uchun email bo‘limidan manzil qo‘shing. Kira olmasangiz, maktab administratoriga murojaat qiling.</p></details>
 </form>
 <form id="reset" hidden>
 <p>Kamida 8 belgidan iborat yangi parol tanlang.</p>
@@ -27,7 +30,7 @@ header{display:flex;align-items:center;gap:12px;font:bold 28px Georgia}img{borde
 <button>Yangi parolni saqlash</button>
 </form>
 <p id="msg" role="status"></p>
-<a href="./?admin=1">IlmNuri’ga kirish</a>
+<a id="again" hidden href="./tiklash.html">Qayta urinish · </a><a href="./?admin=1">IlmNuri’ga kirish</a>
 </main>
 <script src="./assets/vendor/supabase.min.js"></script>
 <script>
@@ -59,9 +62,13 @@ function submit(el,work){
   };
 }
 submit(ask,async()=>{
-  const {error}=await auth.resetPasswordForEmail(ask.elements.email.value.trim(),{redirectTo:new URL("./tiklash.html",location.href).href});
+  const login=ask.elements.login.value.trim().replace(/^@/,"").toLowerCase();
+  const email=ask.elements.email.value.trim().toLowerCase();
+  if(!/^[a-z0-9_.-]{3,40}$/.test(login)){msg.textContent="Username 3–40 belgidan iborat bo‘lsin.";return}
+  const response=await fetch(supabaseUrl+"/functions/v1/account-recovery",{method:"POST",headers:{apikey:publishableKey,"Content-Type":"application/json"},body:JSON.stringify({action:"recover",login,email,role:ask.elements.role.value})});
+  const error=!response.ok;
   if(error){msg.textContent="Havola yuborilmadi. Biroz kutib qayta urinib ko‘ring.";return}
-  ask.hidden=true;msg.textContent="Agar pochta hisobga ulangan bo‘lsa, xat keladi. Kiruvchi xatlar va Spam bo‘limini tekshiring.";
+  ask.hidden=true;document.querySelector("#again").hidden=false;msg.textContent="Username, email va rol mos bo‘lsa, xat keladi. Kiruvchi xatlar va Spam bo‘limini tekshiring.";
 });
 document.querySelector("#show").onchange=e=>{for(const field of [form.elements.first,form.elements.second])field.type=e.target.checked?"text":"password"};
 submit(form,async()=>{

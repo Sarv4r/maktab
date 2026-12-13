@@ -384,3 +384,10 @@ body,#appScreen {background:var(--bg)}
 .manager .reset-choice,.admin-counts{padding:12px;background:var(--bg);border-radius:14px}
 .manager .reset-choice input{width:18px;height:18px}
 .manage-awards{width:100%;margin:10px 0}
+
+#authScreen #loginForm a.privacy-link{font-weight:650;text-decoration:none;justify-self:start}
+#authScreen #loginForm a.privacy-link:hover{text-decoration:underline}
+#authScreen #loginForm .privacy-link+.privacy-link{margin-top:0;font-size:13px;color:var(--muted)}
+#authScreen #regEmailHint{display:block;line-height:1.45;margin-top:6px}
+#linkMail input{font-size:16px}
+#linkMail [role=alert]:empty{display:none}

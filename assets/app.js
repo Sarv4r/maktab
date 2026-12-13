@@ -257,7 +257,7 @@ function switchAuthTab(tab) {
 }
 
 
-function enterApp() {
+function enterApp(firstView="dashboard") {
   if(currentUser?.role==="admin" && new URLSearchParams(location.search).get("admin")==="1"){
     location.replace("./admin/");
     return;
@@ -265,7 +265,7 @@ function enterApp() {
   queueMicrotask(() => window.openPendingAnnouncements?.());
   document.getElementById("authScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
-  return navigate("dashboard");
+  return navigate(firstView);
 }
 
 function toggleMobileSidebar() {

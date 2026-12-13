@@ -391,3 +391,17 @@ body,#appScreen {background:var(--bg)}
 #authScreen #regEmailHint{display:block;line-height:1.45;margin-top:6px}
 #linkMail input{font-size:16px}
 #linkMail [role=alert]:empty{display:none}
+
+#staffWait{position:fixed;inset:0;z-index:9999;display:grid;overflow:auto;padding:24px 16px;place-items:center;background:radial-gradient(ellipse at 10% 0,#4fcfb932,transparent 62%),var(--bg,#eff6f7);color:var(--text)}
+#staffWait section{width:min(100%,430px);padding:30px 24px;text-align:center;border-radius:28px;background:var(--surface,#fff);box-shadow:0 22px 70px #102f431a;border:1px solid var(--border-soft);border-top:4px solid #d1ac65}
+#staffWait header{display:flex;align-items:center;justify-content:center;gap:10px;font:bold 24px Georgia}
+#staffWait img{border-radius:10px}
+.staff-mark{display:block;width:112px;margin:36px auto 28px;overflow:visible;border-radius:50%;box-shadow:0 0 0 10px #12ad8820,0 0 0 20px #12ad880b}
+.staff-mark circle{fill:#088268}
+.staff-mark path{stroke:white;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#staffWait small{font-size:14px;color:var(--muted)}
+#staffWait h1{font:700 25px/1.22 system-ui;margin:8px 0 14px}
+#staffWait p{line-height:1.6;font-size:16px;color:var(--muted)}
+#staffWait [role=status]:not(:empty){margin:22px auto 8px;padding:10px 14px;border-radius:18px;background:#c9a25022;font-size:14px;font-weight:600}
+#staffWait button{margin-top:18px;min-height:48px;width:100%}
+@media(prefers-reduced-motion:no-preference){.staff-mark path{stroke-dasharray:110;animation:staffTick .6s ease-out}@keyframes staffTick{from{stroke-dashoffset:110}to{stroke-dashoffset:0}}}

@@ -307,6 +307,65 @@ async function pullForPage() {
   if(!reading)reading=loadSnapshot(sessionId).finally(()=>{reading=null;});
   return reading;
 }
+function staffApplication(id){
+  return checked(client.from("staff_role_requests").select("status,requested_role").eq("user_id",id).maybeSingle());
+}
+function showStaffWait(id,request){
+  const rejected=request.status==="rejected";
+  const gate=document.createElement("main");
+  gate.id="staffWait";
+  gate.innerHTML=`<section aria-labelledby="staffTitle">
+    <header><img src="./assets/icon-48.png" width="34" height="34" alt="">IlmNuri</header>
+    <svg class="staff-mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="${rejected?"M34 34L66 66M66 34L34 66":"M27 51L43 67L74 34"}"/></svg>
+    <small>${request.requested_role==="teacher"?"O‘qituvchi":"Sinf rahbari"}</small>
+    <h1 id="staffTitle">${rejected?"Ariza rad etildi":"Arizangiz yuborildi"}</h1>
+    <p>${rejected?"Sababini bilish uchun maktab administratoriga murojaat qiling.":"Admin tasdiqlashi bilan profilingiz avtomatik ochiladi. Tasdiqni kutayotganda ilovani yopishingiz mumkin."}</p>
+    <div role="status">${rejected?"":"Admin tasdig‘i kutilmoqda"}</div>
+    <button class="btn-primary">Boshqa profilga o‘tish</button>
+  </section>`;
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("appScreen").classList.add("hidden");
+  document.body.append(gate);
+  const button=gate.querySelector("button"),status=gate.querySelector("[role=status]");
+  let timer,checking=false,leaving=false;
+  async function check(){
+    if(checking||leaving||rejected||document.hidden)return;
+    clearTimeout(timer);
+    checking=true;
+    try{
+      const {session}=await checked(client.auth.getSession());
+      if(session?.user.id!==id)return location.reload();
+      const latest=await staffApplication(id);
+      if(leaving)return;
+      if(latest?.status==="approved"||latest?.status==="rejected"){
+        leaving=true;
+        return location.reload();
+      }
+      status.textContent="Admin tasdig‘i kutilmoqda";
+    }catch{status.textContent="Aloqa uzildi. Qayta tekshiramiz…";}
+    finally{checking=false;if(!leaving)timer=setTimeout(check,8000)}
+  }
+  if(!rejected){
+    localStorage.setItem("ilmnuri.pendingStaff",id);
+    timer=setTimeout(check,8000);
+    document.addEventListener("visibilitychange",check);
+    window.addEventListener("online",check);
+    window.addEventListener("pageshow",e=>{if(e.persisted)check()});
+  }
+  button.onclick=async()=>{
+    leaving=button.disabled=true;
+    clearTimeout(timer);
+    try{
+      const {session}=await checked(client.auth.getSession());
+      if(session?.user.id===id)await checked(client.auth.signOut({scope:"local"}));
+      location.replace("./");
+    }catch{
+      leaving=button.disabled=false;
+      status.textContent="Chiqib bo‘lmadi. Internetni tekshiring.";
+      if(!rejected)timer=setTimeout(check,8000);
+    }
+  };
+}
 async function restoreSessionOnLoad() {
   const verify=new URLSearchParams(location.search).get("verify");
   if(!verify && !localStorage.getItem("ilmnuri-auth-v2"))return;
@@ -314,10 +373,14 @@ async function restoreSessionOnLoad() {
   if(verify)return showCertificateVerification(verify);
   const {session}=await checked(client.auth.getSession());
   if(!session)return;
+  const request=await staffApplication(session.user.id);
+  if(request && request.status!=="approved")return showStaffWait(session.user.id,request);
+  const approved=request?.status==="approved" && localStorage.getItem("ilmnuri.pendingStaff")===session.user.id;
   sessionId=session.user.id;
   if(await pullForPage()){
     filterTestGrade=currentUser.grade||"9-sinf";
-    await enterApp();
+    await enterApp(approved?"profile":"dashboard");
+    if(approved)localStorage.removeItem("ilmnuri.pendingStaff");
     startChatRealtime();
     await chatHeartbeat();
     clearInterval(chatPrivacyTimer);chatPrivacyTimer=setInterval(chatHeartbeat,10000);

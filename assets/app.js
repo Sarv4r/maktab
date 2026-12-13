@@ -133,19 +133,29 @@ function safeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[ch]));
 }
 
-function memberLink(id, label) {
+function memberTitle(user) {
+  return user?.activeTitle ? `<span class="earned-title">${safeText(user.activeTitle)}</span>` : "";
+}
+
+function memberIdentity(user, includeAvatar = true) {
+  const avatar = includeAvatar ? renderAvatarHTML(user,30,12,false) : "";
+  return `<span class="member-identity">${avatar}<span class="identity-copy">${safeText(user.name)}${memberTitle(user)}</span></span>`;
+}
+
+function memberLink(id, label, includeAvatar = true) {
   const matches = id ? DB.users.filter(u => u.id === id) : DB.users.filter(u => u.name === label);
-  if (matches.length !== 1) return safeText(label);
-  return `<button type="button" class="member-name" data-member="${safeText(matches[0].id)}">${safeText(matches[0].name)}</button>`;
+  if (matches.length !== 1) return safeText(label || "Sobiq foydalanuvchi");
+  const user = matches[0];
+  return `<button type="button" class="member-name" data-member="${safeText(user.id)}">${memberIdentity(user,includeAvatar)}</button>`;
 }
 
 function renderAvatarHTML(user, sizePx = 42, fontPx = 16, interactive = true) {
-  const frame = STORE_CATALOG.find(i => i.type === "frame" && i.gifKey === user.activeFrame);
+  const frame = user.activeFrame && STORE_CATALOG.find(i => i.type === "frame" && i.gifKey === user.activeFrame);
   const inner = user.avatarImg
     ? `<img src="${safeText(user.avatarImg)}" alt="" />` : safeText(user.name.charAt(0).toUpperCase());
   const tag = interactive ? "button" : "span";
   const attrs = interactive ? `type="button" data-member="${safeText(user.id)}" aria-label="${safeText(user.name)} profilini ochish"` : "";
-  return `<${tag} ${attrs} class="avatar-circle member-avatar ${frame ? frame.gifKey : ""}" style="width:${sizePx}px;height:${sizePx}px;font-size:${fontPx}px">${inner}</${tag}>`;
+  return `<${tag} ${attrs} ${frame ? `title="${safeText(frame.name)} ramkasi"` : ""} class="avatar-circle member-avatar ${frame ? frame.gifKey : ""}" style="width:${sizePx}px;height:${sizePx}px;font-size:${fontPx}px">${inner}</${tag}>`;
 }
 
 const profileFields = [
@@ -169,8 +179,6 @@ function openMember(id) {
   if (!currentUser) return;
   const u = DB.users.find(person => person.id === id);
   if (!u) return;
-  const awards = STORE_CATALOG.filter(item => item.type !== "certificate" && u.owned?.includes(item.id)).map(item => item.name);
-  const certificates = DB.certificates.filter(c => c.studentId === id);
   const values = {...u.profileInfo, ...u.sharedExtras};
   const info = [...profileFields, ...extraProfileFields].filter(([key]) => values[key]);
   const role = {student:"O‘quvchi",teacher:"O‘qituvchi",homeroom:"Sinf rahbari",admin:"Administrator"}[u.role];
@@ -178,11 +186,34 @@ function openMember(id) {
     <p>${[role,u.grade,u.subject,u.activeTitle].filter(Boolean).map(safeText).join(" · ")}</p></div></header>
     <dl class="member-stats"><div><dt>Ball</dt><dd>${Number(u.points)||0}</dd></div><div><dt>Yechilgan testlar</dt><dd>${u.solvedTests?.length||0}</dd></div></dl>
     ${info.length ? `<dl class="member-info">${info.map(([k,l]) => `<div><dt>${l}</dt><dd>${safeText(values[k])}</dd></div>`).join("")}</dl>` : ""}
-    <h3>Mukofotlar</h3><div class="award-list">${awards.map(a=>`<span class="badge">${safeText(a)}</span>`).join("")}
-    ${certificates.map(c=>`<button class="btn-secondary" data-certificate="${safeText(c.id)}">${safeText(c.title)}</button>`).join("")}
-    ${!awards.length && !certificates.length ? "<p>Hali mukofot olinmagan.</p>" : ""}</div>
+    <div id="memberAwards" aria-live="polite">Mukofotlar yuklanmoqda…</div>
+    ${currentUser.role==="admin" ? `<button class="btn-secondary manage-awards" onclick="openAwardManager('${u.id}')">Mukofotlarni boshqarish</button>` : ""}
     <div class="member-actions"><button class="btn-secondary" onclick="closeModal()">Yopish</button>
     ${id === currentUser.id ? '<button class="btn-primary" onclick="openEditProfileModal()">Profilni tahrirlash</button>' : `<button class="btn-primary" data-chat="${safeText(id)}">Chat yozish</button>`}</div>`);
+  loadMemberAwards(u,document.getElementById("memberAwards"));
+}
+
+async function loadMemberAwards(user, host) {
+  try {
+    const data = await rpc("member_awards",{target:user.id});
+    if (!host.isConnected) return;
+    if (!data) { host.textContent = "Profil topilmadi."; return; }
+    const earned = STORE_CATALOG.filter(item=>data.rewards.includes(item.id));
+    const certificates = data.certificates;
+    const canViewPdf = currentUser.id === user.id || currentUser.role !== "student";
+    const rows = canViewPdf ? DB.certificates.filter(c=>c.studentId===user.id) : [];
+    const sameRecords = rows.length === certificates.length && certificates.every(c=>rows.some(r=>r.title===c.title));
+    host.innerHTML = `<h3>Ramkalar va unvonlar</h3>
+      <div class="award-list">${earned.map(item=>`<span class="badge">${item.type==="frame"?"Ramka":"Unvon"} · ${safeText(item.name)}</span>`).join("") || "<p>Hozircha mukofot yo‘q.</p>"}</div>
+      <h3>Sertifikatlar (${certificates.length})</h3>
+      ${(sameRecords ? rows : certificates).map(c=>`<div class="award-record">${ICONS.cert}<span>${safeText(c.title)}<small>${safeText(c.date)}</small></span>
+        ${sameRecords ? `<button class="btn-secondary" data-certificate="${safeText(c.id)}">PDF</button>` : ""}</div>`).join("") || "<p>Hozircha sertifikat yo‘q.</p>"}`;
+  } catch {
+    if (!host.isConnected) return;
+    host.innerHTML = '<p>Mukofotlar yuklanmadi.</p><button type="button" class="btn-secondary">Qayta urinish</button>';
+    host.querySelector("button").onclick = () => loadMemberAwards(user,host);
+  }
+
 }
 
 document.addEventListener("click", event => {
@@ -241,7 +272,7 @@ function toggleMobileSidebar() {
 
 function updateTopbar() {
   currentUser = DB.users.find(u => u.id === currentUser.id) || currentUser;
-  document.getElementById("topUserName").innerHTML = memberLink(currentUser.id, currentUser.name);
+  document.getElementById("topUserName").innerHTML = memberLink(currentUser.id, currentUser.name, false);
   let sub = "";
   let roleTxt = "";
   if (currentUser.role === "student") {
@@ -528,7 +559,7 @@ function renderDashboard(box) {
   box.innerHTML = `<div class="overview">
     <header class="welcome">
       <time>${safeText(displayDate)}</time>
-      <h1>Salom, ${safeText(currentUser.name)}!</h1>
+      <div class="welcome-person">${renderAvatarHTML(currentUser,46,18)}<div><h1>Salom, ${safeText(currentUser.name)}!</h1>${memberTitle(currentUser)}</div></div>
       <p>${safeText(subtitle)}</p>
       ${primaryAction}
     </header>
@@ -554,7 +585,7 @@ function renderDashboard(box) {
       </div>
       ${leaders.length ? `<ol>${leaders.map(({user,score},index)=>`
         <li><span class="place">${index+1}</span>${renderAvatarHTML(user,36,14)}
-          <div>${memberLink(user.id,user.name)}<small>${safeText(user.grade)}</small></div>
+          <div>${memberLink(user.id,user.name,false)}<small>${safeText(user.grade)}</small></div>
           <strong>${safeText(score)} ball</strong>
         </li>`).join("")}</ol>` : '<p class="home-empty">Reytingda hozircha o‘quvchilar yo‘q.</p>'}
     </section>
@@ -695,7 +726,7 @@ function renderChats(box, incremental = false) {
             const roomDraft = readChatDraft(r.id).trim();
             return `<button type="button" data-kind="${chatRoomType(r)}" data-search="${safeText(String(name || "").toLocaleLowerCase("uz"))}" class="ilm-room ${r.id===activeRoomId ? "selected" : ""}" data-id="${safeText(r.id)}" onclick="selectRoom(this.dataset.id)">
               ${person ? `<span style="position:relative;display:inline-flex">${renderAvatarHTML(person,42,16,false)}${chatPresenceLabel(person.id)?'<span style="position:absolute;bottom:0;right:0;width:11px;height:11px;background:#22c55e;border:2px solid white;border-radius:50%"></span>':""}</span>` : chatRoomAvatar(r,name)}
-              <span class="ilm-room-copy"><strong>${safeText(name)}</strong><small><span data-draft-preview ${roomDraft ? "" : "hidden"}><b class="ilm-draft-label">Qoralama</b> · <span>${safeText(roomDraft)}</span></span><span data-last-preview ${roomDraft ? "hidden" : ""}>${safeText(last?.text || kind(r))}</span></small></span>
+              <span class="ilm-room-copy"><strong>${safeText(name)}</strong>${memberTitle(person)}<small><span data-draft-preview ${roomDraft ? "" : "hidden"}><b class="ilm-draft-label">Qoralama</b> · <span>${safeText(roomDraft)}</span></span><span data-last-preview ${roomDraft ? "hidden" : ""}>${safeText(last?.text || kind(r))}</span></small></span>
               <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><time>${safeText(last?.time)}</time>${chatUnreadCount(r.id)>0?`<span aria-label="${chatUnreadCount(r.id)} ta o‘qilmagan xabar" style="background:#2563eb;color:white;border-radius:999px;min-width:21px;height:21px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${chatUnreadCount(r.id)>99?"99+":chatUnreadCount(r.id)}</span>`:""}</span></button>`;
           }).join("")}
           <p class="ilm-no-matches" role="status" hidden></p>
@@ -812,7 +843,7 @@ function renderChats(box, incremental = false) {
       if (filtersNow && filtersNext && filtersNow.innerHTML !== filtersNext.innerHTML) filtersNow.innerHTML = filtersNext.innerHTML;
       for (const selector of [".chat-header", ".ilm-pinned"]) {
         const old = box.querySelector(selector), fresh = next.querySelector(selector);
-        if (old && fresh && old.textContent !== fresh.textContent) old.replaceWith(fresh);
+        if (old && fresh && (old.textContent !== fresh.textContent || old.querySelector(".member-identity")?.outerHTML !== fresh.querySelector(".member-identity")?.outerHTML)) old.replaceWith(fresh);
         else if (old && !fresh) old.remove();
         else if (!old && fresh) previousList.before(fresh);
       }
@@ -908,7 +939,7 @@ function openDirectChatModal() {
       <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border-soft);">
         <div style="display:flex;align-items:center;gap:10px;">
           ${renderAvatarHTML(u, 34, 13)}
-          <div><strong style="font-size:13.5px;">${memberLink(u.id, u.name)}</strong> <span class="badge">${safeText(u.role === 'student' ? u.grade : u.subject || u.role)}</span></div>
+          <div><strong style="font-size:13.5px;">${memberLink(u.id, u.name,false)}</strong> <span class="badge">${safeText(u.role === 'student' ? u.grade : u.subject || u.role)}</span></div>
         </div>
         <button class="btn-primary" style="width:auto;margin:0;padding:7px 14px;font-size:12px;" onclick="startDirectChat('${u.id}')">Yozish</button>
       </div>
@@ -927,7 +958,7 @@ function viewRoomMembers(roomId) {
       <div style="padding:9px 0;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;">
         <div style="display:flex;align-items:center;gap:10px;">
           ${renderAvatarHTML(m, 32, 13)}
-          <strong style="font-size:13.5px;">${memberLink(m.id, m.name)}</strong>
+          <strong style="font-size:13.5px;">${memberLink(m.id, m.name,false)}</strong>
         </div>
         <span class="badge">${safeText(m.role === 'student' ? m.grade : m.subject || m.role)}</span>
       </div>
@@ -976,6 +1007,12 @@ function renderTasks(box) {
             </div>
           </div>
           <p class="ilm-body-copy">${safeText(t.desc)}</p>
+          <strong>${safeText(t.grade||"Barcha sinflar")}</strong>
+          ${canManageTask(t)?`<div class="manager-actions">
+            <button class="btn-secondary" onclick="taskReport('${t.id}')">Hisobot</button>
+            <button class="btn-secondary" onclick="openCreateTaskModal('${t.id}')">Tahrirlash</button>
+            <button class="btn-secondary" onclick="openCreateTaskModal('${t.id}',true)">Nusxa olish</button>
+          </div>`:""}
 
           ${currentUser.role === "student" ? `
             ${mySub ? `
@@ -989,7 +1026,7 @@ function renderTasks(box) {
                 <button class="btn-primary" style="width:auto;margin:0;" onclick="submitTask('${t.id}')">Topshirish</button>
               </div><small aria-live="polite" class="draft-status"></small>
             `}
-          ` : `
+          ` : !canManageTask(t) ? "" : `
             <div style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;">
               <strong style="font-size:12.5px;color:var(--muted);">Topshirilgan ishlar (${t.submissions.length}):</strong>
               ${t.submissions.map(s => `
@@ -1034,29 +1071,57 @@ function taskDraftKey(taskId) {
   return "mos_task_draft:" + JSON.stringify([currentUser.id, taskId]);
 }
 
-function openCreateTaskModal() {
-  const defaultSubj = currentUser.role === "teacher" ? currentUser.subject : SUBJECTS[0];
-  openModal(`
-    <h3 style="margin-bottom:12px;color:var(--text);">Yangi Vazifa Berish</h3>
-    <div class="form-group"><label>Fan</label>
-      <select id="taskSubj" ${currentUser.role === 'teacher' ? 'disabled' : ''}>
-        ${SUBJECTS.map(s => `<option value="${s}" ${s === defaultSubj ? 'selected' : ''}>${s}</option>`).join("")}
-      </select>
-    </div>
-    <div class="form-group"><label>Mavzu</label><input id="taskTitle" placeholder="Vazifa nomi" /></div>
-    <div class="form-group"><label>Sharti</label><textarea id="taskDesc" rows="3" placeholder="Batafsil topshiriq..."></textarea></div>
-    <div class="form-group"><label>Maksimal Ball (1 - 60)</label><input type="number" id="taskMax" value="60" min="5" max="60" /></div>
-    <div class="form-group"><label>Muddat</label><input type="date" id="taskDate" value="2026-12-01" /></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
-      <button class="btn-primary" style="width:auto;margin:0;" onclick="createTask()">Saqlash</button>
-    </div>
-  `);
+function canManageTask(t) {
+  return currentUser.role==="admin" || (["teacher","homeroom"].includes(currentUser.role) && t.teacherId===currentUser.id);
 }
 
+function taskReport(id) {
+  const t=DB.tasks.find(x=>x.id===id);
+  if (!t || !canManageTask(t)) return;
+  const rows=DB.users.filter(u=>u.role==="student" && !u.banned && (!t.grade || u.grade===t.grade)).map(u=>{
+    const s=t.submissions.find(a=>a.studentId===u.id);
+    return {u,status:!s?"Topshirmagan":s.grade==null?"Tekshirilmagan":"Baholangan",score:s?.grade};
+  });
+  openModal(`<div class="manager"><header><h2>Vazifa hisoboti</h2><button aria-label="Yopish" onclick="closeModal()">×</button></header>
+    <strong>${safeText(t.title)}</strong>
+    <label>Sinf<select id="reportClass"><option value="">Barcha sinflar</option>${CLASSES.map(g=>`<option>${g}</option>`).join("")}</select></label>
+    <label>Holat<select id="reportStatus"><option value="">Barcha holatlar</option><option>Topshirmagan</option><option>Tekshirilmagan</option><option>Baholangan</option></select></label>
+    <div id="reportRows" aria-live="polite"></div></div>`);
+  const grade=document.getElementById("reportClass"), status=document.getElementById("reportStatus");
+  grade.value=t.grade||"";
+  grade.disabled=!!t.grade;
+  function show(){
+    const result=rows.filter(r=>(!grade.value||r.u.grade===grade.value)&&(!status.value||r.status===status.value));
+    document.getElementById("reportRows").innerHTML=`<p>${result.length} nafar o‘quvchi</p>`+result.map(({u,status,score})=>
+      `<div class="award-record"><div>${memberLink(u.id,u.name)}<small>${safeText(u.grade)}</small></div><span>${score==null?status:score+" / "+t.maxPoints+" ball"}</span></div>`).join("");
+  }
+  grade.onchange=status.onchange=show;
+  show();
+}
 
-
-
+function openCreateTaskModal(id="",copy=false) {
+  const t=DB.tasks.find(x=>x.id===id);
+  if (!["teacher","homeroom","admin"].includes(currentUser.role) || (id && (!t || !canManageTask(t)))) return;
+  const editing=t&&!copy;
+  const subj=t?.subject||currentUser.subject||SUBJECTS[0];
+  const grade=t?.grade??(currentUser.role==="homeroom"?currentUser.grade:"");
+  const due=new Date(Date.now()+7*86400000+5*3600000).toISOString().slice(0,10);
+  openModal(`<form class="manager" id="taskEditor">
+    <header><h2>${editing?"Vazifani tahrirlash":copy?"Vazifa nusxasi":"Yangi vazifa"}</h2><button type="button" aria-label="Yopish" onclick="closeModal()">×</button></header>
+    <label>Fan<select id="taskSubj" ${editing||currentUser.role==="teacher"?"disabled":""}>${[...new Set([...SUBJECTS,subj])].map(s=>`<option ${s===subj?"selected":""}>${safeText(s)}</option>`).join("")}</select></label>
+    <label>Sinf<select id="taskGrade" ${editing?"disabled":""}><option value="">Barcha sinflar</option>${CLASSES.map(g=>`<option ${g===grade?"selected":""}>${g}</option>`).join("")}</select></label>
+    <label>Sarlavha<input required id="taskTitle" value="${safeText(t?.title||"")}"></label>
+    <label>Vazifa sharti<textarea required id="taskDesc" rows="4">${safeText(t?.desc||"")}</textarea></label>
+    <label>Maksimal ball<input required type="number" min="1" max="60" id="taskMax" value="${t?.maxPoints??10}" ${editing?"disabled":""}></label>
+    <label>Muddat<input type="date" id="taskDate" value="${editing?t.deadline||"":due}"></label>
+    <button class="btn-primary">Saqlash</button></form>`);
+  document.getElementById("taskEditor").onsubmit=async e=>{
+    e.preventDefault();
+    const button=e.submitter||e.target.querySelector(".btn-primary");
+    button.disabled=true;
+    try {await createTask(editing?id:"");} finally {button.disabled=false;}
+  };
+}
 /* ================= 4. FAN TESTLARI (5–10 BALL) ================= */
 let filterTestGrade = "9-sinf";
 let filterTestSubj = "Matematika";
@@ -1291,13 +1356,13 @@ function renderRanking(box) {
       `<li class="ilm-medal medal-${i+1}" aria-label="${i+1}-o‘rin">
         ${i===0 ? '<svg class="ilm-crown" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="m2 3 6 4 4-7 4 7 6-4-3 12H5zM5 16h14v2H5z"/></svg>' : ""}
         <div class="ilm-medal-avatar">${renderAvatarHTML(user,i===0?62:50,20)}<b aria-hidden="true">${i+1}</b></div>
-        <div class="ilm-medal-name">${memberLink(user.id,user.name)}</div>
+        <div class="ilm-medal-name">${memberLink(user.id,user.name,false)}</div>
         <strong data-ranking-score="${Number(score)}">${number.format(score)} ball</strong><small>${safeText(user.grade || "")}</small>
         <div class="ilm-medal-step" aria-hidden="true">${i+1}</div>
       </li>`).join("")}</ol>` : "<p>Hozircha reytingda o‘quvchilar yo‘q.</p>"}
     ${entries.length>3 ? `<ol class="ilm-ranking-list" start="4">${entries.slice(3).map(({user,score},i) =>
       `<li><span class="ilm-place">${i+4}</span>${renderAvatarHTML(user,36,14)}
-        <div class="ilm-rank-name">${memberLink(user.id,user.name)}<small>${[user.grade,user.activeTitle].filter(Boolean).map(safeText).join(" · ")}</small></div>
+        <div class="ilm-rank-name">${memberLink(user.id,user.name,false)}<small>${safeText(user.grade)}</small></div>
         <strong class="ilm-rank-score" data-ranking-score="${Number(score)}">${number.format(score)} ball</strong></li>`).join("")}</ol>` : ""}
   </section>`;
   animateRankingScores(box.firstElementChild, number);
@@ -1767,7 +1832,9 @@ function renderAdmin(box) {
   const filteredUsers = DB.users.filter(u => {
     const matchesSearch = u.name.toLowerCase().includes(adminSearch.toLowerCase()) ||
                           u.login.toLowerCase().includes(adminSearch.toLowerCase());
-    const matchesRole = adminRoleFilter === "all" || u.role === adminRoleFilter;
+    const matchesRole = adminRoleFilter === "all" || u.role === adminRoleFilter ||
+      (adminRoleFilter === "banned" && u.banned) ||
+      (adminRoleFilter === "awards" && (u.owned.length || DB.certificates.some(c=>c.studentId===u.id)));
     return matchesSearch && matchesRole;
   });
 
@@ -1785,7 +1852,7 @@ function renderAdmin(box) {
     </header>
     ${DB.users.some(u => u.staffRequest?.status === "pending") ? `<section class="card"><h3>Rol uchun arizalar</h3>
       ${DB.users.filter(u => u.staffRequest?.status === "pending").map(u => `<div class="form-group">
-        <strong>${safeText(u.name)} (@${safeText(u.login)})</strong>
+        <strong>${memberLink(u.id,u.name)} (@${safeText(u.login)})</strong>
         <span>${u.staffRequest.requested_role === "teacher" ? "O‘qituvchi" : "Sinf rahbari"} · ${safeText(u.grade || "")}${u.staffRequest.requested_subject ? " · " + safeText(u.staffRequest.requested_subject) : ""}</span>
         <div><button class="btn-secondary" onclick="reviewStaffRequest('${u.id}',false)">Rad etish</button>
         <button class="btn-gold" onclick="reviewStaffRequest('${u.id}',true)">Tasdiqlash</button></div></div>`).join("")}</section>` : ""}
@@ -1822,6 +1889,8 @@ function renderAdmin(box) {
       <div class="card" style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
         <input type="text" placeholder="Ism yoki login bo'yicha qidirish..." aria-label="Foydalanuvchini qidirish" value="${safeText(adminSearch)}" oninput="filterAdminUsers(this)" style="flex:2;min-width:200px;" />
         <select onchange="adminRoleFilter=this.value;renderAdmin(document.getElementById('mainContent'))" style="flex:1;min-width:150px;">
+          <option value="awards" ${adminRoleFilter==='awards'?'selected':''}>Mukofot olganlar</option>
+          <option value="banned" ${adminRoleFilter==='banned'?'selected':''}>Bloklanganlar</option>
           <option value="all" ${adminRoleFilter === 'all' ? 'selected' : ''}>Barcha rollar</option>
           <option value="student" ${adminRoleFilter === 'student' ? 'selected' : ''}>O'quvchilar</option>
           <option value="teacher" ${adminRoleFilter === 'teacher' ? 'selected' : ''}>Fan o'qituvchilari</option>
@@ -1847,8 +1916,8 @@ function renderAdmin(box) {
                 <td style="padding:10px;display:flex;align-items:center;gap:8px;">
                   ${renderAvatarHTML(u, 32, 12)}
                   <div>
-                    <strong>${memberLink(u.id, u.name)}</strong>
-                    ${u.activeTitle ? `<div style="font-size:10px;color:var(--gold);font-weight:700;">${safeText(u.activeTitle)}</div>` : ''}
+                    <strong>${memberLink(u.id, u.name,false)}</strong>
+
                   </div>
                 </td>
                 <td style="padding:10px;">${safeText(u.role)} ${safeText(u.grade || u.subject || '')}</td>
@@ -1859,6 +1928,7 @@ function renderAdmin(box) {
                 </td>
                 <td style="padding:10px;display:flex;gap:5px;flex-wrap:wrap;">
                   <button class="btn-secondary" style="padding:6px 9px;" onclick="openAdminEditUserModal('${u.id}')">Tahrirlash</button>
+                  <button class="btn-secondary" onclick="openAwardManager('${u.id}')">Mukofotlar</button>
                   ${u.role === 'student' ? `
                     <button class="btn-secondary" style="padding:6px 9px;" onclick="openAdminPointsModal('${u.id}')">Ball</button>
                     <button class="btn-gold" style="padding:6px 9px;" onclick="openAdminGrantCertModal('${u.id}')">+Sertifikat</button>
@@ -1901,7 +1971,7 @@ function renderAdmin(box) {
             </div>
             <div style="display:flex;gap:6px;">
               <button class="btn-secondary" onclick="openCertPdfModal('${c.id}')">Ko'rish</button>
-              <button class="btn-accent" onclick="adminDeleteCert('${c.id}')">Bekor qilish</button>
+              <button class="btn-accent" onclick="confirmAwardRemoval('${c.studentId}','${c.id}',true)">Sertifikatni bekor qilish</button>
             </div>
           </div>
         `).join("")}
@@ -1975,27 +2045,121 @@ function openAdminEditUserModal(uid) {
 }
 
 
-function openAdminPointsModal(uid) {
-  const u = DB.users.find(x => x.id === uid);
-  if (!u) return;
-  openModal(`
-    <h3 style="color:var(--text);margin-bottom:8px;">Ballarni Boshqarish: ${safeText(u.name)}</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Hozirgi balans: <strong>${u.points} ball</strong></p>
-    <div class="form-group"><label>Qo'shish (+) yoki ayirish (-) miqdori</label><input type="number" id="admPtsDelta" value="200" /></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
-      <button class="btn-primary" style="width:auto;margin:0;" onclick="applyAdminPoints('${u.id}')">Qo'llash</button>
-    </div>
-  `);
+function adminTarget(id) {
+  if (currentUser?.role !== "admin") return null;
+  return DB.users.find(u=>u.id===id);
 }
 
+function openAwardManager(id) {
+  const user = adminTarget(id);
+  if (!user) return;
+  const items = STORE_CATALOG.filter(i=>i.type==="frame" || i.type==="title");
+  const available = items.filter(i=>!user.owned.includes(i.id));
+  const certificates = DB.certificates.filter(c=>c.studentId===id);
+  function row(item, certificate=false) {
+    const active = item.type==="frame" ? user.activeFrame===item.gifKey : user.activeTitle===item.name;
+    return `<div class="award-record"><div>${safeText(item.title || item.name)}
+      <small>${certificate ? safeText(item.date) : active ? "Profilda faol" : "Olingan"}</small></div>
+      <button class="remove-item" data-id="${safeText(item.id)}" onclick="confirmAwardRemoval('${id}',this.dataset.id,${certificate})">Olib tashlash</button></div>`;
+  }
+  openModal(`<div class="manager">
+    <header><h2>Mukofotlar</h2><button type="button" aria-label="Yopish" onclick="closeModal()">×</button></header>
+    ${memberIdentity(user)}
+    ${[["frame","Ramkalar"],["title","Unvonlar"]].map(([kind,name])=>{
+      const owned = items.filter(i=>i.type===kind && user.owned.includes(i.id));
+      return `<h3>${name} (${owned.length})</h3>${owned.map(item=>row(item)).join("") || '<p>Hozircha yo‘q.</p>'}`;
+    }).join("")}
+    <h3>Sertifikatlar (${certificates.length})</h3>
+    ${certificates.map(c=>row(c,true)).join("") || '<p>Hozircha yo‘q.</p>'}
+    ${available.length ? `<label>Ramka yoki unvon berish
+      <select id="grantReward">${available.map(item=>`<option value="${safeText(item.id)}">${item.type==="frame"?"Ramka":"Unvon"} · ${safeText(item.name)}</option>`).join("")}</select></label>
+      <button class="btn-primary" onclick="changeAward('${id}','grant',formValue('grantReward'))">Bepul berish</button>` : ""}
+    ${user.role==="student" ? `<button class="btn-secondary" onclick="openAdminGrantCertModal('${id}')">Sertifikat berish</button>` : ""}
+  </div>`);
+}
+
+function confirmAwardRemoval(id, itemId, certificate) {
+  const user = adminTarget(id);
+  if (!user) return;
+  const item = certificate ? DB.certificates.find(c=>c.id===itemId && c.studentId===id)
+    : STORE_CATALOG.find(item=>item.id===itemId && user.owned.includes(item.id));
+  if (!item) return;
+  openModal(`<div class="manager"><h2>Mukofot olib tashlansinmi?</h2>
+    <p>${safeText(user.name)} · @${safeText(user.login)}</p>
+    <strong>${safeText(item.name || item.title)} ${certificate ? " · "+safeText(item.date) : ""}</strong>
+    <p>${certificate ? "Sertifikatning tasdiqlash havolasi ham bekor qilinadi." : "Faol bo‘lsa, profildan ham olib tashlanadi."} Ball qaytarilmaydi.</p>
+    <div class="manager-actions"><button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
+    <button class="btn-accent" data-item="${safeText(itemId)}" onclick="changeAward('${id}','${certificate?"revoke_certificate":"revoke"}',this.dataset.item)">Olib tashlash</button></div></div>`);
+}
+
+function openAdminPointsModal(id) {
+  const user = adminTarget(id);
+  if (!user || user.role!=="student") return;
+  openModal(`<div class="manager">
+    <header><h2>Ball boshqaruvi</h2><button aria-label="Yopish" onclick="closeModal()">×</button></header>
+    ${memberIdentity(user)}
+    <dl class="admin-counts"><div><dt>Balans</dt><dd>${user.points}</dd></div><div><dt>Umumiy</dt><dd>${getTotalEarnedPoints(user)}</dd></div><div><dt>Haftalik</dt><dd>${user.weeklyPoints}</dd></div></dl>
+    <form onsubmit="event.preventDefault();applyAdminPoints('${id}')">
+      <label>Amal<select id="pointAction"><option value="add">Ball qo‘shish</option><option value="subtract">Ball ayirish</option></select></label>
+      <label>Ball miqdori<input id="admPtsDelta" type="number" inputmode="numeric" min="1" max="100000" step="1" required></label>
+      <label>Izoh (ixtiyoriy)<input id="pointNote" maxlength="180" placeholder="Masalan, olimpiada natijasi"></label>
+      <button class="btn-primary">Saqlash</button>
+    </form>
+    <button class="btn-secondary" onclick="showPointHistory('${id}')">Ballar tarixi</button>
+    <button class="remove-item" onclick="confirmPointsReset('${id}')">Nolga tushirish…</button>
+  </div>`);
+}
+
+function confirmPointsReset(id) {
+  const user = adminTarget(id);
+  if (!user || user.role!=="student") return;
+  openModal(`<form class="manager" id="resetPoints">
+    <h2>Ballni nolga tushirish</h2>
+    <p>${safeText(user.name)} · @${safeText(user.login)}</p>
+    <label class="reset-choice"><input type="radio" name="scope" value="balance" required>
+      <span>Faqat balans (${user.points} ball)<small>Umumiy va haftalik reyting saqlanadi.</small></span></label>
+    <label class="reset-choice"><input type="radio" name="scope" value="all" required>
+      <span>Balans va ikkala reyting<small>Umumiy ${getTotalEarnedPoints(user)} ball, haftalik ${user.weeklyPoints} ball ham nolga tushadi.</small></span></label>
+    <p>Test natijalari va mukofotlar saqlanadi.</p>
+    <div class="manager-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
+      <button class="btn-accent">Nolga tushirish</button></div>
+  </form>`);
+  const form = document.getElementById("resetPoints");
+  form.onsubmit = event => {
+    event.preventDefault();
+    const include = form.elements.scope.value==="all";
+    return change(()=>rpc("admin_reset_points",{target:id,include_ranking:include,
+      expected_balance:user.points,expected_week:user.weeklyPoints,expected_spent:user.spentPoints}),
+      {message:"Ballar yangilandi."});
+  };
+}
+
+async function showPointHistory(id) {
+  const user = adminTarget(id);
+  if (!user) return;
+  openModal(`<div class="manager"><header><h2>Oxirgi 30 ta amal</h2><button aria-label="Yopish" onclick="closeModal()">×</button></header>
+    ${memberIdentity(user)}<section id="pointHistory">Yuklanmoqda…</section>
+    <button class="btn-secondary" onclick="openAdminPointsModal('${id}')">Orqaga</button></div>`);
+  const area = document.getElementById("pointHistory");
+  try {
+    const rows = await checked(client.from("point_events").select("delta,created_at,reason")
+      .eq("user_id",id).order("created_at",{ascending:false}).limit(30));
+    if (!area.isConnected) return;
+    area.innerHTML = rows.map(row=>{
+      const reward = STORE_CATALOG.find(i=>row.reason==="reward:"+i.id);
+      const label = reward ? reward.name : row.reason.startsWith("m_") ? "Kunlik topshiriq" : row.reason;
+      return `<div class="award-record"><div>${safeText(label)}<small>${safeText(new Date(row.created_at).toLocaleString("uz-UZ"))}</small></div>
+        <strong>${row.delta>0?"+":""}${row.delta}</strong></div>`;
+    }).join("") || "<p>Hali amal yo‘q.</p>";
+  } catch { area.textContent = "Tarixni yuklab bo‘lmadi."; }
+}
 
 function openAdminGrantCertModal(uid) {
   const u = DB.users.find(x => x.id === uid);
   const certs = STORE_CATALOG.filter(i => i.type === "certificate");
   openModal(`
     <h3 style="color:var(--text);margin-bottom:8px;">Sertifikat Taqdim Etish</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">O'quvchi: <strong>${memberLink(u.id, u.name)}</strong> (${safeText(u.grade)})</p>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">O'quvchi: <strong>${memberLink(u.id, u.name,false)}</strong> (${safeText(u.grade)})</p>
     <div class="form-group"><label>Sertifikat turini tanlang</label>
       <select id="admCertSelect">
         ${certs.map(c => `<option value="${c.id}">${safeText(c.name)}</option>`).join("")}
@@ -2050,10 +2214,12 @@ function confirmResetWeekly() {
 
 
 function confirmDeleteUser(uid) {
-  const uname=DB.users.find(u=>u.id===uid)?.name || "";
+  const user = adminTarget(uid);
+  if (!user || user.role==="admin" || user.id===currentUser.id) return;
+  const uname = user.name+" (@"+user.login+")";
   openModal(`
     <h3 style="color:var(--accent);margin-bottom:8px;">Foydalanuvchini O'chirish</h3>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;"><strong>${safeText(uname)}</strong> hisobini tizimdan butunlay o'chirmoqchimisiz?</p>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px;"><strong>${safeText(uname)}</strong> hisobini o‘chirasizmi? Ballari, mukofotlari, sertifikatlari va topshirgan ishlari ham o‘chadi. Buni ortga qaytarib bo‘lmaydi.</p>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
       <button class="btn-accent" onclick="executeDeleteUser('${uid}')">O'chirish</button>

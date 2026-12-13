@@ -12,7 +12,7 @@ async function groupEditor(id=null) {
     <label class="form-group">Guruh username’i<input name="handle" placeholder="masalan, fizika_9" autocapitalize="none" spellcheck="false" pattern="@?[A-Za-z][A-Za-z0-9_]{3,31}" value="${safeText(room?.username||"")}" required><small>4–32 belgi. Lotin harfi bilan boshlang.</small></label>
     ${id?'<section class="group-inbox"><h4>Qo‘shilish so‘rovlari</h4><div data-inbox aria-live="polite">Yuklanmoqda…</div></section>':""}
     <fieldset><legend>A’zolarni tanlash</legend><input type="search" data-filter placeholder="Ism, familiya yoki sinf" aria-label="O‘quvchilarni qidirish">
-    <div class="group-picks">${students.map(u=>`<label><input type="checkbox" name="student" value="${safeText(u.id)}"><span>${safeText(u.name)}<small>${safeText(u.grade||"Sinf belgilanmagan")}</small></span></label>`).join("")||"Qo‘shish uchun foydalanuvchi yo‘q."}</div></fieldset>
+    <div class="group-picks">${students.map(u=>`<label><input type="checkbox" name="student" value="${safeText(u.id)}"><span>${memberIdentity(u)}<small>${safeText(u.grade||"Sinf belgilanmagan")}</small></span></label>`).join("")||"Qo‘shish uchun foydalanuvchi yo‘q."}</div></fieldset>
     <div class="member-actions"><button type="button" class="btn-secondary" onclick="closeModal()">Yopish</button><button class="btn-primary">${id?"Saqlash":"Guruh yaratish"}</button></div></form>`);
   const form=document.getElementById("groupEditor");
   form.querySelector("[data-filter]").oninput=e=>form.querySelectorAll(".group-picks label").forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
@@ -29,7 +29,7 @@ async function groupEditor(id=null) {
     const rows=await checked(client.from("group_requests").select("user_id").eq("room_id",id).order("created_at"));
     inbox.innerHTML=rows.map(r=>{
       const u=DB.users.find(u=>u.id===r.user_id);
-      return `<div class="group-request"><span>${safeText(u?.name||"Foydalanuvchi")} · ${safeText(u?.grade||u?.subject||"")}</span><button type="button" data-user="${safeText(r.user_id)}" value="accept">Qabul qilish</button><button type="button" data-user="${safeText(r.user_id)}" value="reject">Rad etish</button></div>`;
+      return `<div class="group-request"><span>${u ? memberIdentity(u) : "Foydalanuvchi"} · ${safeText(u?.grade||u?.subject||"")}</span><button type="button" data-user="${safeText(r.user_id)}" value="accept">Qabul qilish</button><button type="button" data-user="${safeText(r.user_id)}" value="reject">Rad etish</button></div>`;
     }).join("")||"Hozircha so‘rov yo‘q.";
     inbox.onclick=async e=>{
       const b=e.target.closest("button[data-user]");if(!b||b.disabled)return;

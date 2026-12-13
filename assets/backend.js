@@ -72,13 +72,13 @@ async function loadSnapshot(actor) {
   for(const r of rewards){
     const existing=STORE_CATALOG.find(i=>i.id===r.id);
     if(existing) existing.price=r.price;
-    else STORE_CATALOG.push({id:r.id,type:r.kind,name:r.title,price:r.price,desc:"",gifKey:""});
+    else STORE_CATALOG.push({id:r.id,type:r.kind,name:r.title,price:r.price,desc:"",gifKey:r.kind==="frame" ? r.id.replace(/^fr_/,"") : ""});
   }
   DB={users:userRows,rooms:rooms.map(r=>({...r,type:r.kind,desc:r.description,creatorId:r.creator_id,creator:uid(r.creator_id)?.name||"IlmNuri",
     members:members.filter(m=>m.room_id===r.id).map(m=>m.user_id)})),messages,
     tasks:tasks.map(t=>({...t,desc:t.body,maxPoints:t.max_points,teacherId:t.teacher_id,teacherName:uid(t.teacher_id)?.name,
       submissions:subs.filter(s=>s.task_id===t.id).map(s=>({...s,grade:s.score,answer:s.body,studentId:s.student_id,studentName:uid(s.student_id)?.name}))})),
-    announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name,date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
+    announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name||"Sobiq foydalanuvchi",date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
     certificates:certs.map(c=>({...c,studentId:c.student_id,studentName:uid(c.student_id)?.name,grade:uid(c.student_id)?.grade,date:c.created_at.slice(0,10)})),
     customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name,questions:quizQuestions.get(t.id)||[]}))};
   mergePendingChatMessages();
@@ -143,7 +143,7 @@ async function openChatSettings(){
       ${toggles.map(([id,label,desc,key,path])=>`<label class="cps-row" for="${id}"><span class="cps-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><span class="cps-copy"><strong>${label}</strong><small>${desc}</small></span><span class="cps-switch"><input id="${id}" type="checkbox" ${chatPrivacy[key]?"checked":""}><span></span></span></label>`).join("")}</div>
       <div class="cps-label">XAVFSIZLIK</div>
       <div class="cps-panel"><div class="cps-block-header"><strong>Bloklangan foydalanuvchilar</strong><span>${chatBlocks.length}</span></div>
-      ${chatBlocks.map(id=>`<div class="cps-block-user"><span>${safeText(DB.users.find(u=>u.id===id)?.name||"Foydalanuvchi")}</span><button class="btn-secondary" type="button" data-id="${safeText(id)}" onclick="setChatBlock(this.dataset.id,false,true)">Blokdan chiqarish</button></div>`).join("")||'<p class="cps-empty">Bloklangan foydalanuvchilar yo‘q.</p>'}
+      ${chatBlocks.map(id=>`<div class="cps-block-user"><span>${memberLink(id,"Foydalanuvchi")}</span><button class="btn-secondary" type="button" data-id="${safeText(id)}" onclick="setChatBlock(this.dataset.id,false,true)">Blokdan chiqarish</button></div>`).join("")||'<p class="cps-empty">Bloklangan foydalanuvchilar yo‘q.</p>'}
       <button type="button" class="cps-block-action" onclick="openChatBlockPicker()">＋ Foydalanuvchini bloklash</button></div>
       <button class="btn-primary cps-save" type="submit">O‘zgarishlarni saqlash</button>
     </form></section>`);
@@ -161,7 +161,7 @@ function openChatBlockPicker(){
 }
 function filterChatBlockUsers(value){
   const q=value.trim().toLocaleLowerCase();
-  document.getElementById("chatBlockUsers").innerHTML=DB.users.filter(u=>u.id!==sessionId&&!chatBlocks.includes(u.id)&&((u.name||"")+" "+(u.login||"")).toLocaleLowerCase().includes(q)).slice(0,100).map(u=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0"><span>${safeText(u.name)}</span><button class="btn-secondary" type="button" data-id="${safeText(u.id)}" onclick="setChatBlock(this.dataset.id,true,true)">Bloklash</button></div>`).join("")||"<p>Foydalanuvchi topilmadi.</p>";
+  document.getElementById("chatBlockUsers").innerHTML=DB.users.filter(u=>u.id!==sessionId&&!chatBlocks.includes(u.id)&&((u.name||"")+" "+(u.login||"")).toLocaleLowerCase().includes(q)).slice(0,100).map(u=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0"><span>${memberIdentity(u)}</span><button class="btn-secondary" type="button" data-id="${safeText(u.id)}" onclick="setChatBlock(this.dataset.id,true,true)">Bloklash</button></div>`).join("")||"<p>Foydalanuvchi topilmadi.</p>";
 }
 async function setChatBlock(id,block,settings=false){
   if(block&&!confirm("Bu foydalanuvchini bloklaysizmi? Shaxsiy xabarlar ikkala tomonda cheklanadi."))return;
@@ -435,7 +435,7 @@ setInterval(async()=>{
     updateTopbar();
     window.deliverAnnouncements?.();
     if(currentView==="chats")refreshChatDOM();
-    else if(!document.activeElement?.matches("input,select,textarea")&&["ranking","dashboard","admin","announcements"].includes(currentView))await navigate(currentView);
+    else if(!document.activeElement?.matches("input,select,textarea")&&["ranking","dashboard","admin","announcements","profile","store","insights"].includes(currentView))await navigate(currentView);
   }catch{}
 },15000);
 function claimMission(id){return change(()=>rpc("classic_claim",{mission:id.split("_")[1]}),{message:"Missiya saqlandi."});}
@@ -517,8 +517,12 @@ function createConversation(type,name,description,peer=null){
 }
 function createRoom(){const n=formValue("newRoomName");if(n)return createConversation(formValue("newRoomType"),n,formValue("newRoomDesc"));}
 async function startDirectChat(id){const other=DB.users.find(u=>u.id===id);if(other&&await maySendDirect(id))return createConversation("direct",currentUser.name+" & "+other.name,"Shaxsiy suhbat",id);}
-function createTask(){return change(()=>add("tasks",{title:formValue("taskTitle"),body:formValue("taskDesc"),subject:formValue("taskSubj"),
-  max_points:Math.max(1,Math.min(60,Number(formValue("taskMax"))||60)),deadline:formValue("taskDate")||null,teacher_id:sessionId,grade:""}));}
+function createTask(id=""){
+  const data={title:formValue("taskTitle"),body:formValue("taskDesc"),deadline:formValue("taskDate")||null};
+  if(!data.title||!data.body)return notify("Sarlavha va vazifa shartini kiriting.");
+  if(id)return change(()=>edit("tasks",id,data));
+  return change(()=>add("tasks",{...data,subject:formValue("taskSubj"),max_points:Number(formValue("taskMax")),teacher_id:sessionId,grade:formValue("taskGrade")}));
+}
 function submitTask(id){const answer=formValue("ans_"+id);if(!answer)return;
   return change(async()=>{await add("submissions",{task_id:id,student_id:sessionId,body:answer});localStorage.removeItem(taskDraftKey(id));});
 }
@@ -552,13 +556,31 @@ function saveAnn(id){const record={title:formValue("annTitle"),body:formValue("a
 function deleteAnn(id){return change(()=>removeRow("announcements",id));}
 function markCertDelivered(id){return change(()=>rpc("classic_deliver",{target:id}));}
 function adminDeleteRoom(id){return change(()=>removeRow("rooms",id));}
-function adminDeleteCert(id){return change(()=>removeRow("certificates",id));}
+function changeAward(target, action_name, item) {
+  if (!adminTarget(target)) return;
+  return change(()=>rpc("admin_award",{target,action_name,item}), {
+    message:action_name==="grant" ? "Mukofot berildi." : "Mukofot olib tashlandi.",
+    after:async()=>{
+      await navigate(currentView);
+      if (currentView==="admin") openAwardManager(target);
+    }
+  });
+}
 function adminDeleteTask(id){return change(()=>removeRow("tasks",id));}
 function executeResetWeekly(){return change(()=>rpc("classic_reset_week",{}));}
 function executeDeleteUser(id){return change(()=>rpc("classic_delete_user",{target:id}));}
 function adminSaveUserEdit(id){return change(()=>rpc("classic_admin_edit",{target:id,display_name:formValue("admEdName"),handle:formValue("admEdLogin"),
  school_grade:document.getElementById("admEdGrade")?.value||"",school_subject:document.getElementById("admEdSubj")?.value||""}));}
-function applyAdminPoints(id){return change(()=>rpc("adjust_points",{target:id,amount:Number(formValue("admPtsDelta")),explanation:"Admin paneli"}));}
+function applyAdminPoints(id) {
+  const user = adminTarget(id);
+  if (!user || user.role!=="student") return;
+  const value = Number(formValue("admPtsDelta"));
+  if (!Number.isInteger(value) || value<1 || value>100000) return notify("1 dan 100 000 gacha butun ball kiriting.","error");
+  const amount = formValue("pointAction")==="subtract" ? -value : value;
+  if (user.points+amount<0) return notify("Balansda yetarli ball yo‘q.","error");
+  const explanation = formValue("pointNote") || (amount>0 ? "Admin ball qo‘shdi" : "Admin ball ayirdi");
+  return change(()=>rpc("adjust_points",{target:id,amount,explanation}),{message:"Ballar yangilandi."});
+}
 function adminGrantCert(id){const item=STORE_CATALOG.find(i=>i.id===formValue("admCertSelect"));
   if(item)return change(()=>add("certificates",{student_id:id,title:item.name,issued_by:sessionId,delivered:true}));
 }

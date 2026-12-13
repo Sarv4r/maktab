@@ -357,3 +357,30 @@ body,#appScreen {background:var(--bg)}
   #appScreen #mainContent .overview .home-shortcuts button:hover {border-color:var(--border);box-shadow:0 4px 12px #152b3010}
   #appScreen .topbar :is(.mos-tool-btn,.menu-toggle):hover,#appScreen #themeToggleBtn:hover {background:var(--mint);color:var(--teal)}
 }
+
+/* Shared identities and staff tools */
+.member-identity,.welcome-person{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;vertical-align:middle}
+.identity-copy,.welcome-person>div{min-width:0;overflow-wrap:anywhere}
+.identity-copy{display:block;text-align:inherit}
+.member-identity .member-avatar{flex:none}
+.member-avatar.frame_blue{outline:3px double #478eff;outline-offset:1px}
+.earned-title,.ilm-room-copy .earned-title{display:block;width:fit-content;max-width:100%;padding:2px 7px;margin-top:3px;border:1px solid #d4983859;border-radius:10px;background:#e8ad4224;color:inherit;font:600 11px/1.35 system-ui;white-space:normal;overflow-wrap:anywhere}
+.ilm-medal-name{height:auto;min-height:3em}
+.ilm-medal-name .member-name{display:block;max-width:100%;margin:auto}
+.ilm-medal-name .identity-copy,.ilm-room-copy .earned-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ilm-medal-name .earned-title{margin-inline:auto;font-size:10px}
+.manager{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;color:var(--text);overflow-wrap:anywhere}
+.manager header,.award-record,.manager-actions,.admin-counts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.manager header button{border:0;border-radius:50%;width:36px;height:36px;background:var(--bg);font-size:22px;color:inherit}
+.manager h2{font-size:19px}.manager h3{font-size:15px;margin-top:8px}
+.manager label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.manager :is(select,input,textarea){min-width:0;max-width:100%}
+.manager p,.award-record small{display:block;color:var(--muted);font-size:13px;line-height:1.5}
+.award-record{padding-block:9px;border-bottom:1px solid var(--border-soft);font-size:14px;flex-wrap:wrap}
+.award-record>div{min-width:0;max-width:100%}
+.manager-actions,.admin-counts{flex-wrap:wrap;margin-block:10px}
+.manager-actions button{flex:1 1 auto;width:auto;margin:0}
+.remove-item{padding:10px 12px;color:#ac2837;background:#ffebed;border-radius:12px;border:0;font-weight:600}
+.manager .reset-choice,.admin-counts{padding:12px;background:var(--bg);border-radius:14px}
+.manager .reset-choice input{width:18px;height:18px}
+.manage-awards{width:100%;margin:10px 0}

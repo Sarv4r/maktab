@@ -1,0 +1,30 @@
+#adminPortal {display:block;overflow:auto;height:auto;min-height:100dvh;background:radial-gradient(ellipse at 12% 0,#c9ede5,transparent 48%),#f4f7fa;color:#173444}
+#adminPortal [hidden]{display:none!important}
+.portal-bar,#mainContent{width:min(1180px,94%);margin:auto}
+.portal-bar,.portal-bar a{display:flex;align-items:center;gap:10px}
+.portal-bar{justify-content:space-between;padding:20px 0}
+.portal-bar a{font-size:22px;font-weight:800;text-decoration:none;color:inherit}
+.portal-bar small{font-size:10px;letter-spacing:1.8px;color:#155f58;border:1px solid #40938655;padding:6px 10px;border-radius:20px}
+#gate{width:min(410px,92%);margin:12vh auto;padding:32px 24px;text-align:center;background:#ffffffec;border-radius:26px;box-shadow:0 24px 62px #16354a16;border-top:4px solid #cfa55d}
+#gate img,.portal-bar img{border-radius:25%}
+#gate h1{font-size:25px;margin:16px 0 10px}
+#gate p{font-size:15px;line-height:1.6;color:#506579}
+#gate a{display:block;margin-top:22px;text-decoration:none}
+#adminPortal #mainContent{padding:0 0 48px;overflow-wrap:anywhere}
+#mainContent .ilm-page-head{background:#153b43;color:white;border-radius:22px;padding:22px;display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
+#mainContent .ilm-page-head :is(h2,p){color:white}
+#mainContent .card{border-radius:18px;background:#fff;margin-bottom:16px}
+#mainContent .card div{min-width:0}
+#mainContent button{min-height:40px}
+@media(max-width:850px){
+#mainContent :is(table,tbody,tr,td){display:block;min-width:0!important}
+#mainContent thead{display:none}
+#mainContent tbody tr{display:grid;grid-template-columns:1fr 1fr;padding:12px 0}
+#mainContent td{padding:6px!important}
+#mainContent td:is(:first-child,:last-child){grid-column:1/-1}
+#mainContent td:nth-child(4)::before{content:"Balans / jami ";color:var(--muted)}
+#mainContent td button:not(.member-name,.member-avatar){flex:1 1 42%}
+#mainContent .grid-3{grid-template-columns:1fr}
+#mainContent .card div[style*="display:flex"]{flex-wrap:wrap}
+#mainContent .ilm-page-head button{flex:auto}
+}

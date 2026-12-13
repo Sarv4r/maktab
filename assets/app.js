@@ -258,6 +258,10 @@ function switchAuthTab(tab) {
 
 
 function enterApp() {
+  if(currentUser?.role==="admin" && new URLSearchParams(location.search).get("admin")==="1"){
+    location.replace("./admin/");
+    return;
+  }
   queueMicrotask(() => window.openPendingAnnouncements?.());
   document.getElementById("authScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.remove("hidden");
@@ -1664,7 +1668,7 @@ function openEditProfileModal() {
 
 /* ================= PDF SERTIFIKAT MODAL ================= */
 function certificateVerifyUrl(id) {
-  const url = new URL("./", location.href);
+  const url = new URL("./", document.baseURI);
   url.searchParams.set("verify", id);
   return url.href;
 }
@@ -1825,6 +1829,7 @@ function filterAdminUsers(input) {
 }
 
 function renderAdmin(box) {
+  if (currentUser?.role!=="admin" || currentUser.banned) return box.replaceChildren();
   const studentsCount = DB.users.filter(u => u.role === "student").length;
   const teachersCount = DB.users.filter(u => u.role === "teacher" || u.role === "homeroom").length;
   const bannedCount = DB.users.filter(u => u.banned).length;
@@ -1845,6 +1850,7 @@ function renderAdmin(box) {
         <p class="page-sub" style="margin:0;">Barcha foydalanuvchilar, ballar va tizim boshqaruvi</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${document.getElementById("adminPortal")?"":'<a class="btn-secondary" href="./admin/" target="_blank" rel="noopener">Alohida panel ↗</a>'}
         <button class="btn-secondary" onclick="manualCloudPull()">Yangilash</button>
         <button class="btn-gold" onclick="openAdminCreateUserModal()">+ Yangi Foydalanuvchi</button>
         <button class="btn-primary" style="width:auto;margin:0;" onclick="openAdminBroadcastModal()">Ommaviy E'lon</button>

@@ -688,7 +688,7 @@ function chatMentionText(value){
 
 const regSubject = document.getElementById("regSubject");
 const regRole = document.getElementById("regRole");
-for (const subject of SUBJECTS) regSubject.add(new Option(subject, subject));
+if(regSubject) for (const subject of SUBJECTS) regSubject.add(new Option(subject, subject));
 function syncRegistrationSubject() {
   const visible = regRole.value === "teacher";
   document.getElementById("regClassWrap").classList.toggle("hidden", visible);
@@ -697,7 +697,10 @@ function syncRegistrationSubject() {
   regSubject.required = visible;
   document.getElementById("regSubjectWrap").classList.toggle("hidden", !visible);
 }
+if(regRole){
 regRole.addEventListener("change", syncRegistrationSubject);
 regRole.form.addEventListener("reset", () => queueMicrotask(syncRegistrationSubject));
 window.addEventListener("pageshow", syncRegistrationSubject);
 syncRegistrationSubject();
+
+}

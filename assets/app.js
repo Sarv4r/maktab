@@ -38,23 +38,143 @@ const SUBJECTS = [
 ];
 
 const STORE_CATALOG = [
-  { id: "cert_gold_honor", type: "certificate", name: "Oltin Faxriy Yorliq", price: 1200, tier: "Oltin Daraja", desc: "Maktab miqyosidagi eng yuqori natija uchun muhr uchun joy ajratilgan PDF sertifikat" },
-  { id: "cert_olympiad_master", type: "certificate", name: "Fan Olimpiadasi G'olibi Diplomi", price: 1200, tier: "Maxsus Diplom", desc: "Aniq va tabiiy fanlardan yuqori natija ko'rsatgan o'quvchi uchun rasmiy PDF diplom" },
-  { id: "cert_director_award", type: "certificate", name: "Maktab Direktori Tashakkurnomasi", price: 1200, tier: "Oliy Maqom", desc: "Maktab hayotidagi faollik uchun imzo uchun joy ajratilgan PDF hujjat" },
-  { id: "cert_grand_scholar", type: "certificate", name: "Yilning Eng Yaxshi Bilimdoni", price: 1200, tier: "Grand Sertifikat", desc: "1200+ ball to'plagan mutlaq yetakchi o'quvchi uchun maxsus PDF sertifikat" },
-
-  { id: "fr_gif_emerald", type: "frame", gifKey: "gif_emerald", name: "Zumrad", price: 200, desc: "To‘q yashil va kumush hoshiyalar." },
-  { id: "fr_gif_lightning", type: "frame", gifKey: "gif_lightning", name: "Safir", price: 320, desc: "Ko‘k emal va nafis ichki chiziq." },
-  { id: "fr_gif_crown", type: "frame", gifKey: "gif_crown", name: "Zarhal", price: 450, desc: "Ikki qator zarhal hoshiya." },
-  { id: "fr_gif_fire", type: "frame", gifKey: "gif_fire", name: "Bronza", price: 600, desc: "Mis va bronza rangli hoshiya." },
-  { id: "fr_gif_galaxy", type: "frame", gifKey: "gif_galaxy", name: "Ametist", price: 750, desc: "Binafsha emal, och kumush qirra." },
-  { id: "fr_gif_diamond", type: "frame", gifKey: "gif_diamond", name: "Platina", price: 1000, desc: "Grafit va platina rangli qo‘sh hoshiya." },
-
-  { id: "ti_1", type: "title", name: "Yosh Tadqiqotchi", price: 120, desc: "Ismingiz yonida ko'rinadigan maxsus unvon" },
-  { id: "ti_2", type: "title", name: "Aniq Fanlar Ustasi", price: 220, desc: "Matematika va fizika bilimdonlari unvoni" },
-  { id: "ti_3", type: "title", name: "Sinf Sardori", price: 320, desc: "Guruh va sinf yetakchisi maqomi" },
-  { id: "ti_4", type: "title", name: "Maktab Faxri", price: 500, desc: "Maktab reytingi yulduzi unvoni" },
-  { id: "ti_5", type: "title", name: "IlmNuri Afsonasi", price: 900, desc: "Eng kamyob oliy darajadagi unvon" }
+  {
+    "id": "diploma_1",
+    "type": "certificate",
+    "name": "“Ilm nuri” bilimdoni",
+    "price": 1200
+  },
+  {
+    "id": "diploma_2",
+    "type": "certificate",
+    "name": "IlmNuri Afsonasi",
+    "price": 1500
+  },
+  {
+    "id": "diploma_3",
+    "type": "certificate",
+    "name": "IlmNuri Master",
+    "price": 2000
+  },
+  {
+    "id": "fr_ring_steel",
+    "type": "frame",
+    "name": "Po‘lat",
+    "price": 200,
+    "gifKey": "ring_steel"
+  },
+  {
+    "id": "fr_ring_jade",
+    "type": "frame",
+    "name": "Nefrit",
+    "price": 350,
+    "gifKey": "ring_jade"
+  },
+  {
+    "id": "fr_ring_azure",
+    "type": "frame",
+    "name": "Lojuvard",
+    "price": 500,
+    "gifKey": "ring_azure"
+  },
+  {
+    "id": "fr_ring_amber",
+    "type": "frame",
+    "name": "Qahrabo",
+    "price": 650,
+    "gifKey": "ring_amber"
+  },
+  {
+    "id": "fr_ring_violet",
+    "type": "frame",
+    "name": "Binafsha billur",
+    "price": 800,
+    "gifKey": "ring_violet"
+  },
+  {
+    "id": "fr_ring_ruby",
+    "type": "frame",
+    "name": "Yoqut",
+    "price": 950,
+    "gifKey": "ring_ruby"
+  },
+  {
+    "id": "fr_ring_ice",
+    "type": "frame",
+    "name": "Muz kristali",
+    "price": 1100,
+    "gifKey": "ring_ice"
+  },
+  {
+    "id": "fr_ring_onyx",
+    "type": "frame",
+    "name": "Oltin oniks",
+    "price": 1200,
+    "gifKey": "ring_onyx"
+  },
+  {
+    "id": "ti_1",
+    "type": "title",
+    "name": "Yosh Tadqiqotchi",
+    "price": 400
+  },
+  {
+    "id": "ti_ziyo",
+    "type": "title",
+    "name": "Ziyo sohibi",
+    "price": 550
+  },
+  {
+    "id": "ti_mentor",
+    "type": "title",
+    "name": "Bilim sardori",
+    "price": 700
+  },
+  {
+    "id": "title_star",
+    "type": "title",
+    "name": "IlmNuri yulduzi",
+    "price": 850
+  },
+  {
+    "id": "ti_master",
+    "type": "title",
+    "name": "Master",
+    "price": 1000
+  },
+  {
+    "id": "ti_5",
+    "type": "title",
+    "name": "IlmNuri Afsonasi",
+    "price": 1200
+  },
+  {
+    "id": "ti_legend",
+    "type": "title",
+    "name": "Legend (Afsona)",
+    "price": 1500
+  },
+  {
+    "id": "mission_collection",
+    "type": "title",
+    "name": "Kolleksioner",
+    "price": 0,
+    "mission": true
+  },
+  {
+    "id": "mission_tests",
+    "type": "title",
+    "name": "Katta usta",
+    "price": 0,
+    "mission": true
+  },
+  {
+    "id": "mission_elite",
+    "type": "title",
+    "name": "Elite",
+    "price": 0,
+    "mission": true
+  }
 ];
 
 const AI_TOPICS = [
@@ -134,7 +254,7 @@ function safeText(value) {
 }
 
 function memberTitle(user) {
-  return user?.activeTitle ? `<span class="earned-title">${safeText(user.activeTitle)}</span>` : "";
+  return user?.activeTitle ? `<span class="earned-title ${user.activeTitle==="Legend (Afsona)"?"legend-badge":""}">${safeText(user.activeTitle)}</span>` : "";
 }
 
 function memberIdentity(user, includeAvatar = true) {
@@ -183,7 +303,7 @@ function openMember(id) {
   const info = [...profileFields, ...extraProfileFields].filter(([key]) => values[key]);
   const role = {student:"O‘quvchi",teacher:"O‘qituvchi",homeroom:"Sinf rahbari",admin:"Administrator"}[u.role];
   openModal(`<header class="member-head">${renderAvatarHTML(u,64,24,false)}<div><h2>${safeText(u.name)}</h2>
-    <p>${[role,u.grade,u.subject,u.activeTitle].filter(Boolean).map(safeText).join(" · ")}</p></div></header>
+    <p>${[role,u.grade,u.subject].filter(Boolean).map(safeText).join(" · ")}</p>${memberTitle(u)}</div></header>
     <dl class="member-stats"><div><dt>Ball</dt><dd>${Number(u.points)||0}</dd></div><div><dt>Yechilgan testlar</dt><dd>${u.solvedTests?.length||0}</dd></div></dl>
     ${info.length ? `<dl class="member-info">${info.map(([k,l]) => `<div><dt>${l}</dt><dd>${safeText(values[k])}</dd></div>`).join("")}</dl>` : ""}
     <div id="memberAwards" aria-live="polite">Mukofotlar yuklanmoqda…</div>
@@ -294,6 +414,7 @@ function updateTopbar() {
   }
   document.getElementById("topUserSub").textContent = sub;
   document.getElementById("topRoleBadge").textContent = roleTxt;
+  document.getElementById("topRoleBadge").classList.toggle("legend-badge",roleTxt==="Legend (Afsona)");
   document.getElementById("topAvatarHolder").innerHTML = renderAvatarHTML(currentUser, 36, 14);
 }
 
@@ -527,20 +648,12 @@ function renderDashboard(box) {
       const deadline=homeDeadline(task.deadline,today);
       return {task,order:deadline.order,detail:deadline.label};
     }).sort((a,b)=>a.order-b.order);
-    const dayKey = date.toISOString().slice(0,10);
-    const missions = [
-      {id:"m_login_"+dayKey,title:"Kunlik tashrif",reward:15,done:true},
-      {id:"m_test_"+dayKey,title:"Fan testini yechish",reward:25,done:currentUser.testedToday},
-      {id:"m_chat_"+dayKey,title:"Ochiq chatda qatnashish",reward:15,done:DB.rooms.filter(room=>room.is_public).flatMap(room=>DB.messages[room.id]||[]).some(m=>m.senderId===currentUser.id && m.createdAt.startsWith(dayKey))}
-    ];
-    const claimed = currentUser.claimedMissions || [];
     subtitle = [currentUser.grade, `${Math.floor(earned/150)+1}-daraja`, `${currentUser.streak||1} kunlik seriya`].filter(Boolean).join(" · ");
     primaryAction = action("tests","Test yechish","test");
     agenda = homeTaskList(tasks,"Vazifalarim","Hozircha topshiriladigan vazifa yo‘q.","Ochish");
     shortcuts = action("announcements","E’lonlar","news") + action("store","Mukofotlar","store") + action("ai","AI ustoz","ai");
     stats = homeStats([["Balans",`${currentUser.points} ball`,`Jami ${earned} ball`],["Reyting",`${rank}-o‘rin`,`${students.length} o‘quvchi orasida`],["Sertifikat",`${Math.min(100,Math.round(currentUser.points/1200*100))}%`,"Maqsad · 1 200 ball"]]);
-    missionsPanel = `<section class="card daily-missions"><h3>Kunlik topshiriqlar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
-      ${claimed.includes(m.id)?'<span class="badge badge-green">Olingan</span>':m.done?`<button class="btn-gold" onclick="claimMission('${m.id}',${m.reward})">Ballni olish</button>`:'<span class="badge">Jarayonda</span>'}</div>`).join("")}</section>`;
+    missionsPanel = dailyMissionList();
   } else if (r==="teacher" || r==="homeroom") {
     const own=DB.tasks.filter(t=>t.teacherId===currentUser.id);
     const reviews=own.map(task=>({task,count:(task.submissions||[]).filter(x=>x.grade===null).length}))
@@ -1374,92 +1487,105 @@ function renderRanking(box) {
 }
 
 /* ================= 7. MUKOFOTLAR DO'KONI ================= */
-function renderStore(box) {
-  const certs = STORE_CATALOG.filter(i => i.type === "certificate");
-  const frames = STORE_CATALOG.filter(i => i.type === "frame");
-  const titles = STORE_CATALOG.filter(i => i.type === "title");
-
-  box.innerHTML = `
-    <header class="ilm-page-head">
-      <div>
-        <h2 class="page-title">${ICONS.store} Mukofotlar do‘koni</h2>
-        <p class="page-sub" style="margin:0;">Ballaringizga rasmiy PDF sertifikatlar, ramkalar va unvonlar oling</p>
-      </div>
-      <div class="badge badge-gold">Balansingiz: ${currentUser.points} ball</div>
-    </header>
-
-    <h3 class="ilm-category">${ICONS.cert} Rasmiy PDF Sertifikatlar (1200 ball)</h3>
-    <div class="grid-2">
-      ${certs.map(item => {
-        const isOwned = (currentUser.owned || []).includes(item.id);
-        return `
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span class="badge badge-gold">${safeText(item.tier)}</span>
-                <strong style="color:var(--gold);font-size:14px;">1200 ball</strong>
-              </div>
-              <h3 style="color:var(--text);margin-bottom:6px;font-size:16px;">${safeText(item.name)}</h3>
-              <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">${safeText(item.desc)}</p>
-            </div>
-            ${isOwned
-              ? `<button class="btn-secondary" style="width:100%;" disabled>Olingan</button>`
-              : `<button class="btn-gold" style="width:100%;padding:11px;" onclick="buyItem('${item.id}')">Sotib Olish (1200 ball)</button>`
-            }
-          </div>
-        `;
-      }).join("")}
-    </div>
-
-    <h3 class="ilm-category">Ramkalar</h3>
-    <div class="grid-3">
-      ${frames.map(item => {
-        const isOwned = (currentUser.owned || []).includes(item.id);
-        const previewUser = { ...currentUser, activeFrame: item.gifKey };
-        return `
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-            <div style="display:flex;align-items:center;gap:18px;margin-bottom:14px;padding-top:4px;">
-              ${renderAvatarHTML(previewUser, 48, 18, false)}
-              <div>
-                <h4 style="color:var(--text);font-size:14.5px;">${safeText(item.name)}</h4>
-                <div style="font-weight:700;color:var(--gold);font-size:12.5px;">${item.price} ball</div>
-              </div>
-            </div>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">${safeText(item.desc)}</p>
-            ${isOwned
-              ? `<button class="btn-secondary" style="width:100%;" disabled>Olingan</button>`
-              : `<button class="btn-primary" style="margin:0;" onclick="buyItem('${item.id}')">Olish (${item.price} ball)</button>`
-            }
-          </div>
-        `;
-      }).join("")}
-    </div>
-
-    <h3 class="ilm-category">Maxsus Unvonlar</h3>
-    <div class="grid-3">
-      ${titles.map(item => {
-        const isOwned = (currentUser.owned || []).includes(item.id);
-        return `
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-            <div>
-              <span class="badge badge-blue">Unvon</span>
-              <h4 style="color:var(--text);margin:8px 0 4px;font-size:15px;">${safeText(item.name)}</h4>
-              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">${safeText(item.desc)}</p>
-            </div>
-            <div>
-              <div style="font-weight:700;color:var(--gold);margin-bottom:8px;font-size:13px;">${item.price} ball</div>
-              ${isOwned
-                ? `<button class="btn-secondary" style="width:100%;" disabled>Olingan</button>`
-                : `<button class="btn-primary" style="margin:0;" onclick="buyItem('${item.id}')">Olish (${item.price} ball)</button>`
-              }
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
+function dailyMissionList(){
+    const dayKey = new Date().toISOString().slice(0,10);
+    const missions = [
+      {id:"m_login_"+dayKey,title:"Kunlik tashrif",reward:15,done:true},
+      {id:"m_test_"+dayKey,title:"Fan testini yechish",reward:25,done:currentUser.testedToday},
+      {id:"m_chat_"+dayKey,title:"Ochiq chatda qatnashish",reward:15,done:DB.rooms.filter(room=>room.is_public).flatMap(room=>DB.messages[room.id]||[]).some(m=>m.senderId===currentUser.id && m.createdAt.startsWith(dayKey))}
+    ];
+    const claimed = currentUser.claimedMissions || [];
+    return `<section class="card daily-missions"><h3>Kunlik topshiriqlar</h3>${missions.map(m=>`<div class="ilm-work-row"><div>${m.title}<small class="home-reward">+${m.reward} ball</small></div>
+      ${claimed.includes(m.id)?'<span class="badge badge-green">Olingan</span>':m.done?`<button class="btn-gold" onclick="claimMission('${m.id}',${m.reward})">Ballni olish</button>`:'<span class="badge">Jarayonda</span>'}</div>`).join("")}</section>`;
+}
+let storeTab="shop";
+const saleItems=()=>STORE_CATALOG.filter(i=>!i.mission&&!i.archived);
+const fmtBall=n=>Number(n).toLocaleString("ru-RU");
+function ownedReward(item){
+  return currentUser.owned.includes(item.id) || (item.type==="certificate" && DB.certificates.some(c=>c.studentId===currentUser.id&&c.title===item.name));
+}
+function shopAction(item) {
+  const name=safeText(item.name);
+  if(ownedReward(item)){
+    if(item.type==="certificate"){
+      const cert=DB.certificates.find(c=>c.studentId===currentUser.id&&c.title===item.name);
+      return cert?`<button class="shop-action" data-certificate="${safeText(cert.id)}">PDF ochish</button>`:"Olingan";
+    }
+    const isFrame=item.type==="frame";
+    const active=isFrame?currentUser.activeFrame===item.gifKey:currentUser.activeTitle===item.name;
+    return `<button class="shop-action" ${active?"disabled":""} data-key="${isFrame?item.gifKey:name}" onclick="${isFrame?"equipFrame":"equipTitle"}(this.dataset.key)">${active?"✓ Faol":"Profilga qo‘yish"}</button>`;
+  }
+  const gap=item.price-currentUser.points;
+  return `<button class="shop-action" ${gap>0?"disabled":""} onclick="confirmStorePurchase('${item.id}')">${gap>0?fmtBall(gap)+" ball yetmaydi":"Sotib olish"}</button>`;
 }
 
+function confirmStorePurchase(id){
+  const item=saleItems().find(i=>i.id===id);
+  if(!item||ownedReward(item))return;
+  openModal(`<div class="manager"><h2>Xaridni tasdiqlash</h2>
+    <strong>${{title:"Unvon",frame:"Ramka",certificate:"Sertifikat"}[item.type]} · ${safeText(item.name)}</strong>
+    <p>${fmtBall(item.price)} ball yechiladi. Balansingizda ${fmtBall(currentUser.points-item.price)} ball qoladi.</p>
+    <div class="manager-actions"><button class="btn-secondary" onclick="closeModal()">Bekor qilish</button>
+    <button class="btn-primary" onclick="buyItem('${item.id}')">Sotib olish</button></div></div>`);
+}
+
+function storeItem(item){
+  const legend=item.id==="ti_legend";
+  let art="";
+  if(item.type==="certificate"){
+    art=`<div class="diploma-preview ${item.id}" aria-hidden="true"><span>IlmNuri</span><i></i><i></i>${ICONS.cert}</div>`;
+  }else if(item.type==="frame"){
+    art=renderAvatarHTML({...currentUser,activeFrame:item.gifKey},58,21,false);
+  }else{
+    art=memberTitle({activeTitle:item.name});
+  }
+  return `<article class="prize ${legend?"legend-prize":""}">
+    ${legend?'<small>MAXSUS UNVON</small>':""}
+    <div class="prize-art">${art}</div>
+    ${item.type==="title"?"":`<h4>${safeText(item.name)}</h4>`}
+    <strong>${fmtBall(item.price)} ball</strong>
+    ${shopAction(item)}
+  </article>`;
+}
+
+function storeSelect(tab){
+  storeTab=tab;
+  const box=document.getElementById("mainContent");
+  renderStore(box);
+  revealPanel(box.querySelector(".shop-pane"));
+}
+function renderStore(box){
+  const items=saleItems();
+  const categories=[["certificate","PDF sertifikatlar"],["frame","Ramkalar"],["title","Unvonlar"]];
+  box.innerHTML=`<section class="reward-hub">
+    <header><div><small>O‘quv balansi</small><h2>${fmtBall(currentUser.points)} ball</h2></div><div><small>Kolleksiya</small><strong>${items.filter(ownedReward).length} / ${items.length}</strong></div></header>
+    <nav aria-label="Mukofotlar va missiyalar">${[["shop","Mukofotlar"],["missions","Missiyalar"]].map(([id,name])=>`<button aria-pressed="${storeTab===id}" onclick="storeSelect('${id}')">${name}</button>`).join("")}</nav>
+    <div class="shop-pane">${storeTab==="shop"?categories.map(([type,label])=>{
+      const rows=items.filter(item=>item.type===type);
+      return `<h3>${label} <small>${rows.length}</small></h3><div class="prizes ${type}-prizes">${rows.map(storeItem).join("")}</div>`;
+    }).join(""):`<h3>Maxsus unvonlar</h3><p>Shartni bajaring. Unvon avtomatik beriladi va balansingizdan ball yechilmaydi.</p><div id="missionTrack" aria-live="polite">Natijalar yuklanmoqda…</div>${dailyMissionList()}`}</div>
+  </section>`;
+  if(storeTab==="missions")loadMissionTrack(box.querySelector("#missionTrack"));
+}
+async function loadMissionTrack(host){
+  try{
+    const p=await rpc("my_missions",{});
+    if(!host.isConnected)return;
+    const jobs=[
+      ["collection",p.collected,p.catalog,"Do‘kondagi barcha sertifikat, ramka va unvonlarni oling."],
+      ["tests",p.solved,p.tests,"O‘z sinfingizdagi barcha IlmNuri testlarini yakunlang. Xato javoblar ham hisoblanadi. Ustozlar qo‘shgan testlar kirmaydi."],
+      ["elite",p.earned,5000,"Jami 5 000 ball yig‘ing. Sarflangan ballar ham hisoblanadi."]
+    ];
+    host.innerHTML=jobs.map(([id,n,max,note])=>{
+      const item=STORE_CATALOG.find(i=>i.id==="mission_"+id);
+      return `<article class="mission-row"><div>${memberTitle({activeTitle:item.name})}<strong>${fmtBall(n)} / ${fmtBall(max)}</strong></div>
+        <progress value="${Math.min(n,max)}" max="${max||1}" aria-label="${item.name}"></progress>
+        <p>${note}</p>${ownedReward(item)?shopAction(item):""}</article>`;
+    }).join("");
+  }catch{
+    if(host.isConnected)host.innerHTML='<button class="btn-secondary" onclick="storeSelect(\'missions\')">Natijalarni qayta yuklash</button>';
+  }
+}
 
 /* ================= 8. PROFIL ================= */
 function switchProfileSection(id) {
@@ -1478,7 +1604,7 @@ function renderProfile(box) {
   const ownedFrames = STORE_CATALOG.filter(i => i.type === "frame" && (currentUser.owned || []).includes(i.id));
   const ownedTitles = STORE_CATALOG.filter(i => i.type === "title" && (currentUser.owned || []).includes(i.id));
   const myCerts = DB.certificates.filter(c => c.studentId === currentUser.id);
-  const myAllItems = STORE_CATALOG.filter(i => (currentUser.owned || []).includes(i.id));
+  const myAllItems = STORE_CATALOG.filter(ownedReward);
 
   const roles = {student:"O‘quvchi", teacher:"O‘qituvchi", homeroom:"Sinf rahbari", admin:"Administrator"};
   const rows = [
@@ -1504,7 +1630,7 @@ function renderProfile(box) {
           <div class="profile-portrait">${renderAvatarHTML(currentUser,72,27)}</div>
           <div class="profile-name"><p>${[roles[currentUser.role],currentUser.grade || currentUser.subject].filter(Boolean).map(safeText).join(" · ")}</p>
             <h2>${safeText(currentUser.name)}</h2>
-            ${currentUser.activeTitle ? `<small>${safeText(currentUser.activeTitle)}</small>` : ""}</div>
+            ${memberTitle(currentUser)}</div>
         </div>
         <div class="profile-actions">
           <button type="button" class="profile-tile" onclick="openEditProfileModal()"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12z"/></svg><span>Tahrirlash</span></button>
@@ -1528,7 +1654,7 @@ function renderProfile(box) {
               <button class="btn-secondary" onclick="equipFrame('')">Oddiy</button>
               ${ownedFrames.map(f => `
                 <button class="btn-secondary" style="${currentUser.activeFrame === f.gifKey ? 'border:1.5px solid var(--primary);background:#EFF6FF;color:var(--primary);' : ''}" onclick="equipFrame('${f.gifKey}')">
-                  ${safeText(f.name)}
+                  ${renderAvatarHTML({...currentUser,activeFrame:f.gifKey},28,11,false)} ${safeText(f.name)}
                 </button>
               `).join("")}
             </div>
@@ -1540,7 +1666,7 @@ function renderProfile(box) {
               <button class="btn-secondary" onclick="equipTitle('')">Unvonsiz</button>
               ${ownedTitles.map(t => `
                 <button class="btn-secondary" style="${currentUser.activeTitle === t.name ? 'border:1.5px solid var(--primary);background:#EFF6FF;color:var(--primary);' : ''}" data-title="${safeText(t.name)}" onclick="equipTitle(this.dataset.title)">
-                  ${safeText(t.name)}
+                  ${memberTitle({activeTitle:t.name})}
                 </button>
               `).join("")}
             </div>
@@ -1567,13 +1693,13 @@ function renderProfile(box) {
       </div>
 
       <div class="card" data-profile-section="awards" hidden>
-        <h3 style="color:var(--text);font-size:16px;margin-bottom:10px;">Sotib Olingan Mukofotlarim (${myAllItems.length})</h3>
-        ${myAllItems.length === 0 ? `<p style="font-size:13px;color:var(--muted);">Hozircha mukofotlar sotib olinmagan.</p>` : `
+        <h3 style="color:var(--text);font-size:16px;margin-bottom:10px;">Mukofotlarim (${myAllItems.length})</h3>
+        ${myAllItems.length === 0 ? `<p style="font-size:13px;color:var(--muted);">Hozircha mukofot yo‘q.</p>` : `
           <div class="grid-3" style="margin-bottom:0;">
             ${myAllItems.map(it => `
-              <div style="padding:12px;border-radius:12px;background:#F8FAFC;border:1px solid var(--border-soft);">
-                <strong style="font-size:13.5px;color:var(--text);">${it.name}</strong>
-                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${it.desc}</div>
+              <div style="padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--border-soft);">
+                <strong style="font-size:13.5px;color:var(--text);">${safeText(it.name)}</strong>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${it.mission?"Missiya unvoni":({certificate:"Sertifikat",title:"Unvon",frame:"Ramka"})[it.type]}</div>
               </div>
             `).join("")}
           </div>
@@ -1740,7 +1866,7 @@ function openCertPdfModal(certId) {
 function renderStudentCertsForTeacher(box) {
   box.innerHTML = `
     <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.cert} O‘quvchilar sertifikatlari</h2>
-    <p class="page-sub">1200 ball to'plab sertifikat olgan o'quvchilar ro'yxati</p></div></header>
+    <p class="page-sub">Sertifikat olgan o‘quvchilar ro‘yxati</p></div></header>
     <div class="card">
       ${DB.certificates.length === 0 ? `<p style="color:var(--muted);font-size:13.5px;">Hozircha sertifikat olgan o'quvchilar yo'q.</p>` : DB.certificates.map(c => `
         <div class="ilm-work-row">
@@ -2063,7 +2189,7 @@ function openAwardManager(id) {
   const user = adminTarget(id);
   if (!user) return;
   const items = STORE_CATALOG.filter(i=>i.type==="frame" || i.type==="title");
-  const available = items.filter(i=>!user.owned.includes(i.id));
+  const available = items.filter(i=>!i.archived&&!i.mission&&!user.owned.includes(i.id));
   const certificates = DB.certificates.filter(c=>c.studentId===id);
   function row(item, certificate=false) {
     const active = item.type==="frame" ? user.activeFrame===item.gifKey : user.activeTitle===item.name;
@@ -2165,7 +2291,7 @@ async function showPointHistory(id) {
 
 function openAdminGrantCertModal(uid) {
   const u = DB.users.find(x => x.id === uid);
-  const certs = STORE_CATALOG.filter(i => i.type === "certificate");
+  const certs = saleItems().filter(i => i.type === "certificate");
   openModal(`
     <h3 style="color:var(--text);margin-bottom:8px;">Sertifikat Taqdim Etish</h3>
     <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">O'quvchi: <strong>${memberLink(u.id, u.name,false)}</strong> (${safeText(u.grade)})</p>

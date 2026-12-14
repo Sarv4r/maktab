@@ -80,7 +80,7 @@ async function loadSnapshot(actor) {
   for(const r of rewards){
     const existing=STORE_CATALOG.find(i=>i.id===r.id);
     if(existing) existing.price=r.price;
-    else STORE_CATALOG.push({id:r.id,type:r.kind,name:r.title,price:r.price,desc:"",gifKey:r.kind==="frame" ? r.id.replace(/^fr_/,"") : ""});
+    else STORE_CATALOG.push({archived:true,id:r.id,type:r.kind,name:r.title,price:r.price,desc:"",gifKey:r.kind==="frame" ? r.id.replace(/^fr_/,"") : ""});
   }
   DB={users:userRows,rooms:rooms.map(r=>({...r,type:r.kind,desc:r.description,creatorId:r.creator_id,creator:uid(r.creator_id)?.name||"IlmNuri",
     members:members.filter(m=>m.room_id===r.id).map(m=>m.user_id)})),messages,
@@ -90,7 +90,11 @@ async function loadSnapshot(actor) {
     certificates:certs.map(c=>({...c,studentId:c.student_id,studentName:uid(c.student_id)?.name,grade:uid(c.student_id)?.grade,date:c.created_at.slice(0,10)})),
     customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name,questions:quizQuestions.get(t.id)||[]}))};
   mergePendingChatMessages();
+  const prior=currentUser?.id===actor?currentUser.owned:null;
   currentUser=DB.users.find(p=>p.id===actor);
+  if(prior&&currentUser)for(const item of STORE_CATALOG){
+    if(item.mission&&currentUser.owned.includes(item.id)&&!prior.includes(item.id))notify(item.name+" unvoni berildi!","success");
+  }
   if(!currentUser||currentUser.banned){await logout();return false;}
   if(!DB.rooms.some(r=>r.id===activeRoomId))activeRoomId=generalId||DB.rooms[0]?.id||"";
   snapshotOwner = actor;

@@ -1,5 +1,5 @@
-const CACHE = "maktabos-public-shell-v82";
-const files = ["./", "./index.html", "./assets/css/styles.css", "./assets/css/experience.css", "./assets/css/campus.css",
+const CACHE = "maktabos-public-shell-v83";
+const files = ["./index.html", "./assets/css/styles.css", "./assets/css/experience.css", "./assets/css/campus.css",
   "./assets/app.js", "./assets/backend.js", "./assets/groups.js", "./assets/vendor/supabase.min.js", "./assets/vendor/qrcode.min.js", "./assets/experience.js", "./assets/phone.js", "./assets/icon-48.png", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.webmanifest"];
 const runtimeFiles = [...files, "./assets/bookshelf.webp", "./assets/notebook.webp", "./assets/library-1200.webp", "./assets/library-3840.webp"];
 self.addEventListener("install", event => {
@@ -24,18 +24,20 @@ self.addEventListener("fetch", event => {
   if(navigation && url.pathname!==new URL("./",self.registration.scope).pathname && url.pathname!==new URL("./index.html",self.registration.scope).pathname)return;
   const path = navigation ? "./index.html" : runtimeFiles.find(file => new URL(file,self.registration.scope).pathname === url.pathname);
   if(!path)return;
+  // Only static assets are cached. Each worker serves one complete release.
+  // Keep the network path working even if the browser evicts or denies storage.
   event.respondWith((async()=>{
-    const cache = await caches.open(CACHE);
+    let cache;
     try {
-      const response = await fetch(event.request,{cache:"no-cache"});
-      if(response.ok) { await cache.put(path,response.clone()); return response; }
-      const fallback=await cache.match(path);
-      return fallback||response;
-    } catch(error) {
-      const fallback=await cache.match(path);
-      if(fallback)return fallback;
-      throw error;
+      cache=await caches.open(CACHE);
+      const hit=await cache.match(path);
+      if(hit)return hit;
+    } catch {}
+    const response=await fetch(event.request);
+    if(cache && response.ok && response.status===200){
+      try{await cache.put(path,response.clone());}catch{}
     }
+    return response;
   })());
 });
 self.addEventListener("push", event => {

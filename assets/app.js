@@ -513,7 +513,7 @@ function showViewLoader(label) {
 }
 
 async function navigate(viewId, openChat = false) {
-  const version = resetViewLoader();
+  resetViewLoader();
   if (viewId !== "chats" || currentView !== "chats") chatThreadOpen = openChat;
   currentView = viewId;
   glassCloseDrawer();
@@ -522,24 +522,9 @@ async function navigate(viewId, openChat = false) {
   updateTopbar();
   const box = document.getElementById("mainContent");
 
-  const loadingText = {ranking:"Reyting yuklanmoqda…", admin:"Boshqaruv paneli yuklanmoqda…", chats:"Chatlar yuklanmoqda…"}[viewId];
-  if (loadingText && !hasFreshSnapshot()) {
-    const delay = setTimeout(() => {
-      if (navigationVersion === version) showViewLoader(loadingText);
-    }, 150);
-    try {
-      await pullForPage();
-    } catch (error) {
-      if (version !== navigationVersion || !currentUser) return;
-      notify("Ma’lumotlar yangilanmadi. Oxirgi yuklangan ma’lumotlar ko‘rsatilmoqda.", "info");
-    } finally {
-      clearTimeout(delay);
-      if (navigationVersion === version) document.getElementById("viewLoader").hidden = true;
-    }
-    if (version !== navigationVersion || !currentUser) return;
-    updateTopbar();
-    renderSidebarMenu();
-  }
+  // Show the current session immediately. A slow refresh must not hold navigation.
+  if(viewId==="chats")refreshPrivacy();
+  if(!hasFreshSnapshot() && !busyWrite)refreshInBackground();
 
   if (currentView !== viewId) return;
   if (viewId === "tests") return renderTests(box);
@@ -934,7 +919,8 @@ function renderChats(box, incremental = false) {
           copy.querySelectorAll("details").forEach(el => el.removeAttribute("open"));
           return copy.outerHTML;
         };
-        const node = old && comparable(old) === comparable(fresh) ? old : fresh;
+        const node = old && (old.isEqualNode(fresh) ||
+          (old.querySelector("[data-msg-media],details[open]") && comparable(old)===comparable(fresh))) ? old : fresh;
         if (old && old !== node) {
           if (cursor === old) cursor = old.nextElementSibling;
           old.remove();

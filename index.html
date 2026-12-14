@@ -219,14 +219,19 @@
       document.querySelector('#loginForm a[href="./tiklash.html"]').href="./tiklash.html?portal=1";
     }
     const loader = document.getElementById("bootLoader");
+    const recover=()=>{if(!loader.hidden && loader.classList.contains("ilm-load-failed"))location.reload();};
+    window.addEventListener("online",recover);
     try {
       await restoreSessionOnLoad();
+      window.removeEventListener("online",recover);
       loader.hidden = true;
     } catch (error) {
       console.error("IlmNuri startup", error);
       loader.hidden = false;
       loader.classList.add("ilm-load-failed");
-      loader.querySelector(".ilm-loader-message").textContent = "Ilovani ochib bo‘lmadi.";
+      loader.querySelector(".ilm-loader-message").textContent = navigator.onLine
+        ? "Ilovani ochib bo‘lmadi. Qayta urinib ko‘ring."
+        : "Internet uzilgan. Aloqa qaytganda ilova avtomatik ochiladi.";
       loader.querySelector("button").hidden = false;
     }
   }, {once:true});

@@ -4,12 +4,24 @@ const formValue=id=>document.getElementById(id).value.trim();
 const rawValue=id=>document.getElementById(id).value;
 const supabaseUrl="https://thjqulyoclnjtbvhfdli.supabase.co";
 const publishableKey="sb_publishable_5JfpcLywSRpw-Dt09GyITQ_Y5emrzSY";
+// Bound stalled requests. Only explicitly read-only operations may be retried.
+async function networkFetch(url,options={}) {
+  const controller=new AbortController();
+  const cancel=()=>controller.abort();
+  const signal=options.signal;
+  if(signal?.aborted)cancel();
+  signal?.addEventListener("abort",cancel,{once:true});
+  const read=options.method==="GET" || String(url).includes("/rpc/ilm_refresh");
+  const timer=setTimeout(cancel,read?12000:35000);
+  try { return await fetch(url,{...options,signal:controller.signal}); }
+  finally { clearTimeout(timer);signal?.removeEventListener("abort",cancel); }
+}
 function connectBackend(){
-  if(!client)client=window.supabase.createClient(supabaseUrl,publishableKey,{auth:{storageKey:"ilmnuri-auth-v2"}});
+  if(!client)client=window.supabase.createClient(supabaseUrl,publishableKey,{global:{fetch:networkFetch},auth:{storageKey:"ilmnuri-auth-v2"}});
 }
 async function checked(query) {
-  const {data,error}=await query;
-  if(error) throw Error(error.message);
+  const {data,error,status}=await query;
+  if(error) throw Object.assign(Error(error.message),{status,code:error.code});
   return data;
 }
 async function allRows(table,columns="*",key="id") {
@@ -36,16 +48,136 @@ let snapshotOwner = null;
 function hasFreshSnapshot() {
   return currentUser && sessionId === snapshotOwner && performance.now() - snapshotReadyAt < 10000;
 }
-async function loadSnapshot(actor) {
-  const [directory,roomRows,memberRows,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards,staffRequests]=await Promise.all([
+async function legacySections(actor,chatOnly) {
+  const receipts=allRows("chat_read_state","room_id,user_id,last_read_at","room_id");
+  if(chatOnly){
+    const [messages,reactions,reads]=await Promise.all([
+      checked(client.from("messages").select(chatMessageColumns).order("created_at",{ascending:false}).limit(300)),
+      allRows("message_reactions","*","message_id"),receipts
+    ]);
+    return {messages,reactions,receipts:reads};
+  }
+  const [directory,roomRows,memberRows,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards,staffRequests,reads]=await Promise.all([
     allRows("profiles"),allRows("rooms"),allRows("room_members","*","room_id"),
     checked(client.from("messages").select("id,sender_id,room_id,body,created_at,reply_to,media_type").order("created_at",{ascending:false}).limit(300)),
     allRows("message_reactions","*","message_id"),allRows("tasks"),allRows("submissions"),allRows("announcements"),allRows("announcement_views","*","announcement_id"),
     allRows("certificates"),allRows("user_rewards","*","user_id"),allRows("test_attempts"),
     checked(client.from("point_events").select("reason,created_at").eq("user_id",actor).like("reason","m_*").order("created_at",{ascending:false}).limit(100)),
     testCatalogue(),allRows("rewards"),
-    allRows("staff_role_requests","user_id,requested_role,requested_subject,status","user_id")
+    allRows("staff_role_requests","user_id,requested_role,requested_subject,status","user_id"),receipts
   ]);
+  return {profiles:directory,rooms:roomRows,members:memberRows,messages:msgs,reactions,tasks,
+    submissions:subs,announcements:ann,views:seen,certificates:certs,owned,attempts,missions,
+    tests,rewards,requests:staffRequests,receipts:reads};
+}
+
+// Keep a per-session copy in memory only. The server returns a tag and rows
+// for each changed section. It still checks row permissions on every read.
+let syncOwner=null, sections={}, tags={}, directoryReadAt=0, legacyServer=false;
+let refreshVersion=0, lastChanges=[], lastDay="";
+const chatParts=["messages","reactions","receipts"];
+const allParts=[...chatParts,"profiles","rooms","members","tasks","submissions",
+  "announcements","views","certificates","owned","attempts","missions","tests","rewards","requests"];
+
+function clearSnapshot() {
+  sections={}; tags={}; syncOwner=null; directoryReadAt=0; snapshotOwner=null;
+  testCache=null; quizQuestions.clear(); testGroups.clear(); mediaCache.clear(); mediaQueue.clear(); mediaObserver?.disconnect();
+}
+
+async function readAgain(work) {
+  for(let attempt=0;;attempt++){
+    if(!navigator.onLine)throw Error("Internet aloqasi uzilgan.");
+    try {return await work();}
+    catch(error){
+      const transient=error.status===0 || error.status===504 || error.status===503 ||
+        error.status===502 || /failed to fetch|networkerror|aborterror|timeout/i.test(error.message);
+      if(!transient || attempt || !navigator.onLine)throw error;
+      await new Promise(resolve=>setTimeout(resolve,350+Math.random()*300));
+    }
+  }
+}
+
+async function readSections(actor,chatOnly=false) {
+  const includeTests=!chatOnly && (!sections.tests || !testCache || performance.now()-directoryReadAt>120000);
+  const version=refreshVersion;
+  let updates;
+  if(!legacyServer){
+    try {
+      updates=await readAgain(()=>checked(client.rpc("ilm_refresh",{
+        known:tags, chat_only:chatOnly, include_tests:includeTests
+      })));
+    } catch(error) {
+      // Keep working during a staggered rollout if the RPC isn't available yet.
+      if(error.code!=="PGRST202" && error.code!=="42883")throw error;
+      legacyServer=true;
+    }
+  }
+  if(legacyServer){
+    const rows=await legacySections(actor,chatOnly);
+    updates=Object.fromEntries(Object.entries(rows).map(([key,rows])=>[key,{rows}]));
+  }
+  if(actor!==sessionId || actor!==syncOwner)return null;
+  if(chatOnly && (version!==refreshVersion || reading)){chatSyncAgain=true;return null;}
+  const keys=chatOnly?chatParts:allParts;
+  if(!updates || !keys.every(key=>Array.isArray(Object.hasOwn(updates,key)?updates[key].rows:sections[key])))
+    throw Error("Ma’lumotlar to‘liq kelmadi.");
+  const changes=keys.filter(key=>Object.hasOwn(updates,key));
+  for(const key of changes){
+    sections[key]=updates[key].rows;
+    tags[key]=updates[key].tag;
+  }
+  if(includeTests){
+    directoryReadAt=performance.now();
+    testCache=sections.tests;
+  }
+  return changes;
+}
+
+function groupBy(rows,key) {
+  const index=new Map();
+  for(const row of rows){
+    if(!index.has(row[key]))index.set(row[key],[]);
+    index.get(row[key]).push(row);
+  }
+  return index;
+}
+
+function applyMessages(rooms,uid) {
+  const messages=Object.fromEntries(rooms.map(r=>[r.id,[]]));
+  const byMessage=groupBy(sections.reactions,"message_id");
+  for(const m of sections.messages.slice().reverse()){
+    if(!messages[m.room_id])continue;
+    messages[m.room_id].push(chatMessageModel(m,byMessage.get(m.id),uid));
+  }
+  chatReadStates=sections.receipts.map(row=>({...row}));
+  chatReadLoaded=true;
+  return messages;
+}
+
+async function loadSnapshot(actor) {
+  if(syncOwner!==actor){clearSnapshot();syncOwner=actor;}
+  const changes=await readSections(actor);
+  if(!changes)return false;
+  const day=new Date().toISOString().slice(0,10);
+  snapshotOwner=actor;
+  snapshotReadyAt=performance.now();
+  lastChanges=changes;
+  if(changes.includes("tests"))testGroups.clear();
+  if(day!==lastDay)changes.push("day");
+  if(!changes.length && currentUser?.id===actor)return true;
+  lastDay=day;
+  refreshVersion++;
+  if(currentUser?.id===actor && changes.every(key=>chatParts.includes(key))){
+    const profiles=new Map(DB.users.map(p=>[p.id,p]));
+    DB.messages=applyMessages(DB.rooms,id=>profiles.get(id));
+    mergePendingChatMessages();
+    return true;
+  }
+  const {profiles:directory, rooms:roomRows, members:memberRows, tasks, submissions:subs,
+    announcements:ann, views:seen, certificates:certs, owned, attempts, missions, tests,
+    rewards, requests:staffRequests}=sections;
+  const ownedBy=groupBy(owned,"user_id"), attemptedBy=groupBy(attempts,"student_id");
+  const submittedTo=groupBy(subs,"task_id"), viewsOf=groupBy(seen,"announcement_id");
   const requests = new Map(staffRequests.map(row => [row.user_id,row]));
   if(actor!==sessionId)return false;
   // Keep the directory, search, chat membership and names consistent with RLS.
@@ -56,45 +188,28 @@ async function loadSnapshot(actor) {
   const members=memberRows.filter(m=>uid(m.user_id));
   const visiblePeers=new Set(members.filter(m=>m.user_id!==actor).map(m=>m.room_id));
   const rooms=roomRows.filter(r=>managing || r.kind!=="direct" || visiblePeers.has(r.id));
-  const roomIds=new Set(rooms.map(r=>r.id));
+  const membersOf=groupBy(members,"room_id");
   generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
-  const day=new Date().toISOString().slice(0,10);
   const userRows=profiles.map(p=>{
-    const info=p.profile_info||{};
+    const info=p.profile_info||{}, history=attemptedBy.get(p.id)||[];
     return {...p,staffRequest:requests.get(p.id),profileInfo:info,sharedExtras:info.sharedExtras||{},activeTitle:info.activeTitle||"",activeFrame:info.activeFrame||"",
       avatarImg:p.avatar_url||"",weeklyPoints:p.weekly_points,spentPoints:p.spent_points,
-      claimedMissions:p.id===actor?missions.map(m=>m.reason):[],owned:owned.filter(o=>o.user_id===p.id).map(o=>o.reward_id),
-      testMistakes:p.id===actor?Object.fromEntries(attempts.filter(a=>a.student_id===actor && a.missed_indices?.length).map(a=>[a.test_id,a.missed_indices])):{},
-      solvedTests:attempts.filter(a=>a.student_id===p.id).map(a=>a.test_id),
-      testedToday:attempts.some(a=>a.student_id===p.id&&a.created_at.startsWith(day))};
+      claimedMissions:p.id===actor?missions.map(m=>m.reason):[],owned:(ownedBy.get(p.id)||[]).map(o=>o.reward_id),
+      testMistakes:p.id===actor?Object.fromEntries(history.filter(a=>a.missed_indices?.length).map(a=>[a.test_id,a.missed_indices])):{},
+      solvedTests:history.map(a=>a.test_id),
+      testedToday:history.some(a=>a.created_at.startsWith(day))};
   });
-  const messages={};
-  const reactionsByMessage = new Map();
-  for (const reaction of reactions) {
-    let counts = reactionsByMessage.get(reaction.message_id);
-    if (!counts) {
-      counts = {Ajoyib:[], Foydali:[]};
-      reactionsByMessage.set(reaction.message_id, counts);
-    }
-    counts[reaction.reaction]?.push(reaction.user_id);
-  }
-  for(const m of msgs.reverse()) {
-    if(!roomIds.has(m.room_id))continue;
-    const reactedBy = reactionsByMessage.get(m.id) || {Ajoyib:[], Foydali:[]};
-    (messages[m.room_id]||=[]).push({id:m.id,text:m.body,senderId:m.sender_id,senderName:uid(m.sender_id)?.name||"IlmNuri",
-      time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type});
-  }
-  for(const room of rooms) messages[room.id] ||= [];
+  const messages=applyMessages(rooms,uid);
   for(const r of rewards){
     const existing=STORE_CATALOG.find(i=>i.id===r.id);
     if(existing) existing.price=r.price;
     else STORE_CATALOG.push({archived:true,id:r.id,type:r.kind,name:r.title,price:r.price,desc:"",gifKey:r.kind==="frame" ? r.id.replace(/^fr_/,"") : ""});
   }
   DB={users:userRows,rooms:rooms.map(r=>({...r,type:r.kind,desc:r.description,creatorId:r.creator_id,creator:uid(r.creator_id)?.name||"IlmNuri",
-    members:members.filter(m=>m.room_id===r.id).map(m=>m.user_id)})),messages,
+    members:(membersOf.get(r.id)||[]).map(m=>m.user_id)})),messages,
     tasks:tasks.map(t=>({...t,desc:t.body,maxPoints:t.max_points,teacherId:t.teacher_id,teacherName:uid(t.teacher_id)?.name||"IlmNuri",
-      submissions:subs.filter(s=>s.task_id===t.id).map(s=>({...s,grade:s.score,answer:s.body,studentId:s.student_id,studentName:uid(s.student_id)?.name}))})),
-    announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name||(a.author_id?"IlmNuri":"Sobiq foydalanuvchi"),date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
+      submissions:(submittedTo.get(t.id)||[]).map(s=>({...s,grade:s.score,answer:s.body,studentId:s.student_id,studentName:uid(s.student_id)?.name}))})),
+    announcements:ann.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name||(a.author_id?"IlmNuri":"Sobiq foydalanuvchi"),date:a.created_at.slice(0,10),views:(viewsOf.get(a.id)||[]).map(x=>x.user_id)})),
     certificates:certs.map(c=>({...c,studentId:c.student_id,studentName:uid(c.student_id)?.name,grade:uid(c.student_id)?.grade,date:c.created_at.slice(0,10)})),
     customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name||(t.author_id?"IlmNuri":""),questions:quizQuestions.get(t.id)||[]}))};
   mergePendingChatMessages();
@@ -105,8 +220,6 @@ async function loadSnapshot(actor) {
   }
   if(!currentUser||currentUser.banned){await logout();return false;}
   if(!DB.rooms.some(r=>r.id===activeRoomId))activeRoomId=generalId||DB.rooms[0]?.id||"";
-  snapshotOwner = actor;
-  snapshotReadyAt = performance.now();
   return true;
 }
 const quizQuestions=new Map();
@@ -129,18 +242,29 @@ async function loadChatPrivacy(){
   const states=peers.length?await rpc("chat_peer_statuses",{peers}):[];
   if(actor===sessionId)chatPeerStatuses=Object.fromEntries(states.map(r=>[r.peer,r.status]));
 }
-let heartbeatBusy=false;
+let heartbeatBusy=false, privacyFlight=null, privacyVersion="";
+function refreshPrivacy(){
+  if(privacyFlight)return privacyFlight;
+  if(!navigator.onLine || !currentUser || document.hidden)return;
+  privacyFlight=loadChatPrivacy().then(()=>{
+    // Presence timestamps change continuously. Repaint only on a visible change.
+    const key=JSON.stringify([chatPrivacy,chatBlocks,chatPeerStatuses,
+      DB.rooms.filter(r=>r.type==="direct").map(r=>chatPresenceLabel(directPeerId(r.id)))]);
+    if(privacyVersion!==key)refreshChatDOM();
+    privacyVersion=key;
+  }).catch(()=>{}).finally(()=>{privacyFlight=null;});
+  return privacyFlight;
+}
 async function chatHeartbeat(){
-  if(!sessionId||document.hidden||heartbeatBusy)return;
+  if(!sessionId||document.hidden||heartbeatBusy||!navigator.onLine)return;
   heartbeatBusy=true;
   try{
     await checked(client.from("chat_presence").upsert({user_id:sessionId,last_seen:new Date().toISOString()}));
-    await loadChatPrivacy();
-    if(currentView==="chats")refreshChatDOM();
+    if(currentView==="chats")await refreshPrivacy();
   }catch(e){console.warn("Chat privacy:",e.message);}finally{heartbeatBusy=false;}
 }
 async function chatGoOffline(){
-  if(!sessionId||!client)return;
+  if(!sessionId||!client||!navigator.onLine)return;
   try{await checked(client.from("chat_presence").delete().eq("user_id",sessionId));}catch{}
 }
 function chatPresenceLabel(id){
@@ -257,10 +381,10 @@ document.addEventListener("scroll",e=>{if(e.target?.id==="chatMsgList")scheduleC
 window.addEventListener("focus",scheduleChatRead);
 let chatChannel=null, chatSyncTimer=null, chatSyncRunning=false, chatSyncAgain=false;
 const chatMessageColumns="id,sender_id,room_id,body,created_at,reply_to,media_type";
-function chatMessageModel(m, reactions=[]){
+function chatMessageModel(m, reactions=[],uid=id=>DB.users.find(u=>u.id===id)){
   const reactedBy={Ajoyib:[],Foydali:[]};
   for(const r of reactions)if(r.message_id===m.id)reactedBy[r.reaction]?.push(r.user_id);
-  return {id:m.id,text:m.body,senderId:m.sender_id,senderName:DB.users.find(u=>u.id===m.sender_id)?.name||"IlmNuri",
+  return {id:m.id,text:m.body,senderId:m.sender_id,senderName:uid(m.sender_id)?.name||"IlmNuri",
     time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type};
 }
 function mergePendingChatMessages(){
@@ -281,23 +405,17 @@ function queueChatSync(delay=70){
   chatSyncTimer=setTimeout(syncChatMessages,delay);
 }
 async function syncChatMessages(){
-  if(!sessionId||!currentUser)return;
+  if(!sessionId||!currentUser||document.hidden||!navigator.onLine)return;
   if(chatSyncRunning){chatSyncAgain=true;return;}
   chatSyncRunning=true;
   const actor=sessionId;
   try{
     if(reading)await reading;
-    const [rows,reactions,readStates]=await Promise.all([
-      checked(client.from("messages").select(chatMessageColumns).order("created_at",{ascending:false}).limit(300)),
-      allRows("message_reactions","*","message_id"),
-      allRows("chat_read_state","room_id,user_id,last_read_at","room_id")
-    ]);
-    if(reading)await reading;
-    if(actor!==sessionId||!currentUser)return;
-    const messages=Object.fromEntries(DB.rooms.map(r=>[r.id,[]]));
-    for(const row of rows.reverse())if(messages[row.room_id])messages[row.room_id].push(chatMessageModel(row,reactions));
-    DB.messages=messages;
-    chatReadStates=readStates;chatReadLoaded=true;
+    if(actor!==sessionId || !currentUser)return;
+    const changes=await readSections(actor,true);
+    if(!changes?.length || actor!==sessionId || !currentUser)return;
+    const profiles=new Map(DB.users.map(p=>[p.id,p]));
+    DB.messages=applyMessages(DB.rooms,id=>profiles.get(id));
     mergePendingChatMessages();
     refreshChatDOM();
   }catch(e){/* Existing periodic snapshot provides recovery if realtime is unavailable. */}
@@ -313,22 +431,23 @@ function startChatRealtime(){
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},()=>queueChatSync())
     .on("postgres_changes",{event:"DELETE",schema:"public",table:"messages"},()=>queueChatSync())
     .on("postgres_changes",{event:"*",schema:"public",table:"chat_read_state"},()=>queueChatSync())
-    .on("postgres_changes",{event:"*",schema:"public",table:"chat_blocks"},()=>loadChatPrivacy().then(refreshChatDOM).catch(()=>{}))
-    .on("postgres_changes",{event:"*",schema:"public",table:"chat_privacy"},()=>loadChatPrivacy().then(refreshChatDOM).catch(()=>{}))
-    .on("postgres_changes",{event:"*",schema:"public",table:"chat_presence"},()=>{if(document.hidden)return;clearTimeout(chatPresenceRefreshTimer);chatPresenceRefreshTimer=setTimeout(async()=>{try{const actor=sessionId;const rows=await allRows("chat_presence","user_id,last_seen","user_id");if(actor===sessionId){chatPresence=rows;refreshChatDOM();}}catch{}},250);})
+    .on("postgres_changes",{event:"*",schema:"public",table:"chat_blocks"},refreshPrivacy)
+    .on("postgres_changes",{event:"*",schema:"public",table:"chat_privacy"},refreshPrivacy)
+    .on("postgres_changes",{event:"*",schema:"public",table:"chat_presence"},event=>{
+      if(currentView!=="chats"||document.hidden||event.new?.user_id===sessionId)return;
+      clearTimeout(chatPresenceRefreshTimer);
+      chatPresenceRefreshTimer=setTimeout(refreshPrivacy,500);
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},()=>queueChatSync())
     .subscribe(status=>{if(status==="SUBSCRIBED")queueChatSync(0);});
 }
-document.addEventListener("visibilitychange",()=>{if(!sessionId)return;if(document.hidden)chatGoOffline();else{queueChatSync(0);chatHeartbeat();}});
-window.addEventListener("pagehide",()=>{chatGoOffline();});
-window.addEventListener("pageshow",()=>{if(sessionId)chatHeartbeat();});
-window.addEventListener("online",()=>{if(sessionId)queueChatSync(0);});
 async function pullForPage() {
   if(!sessionId)return false;
   if(!reading)reading=loadSnapshot(sessionId).finally(()=>{reading=null;});
   return reading;
 }
 function staffApplication(id){
-  return checked(client.from("staff_role_requests").select("status,requested_role").eq("user_id",id).maybeSingle());
+  return readAgain(()=>checked(client.from("staff_role_requests").select("status,requested_role").eq("user_id",id).maybeSingle()));
 }
 function showStaffWait(id,request){
   const rejected=request.status==="rejected";
@@ -401,8 +520,8 @@ async function restoreSessionOnLoad() {
     filterTestGrade=currentUser.grade||"9-sinf";
     await enterApp(approved?"profile":"dashboard");
     if(approved)localStorage.removeItem("ilmnuri.pendingStaff");
-    startChatRealtime();
-    await chatHeartbeat();
+    try{startChatRealtime();}catch(e){console.warn("Chat realtime",e.message);}
+    chatHeartbeat();
     clearInterval(chatPrivacyTimer);chatPrivacyTimer=setInterval(chatHeartbeat,10000);
   }
 }
@@ -486,18 +605,30 @@ async function logout(){
   if(chatChannel){client.removeChannel(chatChannel);chatChannel=null;}
   clearInterval(chatPrivacyTimer);chatBlocks=[];chatPresence=[];chatPeerStatuses={};
   clearTimeout(chatSyncTimer);pendingChatMessages.clear();chatReadStates=[];chatReadLoaded=false;chatReadInFlight.clear();
-  sessionId=null;currentUser=null;DB=emptyModel();quizQuestions.clear();testCache=null;
+  sessionId=null;currentUser=null;DB=emptyModel();clearSnapshot();
   location.reload();
 }
 async function manualCloudPull(){try{testCache=null;await pullForPage();await navigate(currentView);}catch(e){notify(e.message,"error");}}
 async function change(work,{close=true,after,message}={}){
   if(busyWrite||!currentUser)return;
+  if(!navigator.onLine)return notify("Internet uzilgan. Ulangach qayta urinib ko‘ring.","error");
+  const actor=sessionId;
   busyWrite=true;
   try{
-    if(reading)await reading;
+    // Capture the current form values now, even if an older read is still in flight.
     const result=await work();
-    await pullForPage();
-    if(!currentUser)return;
+    if(reading)await reading.catch(()=>{});
+    if(!currentUser||actor!==sessionId)return;
+    try{await pullForPage();}
+    catch{
+      // The write was acknowledged. Never repeat it when only the refresh failed.
+      if(close)closeModal();
+      snapshotReadyAt=-Infinity;
+      notify("Saqlandi. Ma’lumotlar aloqa tiklangach yangilanadi.");
+      setTimeout(refreshInBackground,2000);
+      return;
+    }
+    if(!currentUser||actor!==sessionId)return;
     if(close)closeModal();
     if(after)await after(result);
     else {updateTopbar();if(currentView==="chats" && document.querySelector("#mainContent .chat-layout"))refreshChatDOM();else await navigate(currentView,currentView==="chats"&&chatThreadOpen);}
@@ -509,26 +640,70 @@ const rpc=(name,params)=>checked(client.rpc(name,params));
 const add=(table,data)=>checked(client.from(table).insert(data));
 const edit=(table,id,data)=>checked(client.from(table).update(data).eq("id",id).select("id").single());
 const removeRow=(table,id)=>checked(client.from(table).delete().eq("id",id).select("id").single());
-setInterval(async()=>{
-  if(!sessionId||reading||busyWrite||document.hidden||!currentUser||!document.getElementById("modalBackdrop").classList.contains("hidden"))return;
+// Never replace an open form, quiz or typed draft during a background refresh.
+const viewParts={
+  dashboard:["profiles","attempts","announcements","tasks","submissions","certificates","rooms","members","requests","tests","day"],
+  ranking:["profiles"], profile:["profiles","certificates","owned","requests","attempts"],
+  announcements:["announcements","profiles","views"], store:["profiles","owned","rewards","certificates","attempts"],
+  insights:["profiles","tasks","submissions","attempts"], student_certs:["profiles","certificates"],
+  tasks:["profiles","tasks","submissions"], admin:allParts.filter(k=>!chatParts.includes(k))
+};
+let missedRefresh=false, reconnectTimer;
+async function refreshInBackground() {
+  if(!sessionId||!currentUser||reading||busyWrite||document.hidden||!navigator.onLine)return;
+  const modal=document.getElementById("modalBackdrop");
+  if(!modal?.classList.contains("hidden"))return;
   try{
-    const before=JSON.stringify([DB.users,DB.rooms,DB.messages,DB.tasks,DB.announcements,DB.certificates]);
     if(!await pullForPage()||!currentUser)return;
-    if(before===JSON.stringify([DB.users,DB.rooms,DB.messages,DB.tasks,DB.announcements,DB.certificates]))return;
-    updateTopbar();
-    window.deliverAnnouncements?.();
-    if(currentView==="chats")refreshChatDOM();
-    else if(!document.activeElement?.matches("input,select,textarea")&&["ranking","dashboard","admin","announcements","profile","store","insights"].includes(currentView))await navigate(currentView);
-  }catch{}
-},15000);
+  }catch{
+    if(!missedRefresh)notify("Aloqa sust. Oxirgi ma’lumotlar ko‘rsatilmoqda.");
+    missedRefresh=true;
+    return;
+  }
+  if(missedRefresh)notify("Aloqa tiklandi.","success");
+  missedRefresh=false;
+  if(!lastChanges.length || busyWrite || !modal.classList.contains("hidden"))return;
+  if(lastChanges.includes("profiles"))updateTopbar();
+  if(lastChanges.includes("announcements"))window.deliverAnnouncements?.();
+  if(currentView==="chats"){
+    if(lastChanges.some(k=>chatParts.includes(k)||["rooms","members","profiles"].includes(k)))refreshChatDOM();
+  }else if(!document.activeElement?.matches("input,select,textarea,[contenteditable]") &&
+     viewParts[currentView]?.some(k=>lastChanges.includes(k))){
+    await navigate(currentView);
+  }
+}
+setInterval(refreshInBackground,15000);
+function resumeConnection(){
+  if(!sessionId || !currentUser || document.hidden || !navigator.onLine)return;
+  clearTimeout(reconnectTimer);
+  reconnectTimer=setTimeout(()=>{
+    refreshInBackground();
+    if(currentView==="chats")hydrateMedia();
+    if(!document.getElementById("adminPortal"))chatHeartbeat();
+  },200);
+}
+window.addEventListener("offline",()=>{
+  if(currentUser && !missedRefresh)notify("Internet uzildi. Aloqa qaytganda ma’lumotlar yangilanadi.");
+  missedRefresh=true;
+});
+window.addEventListener("online",resumeConnection);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)chatGoOffline();
+  else resumeConnection();
+});
+window.addEventListener("pagehide",()=>{chatGoOffline();});
+window.addEventListener("pageshow",event=>{if(event.persisted)resumeConnection();});
 function claimMission(id){return change(()=>rpc("classic_claim",{mission:id.split("_")[1]}),{message:"Missiya saqlandi."});}
 async function sendMessage(e){
   e.preventDefault();
   const input=document.getElementById("chatInput"),text=input?.value.trim();
   if(!text||!sessionId||!currentUser)return;
-  const peer=directPeerId(activeRoomId);
+  if(!navigator.onLine){updateChatDraft(input);return notify("Internet uzilgan. Xabar qoralamada qoldi.");}
+  const actor=sessionId,room=activeRoomId,reply=replyTarget;
+  const peer=directPeerId(room);
   if(peer){try{chatPeerStatuses[peer]=await rpc("chat_peer_status",{peer});if(chatPeerStatuses[peer]!=="allowed"){refreshChatDOM();return;}}catch(e){notify("Ulanishni tekshiring.","error");return;}}
-  const actor=sessionId,room=activeRoomId,reply=replyTarget,id=crypto.randomUUID();
+  if(actor!==sessionId||room!==activeRoomId||!input.isConnected||input.value.trim()!==text)return;
+  const id=crypto.randomUUID();
   const row={id,room_id:room,sender_id:actor,body:text,reply_to:reply};
   const message=chatMessageModel({...row,created_at:new Date().toISOString()});
   pendingChatMessages.set(id,{actor,room,message});
@@ -538,7 +713,7 @@ async function sendMessage(e){
   try{
     const saved=await checked(client.from("messages").insert(row).select(chatMessageColumns).single());
     if(actor!==sessionId)return;
-    if(reading)await reading;
+    if(reading)await reading.catch(()=>{});
     if(actor!==sessionId)return;
     pendingChatMessages.delete(id);
     const list=DB.messages[room]||=[];
@@ -559,6 +734,9 @@ async function sendMessage(e){
     DB.messages[room]=(DB.messages[room]||[]).filter(m=>m.id!==id);
     const current=document.getElementById("chatInput");
     if(current?.dataset.room===room&&!current.value){current.value=text;updateChatDraft(current);if(reply)setReply(reply);}
+    else if(!readChatDraft(room)){
+      try{localStorage.setItem(chatDraftKey(room),text);}catch{}
+    }
     refreshChatDOM();
     if(peer&&/chat_privacy_send_guard|row-level security/i.test(err.message||"")){try{await loadChatPrivacy();refreshChatDOM();}catch{} }else notify(err.message||"Xabar yuborilmadi. Qayta urinib ko‘ring.","error");
     queueChatSync(0);
@@ -574,16 +752,60 @@ function sendMediaFile(e,type){
     await add("messages",{room_id:room,sender_id:sessionId,body:file.name,media_type:type,media_url:url,reply_to:replyTarget});
   },{close:false});
 }
-const mediaCache=new Map();
-async function hydrateMedia(){
-  const nodes=[...document.querySelectorAll("[data-msg-media]")];
-  const ids=nodes.map(n=>n.dataset.msgMedia).filter(id=>!mediaCache.has(id));
-  try{
-    if(ids.length)for(const m of await checked(client.from("messages").select("id,media_url,media_type").in("id",ids))){
-      if(["image","audio","video"].includes(m.media_type)&&m.media_url?.startsWith("data:"+m.media_type+"/")) mediaCache.set(m.id,m.media_url);
+// Load only nearby attachments. Two parallel requests keep large media from
+// occupying every connection. Leave playing audio/video elements untouched.
+const mediaCache=new Map(), mediaQueue=new Set(), mediaLoading=new Map();
+let mediaObserver;
+function queueAttachment(node){
+  if(!node.isConnected || node.hasAttribute("src"))return;
+  const id=node.dataset.msgMedia;
+  if(mediaCache.has(id)){
+    node.src=mediaCache.get(id);
+    return;
+  }
+  if(!mediaLoading.has(id))mediaQueue.add(node);
+  pumpAttachments();
+}
+function pumpAttachments(){
+  if(!navigator.onLine || document.hidden || !currentUser)return;
+  while(mediaQueue.size && mediaLoading.size<2){
+    const node=mediaQueue.values().next().value;
+    mediaQueue.delete(node);
+    if(!node.isConnected || node.hasAttribute("src"))continue;
+    const id=node.dataset.msgMedia,actor=sessionId;
+    if(mediaLoading.has(id))continue;
+    const job=readAgain(()=>checked(client.from("messages").select("id,media_url,media_type").eq("id",id).maybeSingle()))
+      .then(m=>{
+        if(actor!==sessionId || !m || !["image","audio","video"].includes(m.media_type) ||
+           !m.media_url?.startsWith("data:"+m.media_type+"/"))return;
+        mediaCache.set(id,m.media_url);
+        if(mediaCache.size>8)mediaCache.delete(mediaCache.keys().next().value);
+        // The room may have been redrawn while this attachment was loading.
+        for(const target of document.querySelectorAll("[data-msg-media]:not([src])")){
+          if(target.dataset.msgMedia===id)target.src=m.media_url;
+        }
+      }).catch(()=>{}).finally(()=>{
+        mediaLoading.delete(id);
+        pumpAttachments();
+      });
+    mediaLoading.set(id,job);
+  }
+}
+function hydrateMedia(){
+  mediaObserver?.disconnect();
+  mediaQueue.clear();
+  const list=document.getElementById("chatMsgList");
+  if(!list)return;
+  const nodes=list.querySelectorAll("[data-msg-media]:not([src])");
+  if(!nodes.length)return;
+  if(!window.IntersectionObserver){nodes.forEach(queueAttachment);return;}
+  mediaObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting)queueAttachment(entry.target);
+      else mediaQueue.delete(entry.target);
     }
-    for(const n of nodes)if(n.isConnected&&mediaCache.has(n.dataset.msgMedia))n.src=mediaCache.get(n.dataset.msgMedia);
-  }catch(e){notify(e.message,"error");}
+  },{root:list,rootMargin:"360px 0px"});
+  nodes.forEach(n=>mediaObserver.observe(n));
 }
 function reactMsg(id,key){
   const has=DB.messages[activeRoomId]?.find(m=>m.id===id)?.reactedBy[key]?.includes(sessionId);
@@ -720,10 +942,22 @@ function checkTestAccess(){
   return false;
 }
 
+const testGroups=new Map(), testLoads=new Map();
 async function loadTestGroup(grade,subject){
-  const rows=await checked(client.from("tests").select("id,questions").in("grade",[grade,""]).eq("subject",subject));
-  for(const row of rows)quizQuestions.set(row.id,(row.questions||[]).map(q=>({q:q.question,options:q.options,points:q.points||10})));
-  for(const t of DB.customTests)t.questions=quizQuestions.get(t.id)||[];
+  const actor=sessionId;
+  const key=JSON.stringify([actor,grade,subject]);
+  const cached=testGroups.get(key);
+  if(cached && (!navigator.onLine || performance.now()-cached<60000))return;
+  if(testLoads.has(key))return testLoads.get(key);
+  const request=readAgain(()=>checked(client.from("tests").select("id,questions")
+    .in("grade",[grade,""]).eq("subject",subject))).then(rows=>{
+      if(actor!==sessionId)return;
+      for(const row of rows)quizQuestions.set(row.id,(row.questions||[]).map(q=>({q:q.question,options:q.options,points:q.points||10})));
+      for(const t of DB.customTests)t.questions=quizQuestions.get(t.id)||[];
+      testGroups.set(key,performance.now());
+    }).catch(error=>{if(!cached)throw error;}).finally(()=>testLoads.delete(key));
+  testLoads.set(key,request);
+  return request;
 }
 let testLoadVersion=0;
 async function renderTests(box) {

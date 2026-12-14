@@ -668,84 +668,45 @@ async function adminCreateUser(){
     await rpc("classic_admin_edit",{target:user.id,display_name:name,handle:login,school_grade:grade,school_subject:subject});
   });
 }
-let telegramSDK, membershipSequence=0;
-function loadTelegramLogin(){
-  if(window.Telegram?.Login)return Promise.resolve();
-  return telegramSDK ||= new Promise((resolve,reject)=>{
-    const script=document.createElement("script");
-    script.src="https://oauth.telegram.org/js/telegram-login.js?6";
-    script.onload=()=>window.Telegram?.Login?resolve():reject();
-    script.onerror=reject;
-    document.head.append(script);
-  }).catch(()=>{telegramSDK=null;throw Error("Telegram")});
-}
-async function checkTestAccess(token=null,background=false){
-  if(currentUser?.role!=="student")return !!currentUser;
-  const seq=++membershipSequence, nav=navigationVersion;
-  const active=()=>seq===membershipSequence && nav===navigationVersion && currentView==="tests";
+const channelVisits=new Map();
+function checkTestAccess(){
+  if(!currentUser || currentView!=="tests")return false;
+  if(currentUser.role!=="student")return true;
+  const key="ilmnuri.channel.xasanov_team."+currentUser.id;
+  let state=channelVisits.get(key);
+  try{state=state||localStorage.getItem(key)}catch{}
+  if(state==="confirmed")return true;
   const box=document.getElementById("mainContent");
-  let data;
-  try{
-    data=await checked(client.functions.invoke("test-membership",{body:{id_token:token}}));
-  }catch{data=null}
-  if(!active())return false;
-  const state=data?.state;
-  if(state==="allowed"||state==="inactive")return true;
-  const quiz=document.querySelector("#modalCard .ilm-quiz");
-  if(background && quiz && state==="error")return false;
-  if(quiz){closeModal();quiz.remove()}
-  quizQuestions.clear();
-  for(const t of DB.customTests)t.questions=[];
-  const link=state==="link",join=state==="subscribe"||link;
   box.dataset.page="tests";
   box.innerHTML=`<section class="card channel-gate">
     <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="38" fill="#198fd1"/><path fill="white" d="M15 37 58 20Q62 19 61 24L54 55Q53 59 49 56L34 45 50 29 29 42 16 39Q12 38 15 37"/></svg>
-    <h2>${join?"Testlar uchun obuna majburiy":"Obunani tekshirib bo‘lmadi"}</h2>
-    <p role="status">${join?"@xasanov_team kanaliga obuna bo‘ling va «Tekshirish»ni bosing.":state==="duplicate"?"Bu Telegram hisobi boshqa IlmNuri profiliga ulangan.":"Aloqani tekshirib, qayta urinib ko‘ring."}</p>
-    ${join?'<a class="btn-primary" href="https://t.me/xasanov_team" target="_blank" rel="noopener noreferrer">Kanalga obuna bo‘lish ↗</a>':""}
-    <button class="btn-secondary" ${link?'disabled id="telegramConnect"':""}>Tekshirish</button>
-    ${link?'<small>Birinchi marta Telegram hisobingizni tasdiqlaysiz. U shu profilga bog‘lanadi.</small>':""}
+    <h2>Testlarni boshlash</h2>
+    <p>Kanalga obuna bo‘ling. So‘ng saytga qaytib, «Tekshirish»ni bosing.</p>
+    <a class="btn-primary" href="https://t.me/xasanov_team" target="_blank" rel="noopener noreferrer">XASANOV TEAM ↗</a>
+    <button type="button" class="btn-secondary" disabled>Tekshirish</button>
+    <small role="status">Avval kanalni oching.</small>
   </section>`;
-  finishPage(box,true);
-  const button=box.querySelector(".channel-gate button");
-  const status=box.querySelector(".channel-gate [role=status]");
-  const retry=()=>{
-    button.disabled=true;
-    button.textContent="Tekshirilmoqda…";
-    return renderTests(box);
-  };
-  button.onclick=retry;
-  if(link){
-    try{
-      await loadTelegramLogin();
-      button.onclick=()=>{
-        try{
-          window.Telegram.Login.auth({client_id:data.clientId,nonce:data.nonce},async result=>{
-            if(!active())return;
-            if(!result?.id_token){
-              status.textContent="Telegram tasdiqlanmadi. «Tekshirish»ni qayta bosing.";
-              return;
-            }
-            button.disabled=true;
-            button.textContent="Tekshirilmoqda…";
-            await renderTests(box,result.id_token);
-          });
-        }catch{status.textContent="Telegram ochilmadi. Brauzerda ochiluvchi oynalarga ruxsat bering."}
-      };
-    }catch{status.textContent="Telegram yuklanmadi. «Tekshirish»ni qayta bosing."}
-    button.disabled=false;
+  const gate=box.querySelector(".channel-gate"), button=gate.querySelector("button");
+  function save(value){
+    channelVisits.set(key,value);
+    try{localStorage.setItem(key,value)}catch{}
   }
+  function enable(){
+    button.disabled=false;
+    gate.querySelector("small").textContent="Kanal havolasi ochildi. Davom etishingiz mumkin.";
+  }
+  if(state==="opened")enable();
+  gate.querySelector("a").addEventListener("click",()=>{save("opened");enable()});
+  button.onclick=()=>{
+    if(button.disabled)return;
+    button.disabled=true;
+    save("confirmed");
+    notify("Tasdiqlandi — testlar ochildi.","success");
+    renderTests(box);
+  };
+  finishPage(box,true);
   return false;
 }
-async function refreshTestAccess(){
-  if(document.hidden||currentView!=="tests"||currentUser?.role!=="student")return;
-  const locked=document.querySelector(".channel-gate");
-  if(locked && !locked.querySelector("a") || locked?.querySelector("#telegramConnect"))return;
-  if(locked)await renderTests(document.getElementById("mainContent"));
-  else if(document.querySelector(".ilm-tests"))await checkTestAccess(null,true);
-}
-document.addEventListener("visibilitychange",refreshTestAccess);
-setInterval(()=>{if(!document.querySelector(".channel-gate"))refreshTestAccess()},25000);
 
 async function loadTestGroup(grade,subject){
   const rows=await checked(client.from("tests").select("id,questions").in("grade",[grade,""]).eq("subject",subject));
@@ -753,7 +714,7 @@ async function loadTestGroup(grade,subject){
   for(const t of DB.customTests)t.questions=quizQuestions.get(t.id)||[];
 }
 let testLoadVersion=0;
-async function renderTests(box,telegramToken=null) {
+async function renderTests(box) {
   const request = ++testLoadVersion;
   const navigation = navigationVersion;
   const active = () => currentUser && currentView === "tests" &&
@@ -762,7 +723,7 @@ async function renderTests(box,telegramToken=null) {
     if (active()) showViewLoader("Testlar yuklanmoqda…");
   }, 160);
   try {
-    if(!await checkTestAccess(telegramToken)||!active())return;
+    if(!checkTestAccess()||!active())return;
     await loadTestGroup(filterTestGrade, filterTestSubj);
     if (!active()) return;
     const changed = box.dataset.page !== "tests";

@@ -1815,7 +1815,7 @@ async function showCertificateVerification(id) {
     if (!cert) { status.textContent = "Sertifikat serverda topilmadi."; return; }
     status.textContent = "Sertifikat IlmNuri bazasida mavjud.";
     const details = document.createElement("dl");
-    for (const [label,value] of [["Sertifikat turi",cert.title],["Daraja",cert.tier],["Berilgan sana",cert.date],["Seriya raqami",cert.id]]) {
+    for (const [label,value] of [["Sertifikat turi",cert.title],["IlmNuri asoschisi","Sarvar Xasanov"],["Berilgan sana",cert.date],["Seriya raqami",cert.id]]) {
       const dt=document.createElement("dt"),dd=document.createElement("dd");
       dt.textContent=label;dd.textContent=value || "—";details.append(dt,dd);
     }
@@ -1844,9 +1844,43 @@ function openCertPdfModal(certId) {
           <div class="ilm-cert-grade">${safeText(cert.grade || "")}</div>
           <p class="ilm-cert-description">IlmNuri platformasida erishgan yutuqlari va ta’limdagi faolligi uchun <strong>«${safeText(kind)}»</strong> bilan taqdirlanadi.</p>
           <footer class="ilm-cert-footer">
-            <div class="ilm-cert-meta"><span>BERILGAN SANA</span><strong>${safeText(cert.date)}</strong><div class="ilm-cert-sign"><div></div><strong>F.I.Sh.</strong><small>Maktab direktori</small></div></div>
-            <div class="ilm-cert-stamp"><div aria-label="Haqiqiy muhr uchun bo‘sh joy"></div><small>Muhr uchun joy</small></div>
-            <div class="ilm-cert-meta"><div class="ilm-cert-verify"><a id="certQrLink" href="${safeText(certificateVerifyUrl(cert.id))}" target="_blank" rel="noopener" aria-label="Sertifikatni tekshirish"><span id="certQrCode"></span></a><div><span>SERTIFIKAT RAQAMI</span><strong>${safeText(cert.id)}</strong></div></div><div class="ilm-cert-sign"><div></div><strong>Imzo</strong><small>Mas’ul shaxs</small></div></div>
+            <div class="ilm-founder">
+              <svg viewBox="0 0 322 172" role="img" aria-label="Sarvar Xasanov imzosi" fill="none" stroke="#143d75" stroke-linecap="round" stroke-linejoin="round">
+                <g transform="translate(161 92) rotate(15) translate(-253 -102)">
+                  <path stroke-width="5" d="M238 54C243 32 248 8 237 20C221 37 212 54 228 59C283 72 242 125 200 157C174 177 118 213 124 202C132 187 200 129 232 105"/>
+                  <path stroke-width="2.3" d="M132 198Q212 146 237 119L320 55"/>
+                  <path stroke-width="5.6" d="M264 97L268 79Q270 97 279 66L280 81Q286 78 285 55L288 70Q291 68 293 44Q295 70 301 52L304 35Q298 69 320 52C340 39 366 13 384 3"/>
+                  <path stroke-width="2" d="M292 73L384 0M328 48L364 13"/>
+                  <circle cx="329" cy="22" r="3.2" fill="#143d75"/>
+                </g>
+              </svg>
+              <strong>Sarvar Xasanov</strong><small>IlmNuri asoschisi</small>
+            </div>
+            <svg class="ilm-seal" viewBox="0 0 160 160" role="img" aria-label="IlmNuri ta’lim platformasi muhri">
+              <defs>
+                <path id="sealTop" d="M20 80a60 60 0 0 1 120 0"/>
+                <path id="sealBottom" d="M13 80a67 67 0 0 0 134 0"/>
+              </defs>
+              <g fill="none" stroke="#17486b">
+                <circle cx="80" cy="80" r="77" stroke-width="2.7"/>
+                <circle cx="80" cy="80" r="72.5"/>
+                <circle cx="80" cy="80" r="53" stroke-width="1.7"/>
+                <circle cx="80" cy="80" r="49" stroke="#b38741" stroke-width="1.7" stroke-dasharray="1.6 2.3"/>
+              </g>
+              <g fill="#17486b" text-anchor="middle">
+                <text font-family="Arial,sans-serif" font-size="11" font-weight="bold" letter-spacing="1.5"><textPath href="#sealTop" startOffset="50%">TA’LIM PLATFORMASI</textPath></text>
+                <text font-family="Arial,sans-serif" font-size="10.5" font-weight="bold" letter-spacing="2"><textPath href="#sealBottom" startOffset="50%">ILMNURI</textPath></text>
+                <text x="80" y="99" font-family="Georgia,serif" font-size="21" font-weight="bold">IlmNuri</text>
+                <path d="M80 75Q66 64 52 66V48Q67 46 80 57Q93 46 108 48V66Q94 64 80 75" fill="none" stroke="#17486b" stroke-width="2.7" stroke-linejoin="round"/>
+                <path d="M80 57V75M47 52V71Q66 69 80 79Q94 69 113 71V52" fill="none" stroke="#17486b" stroke-width="2"/>
+                <path fill="#ad8039" d="M80 36l3 8 8 2-8 2-3 7-3-7-8-2 8-2ZM17 75l5 6-5 6-5-6ZM143 75l5 6-5 6-5-6ZM60 108h16l4-3 4 3h16l-16 2-4 3-4-3Z"/>
+              </g>
+            </svg>
+            <div class="ilm-cert-meta ilm-cert-verify">
+              <a id="certQrLink" href="${safeText(certificateVerifyUrl(cert.id))}" target="_blank" rel="noopener" aria-label="Sertifikatni tekshirish"><span id="certQrCode"></span></a>
+              <div><span>BERILGAN SANA</span><strong>${safeText(cert.date)}</strong>
+                <span>SERTIFIKAT RAQAMI</span><strong>${safeText(cert.id)}</strong></div>
+            </div>
           </footer>
         </div>
       </article>
@@ -1858,7 +1892,7 @@ function openCertPdfModal(certId) {
   `);
   const target=document.getElementById("certQrCode");
   if (target && typeof QRCode === "function") {
-    new QRCode(target,{text:certificateVerifyUrl(cert.id),width:108,height:108,colorDark:"#14283f",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+    new QRCode(target,{text:certificateVerifyUrl(cert.id),width:324,height:324,colorDark:"#14283f",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
   } else if (target) { target.textContent="QR yuklanmadi"; }
 }
 

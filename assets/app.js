@@ -1574,7 +1574,7 @@ async function loadMissionTrack(host){
     const jobs=[
       ["collection",p.collected,p.catalog,"Do‘kondagi barcha sertifikat, ramka va unvonlarni oling."],
       ["tests",p.solved,p.tests,"O‘z sinfingizdagi barcha IlmNuri testlarini yakunlang. Xato javoblar ham hisoblanadi. Ustozlar qo‘shgan testlar kirmaydi."],
-      ["elite",p.earned,5000,"Jami 5 000 ball yig‘ing. Sarflangan ballar ham hisoblanadi."]
+      ["elite",p.earned,5000,"Joriy balansingizni 5 000 ballga yetkazing. Sarflangan ballar hisoblanmaydi."]
     ];
     host.innerHTML=jobs.map(([id,n,max,note])=>{
       const item=STORE_CATALOG.find(i=>i.id==="mission_"+id);

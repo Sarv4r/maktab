@@ -18,9 +18,9 @@ summary{font-size:14px;color:#14625b;cursor:pointer}input:focus,select:focus{out
 <p>Hisobingiz ma’lumotlarini kiriting. Tiklash havolasi faqat hisobga ulangan pochtaga boradi.</p>
 <label>Foydalanuvchi nomi (username)<input name="login" placeholder="Masalan, anvar09" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="41" required></label>
 <label>Elektron pochta<input placeholder="ism@example.com" maxlength="254" type="email" name="email" autocomplete="email" required></label>
-<label>Hisobdagi rol<select name="role" required><option value="">Rolni tanlang</option><option value="student">O‘quvchi</option><option value="teacher">O‘qituvchi</option><option value="homeroom">Sinf rahbari</option><option value="admin">Administrator</option></select></label>
+<label>Hisobdagi rol<select name="role" required><option value="">Rolni tanlang</option><option value="student">O‘quvchi</option><option value="teacher">O‘qituvchi</option><option value="homeroom">Sinf rahbari</option></select></label>
 <button>Havola yuborish</button>
-<details><summary>Email ulanmagan bo‘lsa</summary><p>Hisobga kira olsangiz, Profil → Sozlamalar → Tiklash uchun email bo‘limidan manzil qo‘shing. Kira olmasangiz, maktab administratoriga murojaat qiling.</p></details>
+<details><summary>Email ulanmagan bo‘lsa</summary><p>Hisobga kira olsangiz, Profil → Sozlamalar → Tiklash uchun email bo‘limidan manzil qo‘shing. Kira olmasangiz, maktabingizga murojaat qiling.</p></details>
 </form>
 <form id="reset" hidden>
 <p>Kamida 8 belgidan iborat yangi parol tanlang.</p>
@@ -30,13 +30,19 @@ summary{font-size:14px;color:#14625b;cursor:pointer}input:focus,select:focus{out
 <button>Yangi parolni saqlash</button>
 </form>
 <p id="msg" role="status"></p>
-<a id="again" hidden href="./tiklash.html">Qayta urinish · </a><a href="./?admin=1">IlmNuri’ga kirish</a>
+<a id="again" hidden href="./tiklash.html">Qayta urinish · </a><a href="./">IlmNuri’ga kirish</a>
 </main>
 <script src="./assets/vendor/supabase.min.js"></script>
 <script>
 const supabaseUrl="https://thjqulyoclnjtbvhfdli.supabase.co";
 const publishableKey="sb_publishable_5JfpcLywSRpw-Dt09GyITQ_Y5emrzSY";
 const ask=document.querySelector('#request'), form=document.querySelector('#reset'), msg=document.querySelector('#msg');
+const portalRecovery=new URLSearchParams(location.search).get("portal")==="1";
+if(portalRecovery){
+  ask.elements.role.closest("label").hidden=true;
+  ask.elements.role.disabled=true;
+  document.querySelector("#again").href="./tiklash.html?portal=1";
+}
 const returning=location.hash.length>1;
 if(returning){ask.hidden=true;msg.textContent="Havola tekshirilmoqda…"}
 const auth=supabase.createClient(supabaseUrl,publishableKey,{auth:{storageKey:"ilmnuri-recovery",persistSession:false,autoRefreshToken:false,flowType:"implicit"}}).auth;
@@ -65,10 +71,10 @@ submit(ask,async()=>{
   const login=ask.elements.login.value.trim().replace(/^@/,"").toLowerCase();
   const email=ask.elements.email.value.trim().toLowerCase();
   if(!/^[a-z0-9_.-]{3,40}$/.test(login)){msg.textContent="Username 3–40 belgidan iborat bo‘lsin.";return}
-  const response=await fetch(supabaseUrl+"/functions/v1/account-recovery",{method:"POST",headers:{apikey:publishableKey,"Content-Type":"application/json"},body:JSON.stringify({action:"recover",login,email,role:ask.elements.role.value})});
+  const response=await fetch(supabaseUrl+"/functions/v1/account-recovery",{method:"POST",headers:{apikey:publishableKey,"Content-Type":"application/json"},body:JSON.stringify({action:"recover",login,email,role:portalRecovery?"admin":ask.elements.role.value})});
   const error=!response.ok;
   if(error){msg.textContent="Havola yuborilmadi. Biroz kutib qayta urinib ko‘ring.";return}
-  ask.hidden=true;document.querySelector("#again").hidden=false;msg.textContent="Username, email va rol mos bo‘lsa, xat keladi. Kiruvchi xatlar va Spam bo‘limini tekshiring.";
+  ask.hidden=true;document.querySelector("#again").hidden=false;msg.textContent="Ma’lumotlar mos bo‘lsa, xat keladi. Kiruvchi xatlar va Spam bo‘limini tekshiring.";
 });
 document.querySelector("#show").onchange=e=>{for(const field of [form.elements.first,form.elements.second])field.type=e.target.checked?"text":"password"};
 submit(form,async()=>{

@@ -1616,7 +1616,7 @@ function renderProfile(box) {
     ...profileFields.map(([key, label]) => [label, currentUser.profileInfo?.[key]])
   ];
   box.innerHTML = `
-    ${currentUser.staffRequest && currentUser.staffRequest.status !== "approved" ? `<p class="card" role="status">Rol uchun arizangiz ${currentUser.staffRequest.status === "pending" ? "admin tasdig‘ini kutmoqda" : "rad etildi"}.</p>` : ""}
+    ${currentUser.staffRequest && currentUser.staffRequest.status !== "approved" ? `<p class="card" role="status">Arizangiz ${currentUser.staffRequest.status === "pending" ? "ko‘rib chiqilmoqda" : "rad etildi"}.</p>` : ""}
 
     <article class="account-profile" data-owner="${safeText(currentUser.id)}">
       <header class="profile-summary">
@@ -1802,98 +1802,234 @@ function certificateVerifyUrl(id) {
 }
 
 async function showCertificateVerification(id) {
-  const screen = document.createElement("main");
-  screen.className = "ilm-public-verify";
-  screen.innerHTML = '<h1>IlmNuri</h1><h2>Sertifikatni tekshirish</h2><p role="status">Ma’lumotlar tekshirilmoqda…</p><a href="./">Bosh sahifa</a>';
   document.getElementById("authScreen").classList.add("hidden");
   document.getElementById("appScreen").classList.add("hidden");
+  document.title = "Sertifikatni tekshirish · IlmNuri";
+  const screen = document.createElement("main");
+  screen.className = "ilm-public-verify";
+  screen.innerHTML = `<header><a href="./"><img src="./assets/icon-48.png" width="36" height="36" alt="">IlmNuri</a>
+      <h1>Sertifikatni tekshirish</h1></header>
+    <p role="status">Sertifikat tekshirilmoqda…</p>
+    <div class="ilm-document"></div>`;
   document.body.appendChild(screen);
   const status = screen.querySelector('[role="status"]');
   try {
-    const row=(await rpc("classic_verify",{target:id}))[0];
-    const cert=row && {id,title:row.title,date:row.issued};
-    if (!cert) { status.textContent = "Sertifikat serverda topilmadi."; return; }
-    status.textContent = "Sertifikat IlmNuri bazasida mavjud.";
-    const details = document.createElement("dl");
-    for (const [label,value] of [["Sertifikat turi",cert.title],["IlmNuri asoschisi","Sarvar Xasanov"],["Berilgan sana",cert.date],["Seriya raqami",cert.id]]) {
-      const dt=document.createElement("dt"),dd=document.createElement("dd");
-      dt.textContent=label;dd.textContent=value || "—";details.append(dt,dd);
+    const validId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+    const [row] = validId ? await rpc("certificate_document",{target:id}) : [];
+    if (!row) {
+      status.textContent = "Sertifikat topilmadi yoki bekor qilingan. QR-kodni tekshiring.";
+      return;
     }
-    status.after(details);
-  } catch (err) { status.textContent = "Server orqali tekshirib bo‘lmadi. Keyinroq qayta urinib ko‘ring."; }
+    renderCertificate(screen.querySelector(".ilm-document"),{
+      id:id.toLowerCase(), title:row.title, studentName:row.student_name, grade:row.grade, date:row.issued
+    });
+    status.classList.add("verified");
+    status.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg> Sertifikat tasdiqlandi';
+  } catch (err) {
+    status.textContent = "Sertifikatni ochib bo‘lmadi. Internetni tekshirib, sahifani yangilang.";
+    console.error("Certificate lookup",err);
+  }
 }
 
 function openCertPdfModal(certId) {
   const cert = DB.certificates.find(c => c.id === certId);
   if (!cert) return;
+  openModal('<div class="ilm-document"></div>');
+  renderCertificate(document.querySelector("#modalCard .ilm-document"),cert,true);
+}
+
+// QRCode.js 1.0.0 exposes the generated matrix. Keep each module sharp at any zoom.
+function certificateQr(url) {
+  const qr = new QRCode(document.createElement("div"), {
+    text:url, width:256, height:256, correctLevel:QRCode.CorrectLevel.M
+  })._oQRCode;
+  const n = qr.getModuleCount();
+  let path = "";
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++) {
+    if(qr.isDark(y,x)) path += `M${x+4} ${y+4}h1v1h-1z`;
+  }
+  return `<a href="${safeText(url)}" target="_blank" rel="noopener" aria-label="Sertifikatni tekshirish">
+    <svg x="710" y="592" width="168" height="168" viewBox="0 0 ${n+8} ${n+8}">
+      <rect width="100%" height="100%" fill="white"/><path d="${path}" fill="#10243c" shape-rendering="crispEdges"/>
+    </svg></a>`;
+}
+
+// One A4 layout for the profile, public QR page, print and file download.
+function renderCertificate(container,cert,modal=false) {
   const kind = cert.title || "Faxriy sertifikat";
   const heading = /diplom/i.test(kind) ? "DIPLOM" : /tashakkur/i.test(kind) ? "TASHAKKURNOMA" : /yorliq/i.test(kind) ? "FAXRIY YORLIQ" : "SERTIFIKAT";
-  openModal(`
+  const url = certificateVerifyUrl(cert.id);
+  container.innerHTML = `
     <div class="ilm-cert-scroll">
-      <article id="certPrintArea" class="ilm-cert-paper" aria-label="IlmNuri sertifikati">
-        <div class="ilm-cert-border">
-          <header class="ilm-cert-head">
-            <img src="./assets/icon-192.png" alt="" width="52" height="52">
-            <div class="ilm-cert-brand">IlmNuri</div>
-            <div class="ilm-cert-sub">TA’LIM PLATFORMASI</div>
-          </header>
-          <h1>${heading}</h1>
-          <div class="ilm-cert-tier">${safeText(cert.tier || "Akademik yutuq")}</div>
-          <p class="ilm-cert-intro">USHBU HUJJAT BILAN TAQDIRLANADI</p>
-          <div class="ilm-cert-name">${safeText(cert.studentName)}</div>
-          <div class="ilm-cert-grade">${safeText(cert.grade || "")}</div>
-          <p class="ilm-cert-description">IlmNuri platformasida erishgan yutuqlari va ta’limdagi faolligi uchun <strong>«${safeText(kind)}»</strong> bilan taqdirlanadi.</p>
-          <footer class="ilm-cert-footer">
-            <div class="ilm-founder">
-              <svg viewBox="0 0 322 172" role="img" aria-label="Sarvar Xasanov imzosi" fill="none" stroke="#143d75" stroke-linecap="round" stroke-linejoin="round">
-                <g transform="translate(161 92) rotate(15) translate(-253 -102)">
-                  <path stroke-width="5" d="M238 54C243 32 248 8 237 20C221 37 212 54 228 59C283 72 242 125 200 157C174 177 118 213 124 202C132 187 200 129 232 105"/>
-                  <path stroke-width="2.3" d="M132 198Q212 146 237 119L320 55"/>
-                  <path stroke-width="5.6" d="M264 97L268 79Q270 97 279 66L280 81Q286 78 285 55L288 70Q291 68 293 44Q295 70 301 52L304 35Q298 69 320 52C340 39 366 13 384 3"/>
-                  <path stroke-width="2" d="M292 73L384 0M328 48L364 13"/>
-                  <circle cx="329" cy="22" r="3.2" fill="#143d75"/>
-                </g>
-              </svg>
-              <strong>Sarvar Xasanov</strong><small>IlmNuri asoschisi</small>
-            </div>
-            <svg class="ilm-seal" viewBox="0 0 160 160" role="img" aria-label="IlmNuri ta’lim platformasi muhri">
-              <defs>
-                <path id="sealTop" d="M20 80a60 60 0 0 1 120 0"/>
-                <path id="sealBottom" d="M13 80a67 67 0 0 0 134 0"/>
-              </defs>
-              <g fill="none" stroke="#17486b">
-                <circle cx="80" cy="80" r="77" stroke-width="2.7"/>
-                <circle cx="80" cy="80" r="72.5"/>
-                <circle cx="80" cy="80" r="53" stroke-width="1.7"/>
-                <circle cx="80" cy="80" r="49" stroke="#b38741" stroke-width="1.7" stroke-dasharray="1.6 2.3"/>
-              </g>
-              <g fill="#17486b" text-anchor="middle">
-                <text font-family="Arial,sans-serif" font-size="11" font-weight="bold" letter-spacing="1.5"><textPath href="#sealTop" startOffset="50%">TA’LIM PLATFORMASI</textPath></text>
-                <text font-family="Arial,sans-serif" font-size="10.5" font-weight="bold" letter-spacing="2"><textPath href="#sealBottom" startOffset="50%">ILMNURI</textPath></text>
-                <text x="80" y="99" font-family="Georgia,serif" font-size="21" font-weight="bold">IlmNuri</text>
-                <path d="M80 75Q66 64 52 66V48Q67 46 80 57Q93 46 108 48V66Q94 64 80 75" fill="none" stroke="#17486b" stroke-width="2.7" stroke-linejoin="round"/>
-                <path d="M80 57V75M47 52V71Q66 69 80 79Q94 69 113 71V52" fill="none" stroke="#17486b" stroke-width="2"/>
-                <path fill="#ad8039" d="M80 36l3 8 8 2-8 2-3 7-3-7-8-2 8-2ZM17 75l5 6-5 6-5-6ZM143 75l5 6-5 6-5-6ZM60 108h16l4-3 4 3h16l-16 2-4 3-4-3Z"/>
-              </g>
-            </svg>
-            <div class="ilm-cert-meta ilm-cert-verify">
-              <a id="certQrLink" href="${safeText(certificateVerifyUrl(cert.id))}" target="_blank" rel="noopener" aria-label="Sertifikatni tekshirish"><span id="certQrCode"></span></a>
-              <div><span>BERILGAN SANA</span><strong>${safeText(cert.date)}</strong>
-                <span>SERTIFIKAT RAQAMI</span><strong>${safeText(cert.id)}</strong></div>
-            </div>
-          </footer>
-        </div>
-      </article>
+    <svg id="certPrintArea" class="ilm-cert-paper" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1188 840" role="img" aria-labelledby="certTitle" text-anchor="middle" font-family="Georgia,serif" fill="#10243c">
+      <title id="certTitle">${safeText(cert.studentName)} · ${safeText(kind)} · ${safeText(cert.date)}</title>
+      <rect width="1188" height="840" fill="white"/>
+      <rect x="14" y="14" width="1160" height="812" stroke="#10243c" stroke-width="4" fill="none"/>
+      <rect x="28" y="28" width="1132" height="784" stroke="#bb943c" stroke-width="2" fill="none"/>
+      <path d="M40 78V40h38M1110 800h38v-38" stroke="#bb943c" stroke-width="4" fill="none"/>
+      <image href="./assets/icon-192.png" x="562" y="54" width="64" height="64"/>
+      <text x="594" y="158" font-size="38" font-weight="bold">IlmNuri</text>
+      <text x="594" y="186" font-family="Arial,sans-serif" font-size="14" font-weight="bold" letter-spacing="4">TA’LIM PLATFORMASI</text>
+      <text x="594" y="268" font-size="68" font-weight="bold" letter-spacing="3">${heading}</text>
+      <path d="M444 293H744L735 311L744 329H444L453 311Z" fill="#10243c" stroke="#bb943c" stroke-width="2"/>
+      <text x="594" y="316" font-family="Arial,sans-serif" font-size="14" letter-spacing="3" font-weight="bold" fill="white">AKADEMIK YUTUQ</text>
+      <text x="594" y="373" font-family="Arial,sans-serif" font-size="17" letter-spacing="3" fill="#344965">SERTIFIKAT SOHIBI</text>
+      <text x="594" y="440" data-fit="994" font-size="54" font-style="italic" font-weight="bold">${safeText(cert.studentName)}</text>
+      <path d="M288 458H900" stroke="#bb943c" stroke-width="1.6"/>
+      <text x="594" y="483" font-family="Arial,sans-serif" font-size="18" fill="#455972">${safeText(cert.grade)}</text>
+      <text x="594" y="522" font-size="23" fill="#354458">IlmNuri platformasida erishgan yutuqlari va ta’limdagi faolligi uchun</text>
+      <text x="594" y="553" data-fit="1000" font-size="24" fill="#354458"><tspan font-weight="bold">«${safeText(kind)}»</tspan> nominatsiyasida taqdirlandi.</text>
+      <path d="M78 577H1110" stroke="#d6be8d"/>
+      <svg x="143" y="590" width="222" height="118" viewBox="0 0 322 172" role="img" aria-label="Sarvar Xasanov imzosi" fill="none" stroke="#143d75" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(161 92) rotate(15) translate(-253 -102)">
+          <path stroke-width="5" d="M238 54C243 32 248 8 237 20C221 37 212 54 228 59C283 72 242 125 200 157C174 177 118 213 124 202C132 187 200 129 232 105"/>
+          <path stroke-width="2.3" d="M132 198Q212 146 237 119L320 55"/>
+          <path stroke-width="5.6" d="M264 97L268 79Q270 97 279 66L280 81Q286 78 285 55L288 70Q291 68 293 44Q295 70 301 52L304 35Q298 69 320 52C340 39 366 13 384 3"/>
+          <path stroke-width="2" d="M292 73L384 0M328 48L364 13"/>
+          <circle cx="329" cy="22" r="3.2" fill="#143d75"/>
+        </g>
+      </svg>
+      <path d="M114 713H394" stroke="#b18c47" stroke-width="1.4"/>
+      <text x="254" y="744" font-size="26" font-weight="bold">Sarvar Xasanov</text>
+      <text x="254" y="770" font-size="17" font-family="Arial,sans-serif" fill="#455972">IlmNuri asoschisi</text>
+      <g transform="translate(486 592) rotate(-8 90 90)">
+        <svg width="180" height="180" viewBox="0 0 160 160" role="img" aria-label="IlmNuri ta’lim platformasi muhri">
+          <defs>
+            <path id="sealTop" d="M20 80a60 60 0 0 1 120 0"/>
+            <path id="sealBottom" d="M13 80a67 67 0 0 0 134 0"/>
+          </defs>
+          <g fill="none" stroke="#17486b">
+            <circle cx="80" cy="80" r="77" stroke-width="2.7"/>
+            <circle cx="80" cy="80" r="72.5"/>
+            <circle cx="80" cy="80" r="53" stroke-width="1.7"/>
+            <circle cx="80" cy="80" r="49" stroke="#b38741" stroke-width="1.7" stroke-dasharray="1.6 2.3"/>
+          </g>
+          <g fill="#17486b" text-anchor="middle">
+            <text font-family="Arial,sans-serif" font-size="11" font-weight="bold" letter-spacing="1.5"><textPath href="#sealTop" startOffset="50%">TA’LIM PLATFORMASI</textPath></text>
+            <text font-family="Arial,sans-serif" font-size="10.5" font-weight="bold" letter-spacing="2"><textPath href="#sealBottom" startOffset="50%">ILMNURI</textPath></text>
+            <text x="80" y="99" font-family="Georgia,serif" font-size="21" font-weight="bold">IlmNuri</text>
+            <path d="M80 75Q66 64 52 66V48Q67 46 80 57Q93 46 108 48V66Q94 64 80 75" fill="none" stroke="#17486b" stroke-width="2.7" stroke-linejoin="round"/>
+            <path d="M80 57V75M47 52V71Q66 69 80 79Q94 69 113 71V52" fill="none" stroke="#17486b" stroke-width="2"/>
+            <path fill="#ad8039" d="M80 36l3 8 8 2-8 2-3 7-3-7-8-2 8-2ZM17 75l5 6-5 6-5-6ZM143 75l5 6-5 6-5-6ZM60 108h16l4-3 4 3h16l-16 2-4 3-4-3Z"/>
+          </g>
+        </svg>
+      </g>
+      ${certificateQr(url)}
+      <g text-anchor="start" font-family="Arial,sans-serif" font-size="14" fill="#795d25" letter-spacing="1">
+        <text x="889" y="630">BERILGAN SANA</text>
+        <text x="889" y="661" font-size="22" font-weight="bold" fill="#10243c">${safeText(cert.date)}</text>
+        <text x="889" y="700">SERTIFIKAT RAQAMI</text>
+        <text x="889" y="726" font-size="16" letter-spacing="0" fill="#10243c">${safeText(cert.id.slice(0,19))}</text>
+        <text x="889" y="748" font-size="16" letter-spacing="0" fill="#10243c">${safeText(cert.id.slice(19))}</text>
+      </g>
+    </svg>
     </div>
     <div class="ilm-cert-actions">
-      <button class="btn-secondary" onclick="closeModal()">Yopish</button>
-      <button class="btn-primary" style="width:auto;margin:0;" onclick="window.print()">PDF saqlash / Chop etish</button>
+      ${modal ? '<button class="btn-secondary" type="button" data-close>Yopish</button>' : ''}
+      <button class="btn-secondary" type="button" data-zoom aria-pressed="false">Kattalashtirish</button>
+      <button class="btn-secondary" type="button" data-print>Chop etish</button>
+      <button class="btn-primary" type="button" data-download>
+        <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        <span>PDF yuklab olish</span>
+      </button>
     </div>
-  `);
-  const target=document.getElementById("certQrCode");
-  if (target && typeof QRCode === "function") {
-    new QRCode(target,{text:certificateVerifyUrl(cert.id),width:324,height:324,colorDark:"#14283f",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
-  } else if (target) { target.textContent="QR yuklanmadi"; }
+    <p class="ilm-cert-error" role="alert" hidden></p>`;
+  const paper = container.querySelector(".ilm-cert-paper");
+  for(const text of paper.querySelectorAll("[data-fit]")) {
+    const max = Number(text.dataset.fit);
+    const width = text.getComputedTextLength();
+    if(width>max) text.setAttribute("font-size",Math.floor(max*Number(text.getAttribute("font-size"))/width));
+  }
+  if(modal) container.querySelector("[data-close]").onclick=closeModal;
+  container.querySelector("[data-print]").onclick=()=>window.print();
+  container.querySelector("[data-zoom]").onclick=({currentTarget:button})=>{
+    const enlarged=paper.parentElement.classList.toggle("enlarged");
+    button.setAttribute("aria-pressed",String(enlarged));
+    button.textContent=enlarged?"Kichraytirish":"Kattalashtirish";
+    paper.parentElement.scrollLeft=(paper.scrollWidth-paper.parentElement.clientWidth)/2;
+  };
+  container.querySelector("[data-download]").onclick=async ({currentTarget:button})=>{
+    const error = container.querySelector(".ilm-cert-error");
+    error.hidden=true;
+    button.disabled=true;
+    button.querySelector("span").textContent="Tayyorlanmoqda…";
+    try {
+      const pdf = await certificatePdf(paper,url);
+      const link = document.createElement("a");
+      link.download = `IlmNuri-${cert.id}.pdf`;
+      link.href = URL.createObjectURL(pdf);
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    } catch(err) {
+      console.error("Certificate PDF",err);
+      error.textContent="PDF tayyorlanmadi. «Chop etish» orqali PDF sifatida saqlang.";
+      error.hidden=false;
+    } finally {
+      button.disabled=false;
+      button.querySelector("span").textContent="PDF yuklab olish";
+    }
+  };
+}
+
+// Rasterise only on download at a fixed resolution, independent of screen size.
+async function certificatePdf(paper,url) {
+  const svg = paper.cloneNode(true);
+  const logo = new Image();
+  logo.src = svg.querySelector("image").getAttribute("href");
+  await logo.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 192;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(logo,0,0,192,192);
+  svg.querySelector("image").setAttribute("href",canvas.toDataURL());
+  canvas.width=1188*3;
+  canvas.height=840*3;
+  svg.setAttribute("width",canvas.width);
+  svg.setAttribute("height",canvas.height);
+  const img = new Image();
+  img.src = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}));
+  try {
+    await img.decode();
+    ctx.drawImage(img,0,0);
+  } finally { URL.revokeObjectURL(img.src); }
+  const jpg = await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.97));
+  if(!jpg || jpg.type!=="image/jpeg") throw Error("JPEG export failed");
+  const pdf = singlePagePdf(jpg,canvas.width,canvas.height,url);
+  canvas.width=canvas.height=0;
+  return pdf;
+}
+
+// Single A4 landscape page with one embedded JPEG and a clickable QR region.
+// All syntax is ASCII. Offsets include the original JPEG's binary byte count.
+function singlePagePdf(jpg,width,height,url) {
+  const chunks=[], offsets=[];
+  let size=0;
+  function append(part) {
+    chunks.push(part);
+    size+=typeof part==="string"?part.length:part.size;
+  }
+  function object(...parts) {
+    offsets.push(size);
+    append(`${offsets.length} 0 obj\n`);
+    parts.forEach(append);
+    append("\nendobj\n");
+  }
+  append("%PDF-1.4\n");
+  object("<< /Type /Catalog /Pages 2 0 R >>");
+  object("<< /Type /Pages /Count 1 /Kids [3 0 R] >>");
+  object("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Cert 4 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>");
+  object(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.size} >>\nstream\n`,jpg,"\nendstream");
+  const draw="q 841.89 0 0 595.28 0 0 cm /Cert Do Q";
+  object(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`);
+  const uri=Array.from(new TextEncoder().encode(url),byte=>byte.toString(16).padStart(2,"0")).join("");
+  object(`<< /Type /Annot /Subtype /Link /Rect [503 57 622 176] /Border [0 0 0] /A << /S /URI /URI <${uri}> >> >>`);
+  const start=size;
+  append(`xref\n0 ${offsets.length+1}\n0000000000 65535 f \n`);
+  for(const offset of offsets) append(String(offset).padStart(10,"0")+" 00000 n \n");
+  append(`trailer\n<< /Size ${offsets.length+1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`);
+  return new Blob(chunks,{type:"application/pdf"});
 }
 
 /* ================= 9. O'QITUVCHI UCHUN O'QUVCHILAR SERTIFIKATLARI ================= */

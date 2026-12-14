@@ -3,6 +3,7 @@ const mainPanel=document.getElementById("mainContent");
 const gate=document.getElementById("gate");
 const leave=document.getElementById("leave");
 function lockPortal(message,link,label){
+  document.querySelector(".portal-bar small").hidden=true;
   mainPanel.hidden=leave.hidden=true;
   mainPanel.replaceChildren();
   closeModal();
@@ -18,16 +19,17 @@ function lockPortal(message,link,label){
   DB=emptyModel();
 }
 function signedOut(){
-  lockPortal("Bu brauzerda faol admin seansi yo‘q. IlmNuri’da admin hisobingizga bir marta kiring.","./?admin=1","IlmNuri orqali kirish");
+  lockPortal("Davom etish uchun hisobingizga kiring.","./?admin=1","IlmNuri orqali kirish");
 }
 function denied(){
-  lockPortal("Bu hisobda administrator huquqi yo‘q.","./","IlmNuri’ga qaytish");
+  lockPortal("Bu sahifa siz uchun mavjud emas.","./","IlmNuri’ga qaytish");
 }
 currentView="admin";
 updateTopbar=()=>{};
 navigate=async view=>{
   if(!currentUser || currentUser.role!=="admin" || currentUser.banned)return denied();
   if(view!=="admin"){location.assign("./");return;}
+  document.querySelector(".portal-bar small").hidden=false;
   renderAdmin(mainPanel);
   gate.hidden=true;
   mainPanel.hidden=leave.hidden=false;

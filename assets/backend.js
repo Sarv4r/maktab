@@ -37,7 +37,7 @@ function hasFreshSnapshot() {
   return currentUser && sessionId === snapshotOwner && performance.now() - snapshotReadyAt < 10000;
 }
 async function loadSnapshot(actor) {
-  const [profiles,rooms,members,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards,staffRequests]=await Promise.all([
+  const [directory,roomRows,memberRows,msgs,reactions,tasks,subs,ann,seen,certs,owned,attempts,missions,tests,rewards,staffRequests]=await Promise.all([
     allRows("profiles"),allRows("rooms"),allRows("room_members","*","room_id"),
     checked(client.from("messages").select("id,sender_id,room_id,body,created_at,reply_to,media_type").order("created_at",{ascending:false}).limit(300)),
     allRows("message_reactions","*","message_id"),allRows("tasks"),allRows("submissions"),allRows("announcements"),allRows("announcement_views","*","announcement_id"),
@@ -48,9 +48,16 @@ async function loadSnapshot(actor) {
   ]);
   const requests = new Map(staffRequests.map(row => [row.user_id,row]));
   if(actor!==sessionId)return false;
-  generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
+  // Keep the directory, search, chat membership and names consistent with RLS.
+  const managing=directory.some(p=>p.id===actor && p.role==="admin");
+  const profiles=managing ? directory : directory.filter(p=>p.role!=="admin");
   const profilesById = new Map(profiles.map(profile => [profile.id, profile]));
   const uid = id => profilesById.get(id);
+  const members=memberRows.filter(m=>uid(m.user_id));
+  const visiblePeers=new Set(members.filter(m=>m.user_id!==actor).map(m=>m.room_id));
+  const rooms=roomRows.filter(r=>managing || r.kind!=="direct" || visiblePeers.has(r.id));
+  const roomIds=new Set(rooms.map(r=>r.id));
+  generalId=rooms.find(r=>r.is_public&&r.kind==="channel")?.id;
   const day=new Date().toISOString().slice(0,10);
   const userRows=profiles.map(p=>{
     const info=p.profile_info||{};
@@ -72,8 +79,9 @@ async function loadSnapshot(actor) {
     counts[reaction.reaction]?.push(reaction.user_id);
   }
   for(const m of msgs.reverse()) {
+    if(!roomIds.has(m.room_id))continue;
     const reactedBy = reactionsByMessage.get(m.id) || {Ajoyib:[], Foydali:[]};
-    (messages[m.room_id]||=[]).push({id:m.id,text:m.body,senderId:m.sender_id,senderName:uid(m.sender_id)?.name||"Foydalanuvchi",
+    (messages[m.room_id]||=[]).push({id:m.id,text:m.body,senderId:m.sender_id,senderName:uid(m.sender_id)?.name||"IlmNuri",
       time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type});
   }
   for(const room of rooms) messages[room.id] ||= [];
@@ -84,11 +92,11 @@ async function loadSnapshot(actor) {
   }
   DB={users:userRows,rooms:rooms.map(r=>({...r,type:r.kind,desc:r.description,creatorId:r.creator_id,creator:uid(r.creator_id)?.name||"IlmNuri",
     members:members.filter(m=>m.room_id===r.id).map(m=>m.user_id)})),messages,
-    tasks:tasks.map(t=>({...t,desc:t.body,maxPoints:t.max_points,teacherId:t.teacher_id,teacherName:uid(t.teacher_id)?.name,
+    tasks:tasks.map(t=>({...t,desc:t.body,maxPoints:t.max_points,teacherId:t.teacher_id,teacherName:uid(t.teacher_id)?.name||"IlmNuri",
       submissions:subs.filter(s=>s.task_id===t.id).map(s=>({...s,grade:s.score,answer:s.body,studentId:s.student_id,studentName:uid(s.student_id)?.name}))})),
-    announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name||"Sobiq foydalanuvchi",date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
+    announcements:ann.sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(a=>({...a,authorId:a.author_id,author:uid(a.author_id)?.name||(a.author_id?"IlmNuri":"Sobiq foydalanuvchi"),date:a.created_at.slice(0,10),views:seen.filter(x=>x.announcement_id===a.id).map(x=>x.user_id)})),
     certificates:certs.map(c=>({...c,studentId:c.student_id,studentName:uid(c.student_id)?.name,grade:uid(c.student_id)?.grade,date:c.created_at.slice(0,10)})),
-    customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name,questions:quizQuestions.get(t.id)||[]}))};
+    customTests:tests.map(t=>({...t,authorId:t.author_id,authorName:uid(t.author_id)?.name||(t.author_id?"IlmNuri":""),questions:quizQuestions.get(t.id)||[]}))};
   mergePendingChatMessages();
   const prior=currentUser?.id===actor?currentUser.owned:null;
   currentUser=DB.users.find(p=>p.id===actor);
@@ -115,7 +123,7 @@ async function loadChatPrivacy(){
   ]);
   if(actor!==sessionId)return;
   chatPrivacy=prefs||{who_can_message:"everyone",hide_online:false,hide_last_seen:false,hide_read_receipts:false};
-  chatBlocks=blocks.map(b=>b.blocked_id);
+  chatBlocks=blocks.map(b=>b.blocked_id).filter(id=>DB.users.some(u=>u.id===id));
   chatPresence=presence;
   const peers=[...new Set(DB.rooms.filter(r=>r.type==='direct').map(r=>directPeerId(r.id)).filter(Boolean))];
   const states=peers.length?await rpc("chat_peer_statuses",{peers}):[];
@@ -252,7 +260,7 @@ const chatMessageColumns="id,sender_id,room_id,body,created_at,reply_to,media_ty
 function chatMessageModel(m, reactions=[]){
   const reactedBy={Ajoyib:[],Foydali:[]};
   for(const r of reactions)if(r.message_id===m.id)reactedBy[r.reaction]?.push(r.user_id);
-  return {id:m.id,text:m.body,senderId:m.sender_id,senderName:DB.users.find(u=>u.id===m.sender_id)?.name||"Foydalanuvchi",
+  return {id:m.id,text:m.body,senderId:m.sender_id,senderName:DB.users.find(u=>u.id===m.sender_id)?.name||"IlmNuri",
     time:new Date(m.created_at).toTimeString().slice(0,5),createdAt:m.created_at,replyTo:m.reply_to,reactedBy,mediaType:m.media_type};
 }
 function mergePendingChatMessages(){
@@ -331,8 +339,8 @@ function showStaffWait(id,request){
     <svg class="staff-mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="${rejected?"M34 34L66 66M66 34L34 66":"M27 51L43 67L74 34"}"/></svg>
     <small>${request.requested_role==="teacher"?"O‘qituvchi":"Sinf rahbari"}</small>
     <h1 id="staffTitle">${rejected?"Ariza rad etildi":"Arizangiz yuborildi"}</h1>
-    <p>${rejected?"Sababini bilish uchun maktab administratoriga murojaat qiling.":"Admin tasdiqlashi bilan profilingiz avtomatik ochiladi. Tasdiqni kutayotganda ilovani yopishingiz mumkin."}</p>
-    <div role="status">${rejected?"":"Admin tasdig‘i kutilmoqda"}</div>
+    <p>${rejected?"Sababini bilish uchun maktabingizga murojaat qiling.":"Arizangiz tasdiqlangach, profilingiz avtomatik ochiladi. Tasdiqni kutayotganda ilovani yopishingiz mumkin."}</p>
+    <div role="status">${rejected?"":"Arizangiz ko‘rib chiqilmoqda"}</div>
     <button class="btn-primary">Boshqa profilga o‘tish</button>
   </section>`;
   document.getElementById("authScreen").classList.add("hidden");
@@ -353,7 +361,7 @@ function showStaffWait(id,request){
         leaving=true;
         return location.reload();
       }
-      status.textContent="Admin tasdig‘i kutilmoqda";
+      status.textContent="Arizangiz ko‘rib chiqilmoqda";
     }catch{status.textContent="Aloqa uzildi. Qayta tekshiramiz…";}
     finally{checking=false;if(!leaving)timer=setTimeout(check,8000)}
   }
@@ -653,7 +661,7 @@ function applyAdminPoints(id) {
   if (!Number.isInteger(value) || value<1 || value>100000) return notify("1 dan 100 000 gacha butun ball kiriting.","error");
   const amount = formValue("pointAction")==="subtract" ? -value : value;
   if (user.points+amount<0) return notify("Balansda yetarli ball yo‘q.","error");
-  const explanation = formValue("pointNote") || (amount>0 ? "Admin ball qo‘shdi" : "Admin ball ayirdi");
+  const explanation = formValue("pointNote") || (amount>0 ? "Ball qo‘shildi" : "Ball ayirildi");
   return change(()=>rpc("adjust_points",{target:id,amount,explanation}),{message:"Ballar yangilandi."});
 }
 function adminGrantCert(id){const item=STORE_CATALOG.find(i=>i.id===formValue("admCertSelect"));

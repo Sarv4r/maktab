@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>IlmNuri · Admin</title>
+<title>IlmNuri</title>
 <link rel="icon" href="assets/icon-48.png">
   <link rel="stylesheet" href="./assets/css/styles.css">
   <link rel="stylesheet" href="./assets/css/experience.css">
@@ -15,18 +15,18 @@
 <body id="adminPortal">
 <div id="toastStack"></div>
 <header class="portal-bar">
-<a href="./"><img src="assets/icon-48.png" width="38" height="38" alt="">IlmNuri <small>ADMIN</small></a>
+<a href="./"><img src="assets/icon-48.png" width="38" height="38" alt="">IlmNuri <small hidden>ADMIN</small></a>
 <button hidden id="leave" class="btn-secondary" onclick="logout()">Chiqish</button>
 </header>
 <section id="gate" role="status">
 <img src="assets/icon-192.png" width="64" height="64" alt="">
-<h1>IlmNuri Admin</h1>
-<p id="gateInfo">Admin huquqi tekshirilmoqda…</p>
+<h1>IlmNuri</h1>
+<p id="gateInfo">Kirish huquqi tekshirilmoqda…</p>
 <a hidden class="btn-primary" id="gateLink" href="./?admin=1">IlmNuri orqali kirish</a>
 </section>
 <main id="mainContent" hidden></main>
 <div id="modalBackdrop" class="modal-backdrop hidden" onclick="closeModalOnBg(event)"><div id="modalCard" class="modal-card"></div></div>
-<script async crossorigin="anonymous" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script defer src="./assets/vendor/qrcode.min.js"></script>
 <script src="./assets/app.js"></script>
 <script src="./assets/vendor/supabase.min.js"></script>
 <script src="./assets/backend.js"></script>

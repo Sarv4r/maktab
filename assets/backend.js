@@ -525,10 +525,6 @@ async function restoreSessionOnLoad() {
     clearInterval(chatPrivacyTimer);chatPrivacyTimer=setInterval(chatHeartbeat,10000);
   }
 }
-function validateNewPassword(password) {
-  if (Array.from(password).length < 8) throw Error("Yangi parol kamida 8 belgidan iborat bo‘lishi kerak.");
-  if (new TextEncoder().encode(password).length > 72) throw Error("Parol juda uzun. Qisqaroq parol tanlang.");
-}
 async function usernameSession(login,password) {
   const {data,error}=await client.functions.invoke("username-login",{body:{login,password}});
   if(error){
@@ -547,7 +543,7 @@ async function changePassword(event) {
   feedback.hidden=true;
   try {
     const password=rawValue("newPass"), current=rawValue("currentPass");
-    validateNewPassword(password);
+    validateNewPassword(password,currentUser.login);
     if(password===current)throw Error("Yangi parol amaldagi paroldan farq qilishi kerak.");
     const actor=sessionId;
     const tokens=await usernameSession(currentUser.login,current);
@@ -578,7 +574,7 @@ async function handleAccess(e,create) {
     if(!/^[a-z0-9_.-]{3,40}$/.test(login))throw Error("Foydalanuvchi nomi 3–40 belgidan iborat bo‘lishi kerak. Lotin harflari, raqam, nuqta yoki chiziqcha ishlating.");
     if(create){
       if(!formValue("regName"))throw Error("Ism va familiyangizni kiriting.");
-      validateNewPassword(password);
+      validateNewPassword(password,login);
       const data=await checked(client.auth.signUp({email:recoveryEmail("regEmail"),password,
         options:{data:{login,name:formValue("regName"),grade:regRole.value === "teacher" ? "" : formValue("regClass"),requested_role:formValue("regRole"),requested_subject:regSubject.disabled ? null : regSubject.value}}}));
       if(!data.session)throw Error("Hisob tasdiqlanmadi.");
@@ -895,7 +891,7 @@ async function adminCreateUser(){
   const login=formValue("admNewLogin").toLowerCase(),name=formValue("admNewName"),password=rawValue("admNewPass"),role=formValue("admNewRole"),grade=formValue("admNewGrade"),subject=formValue("admNewSubj");
   if(!name||!login||!password)return;
   return change(async()=>{
-    validateNewPassword(password);
+    validateNewPassword(password,login);
     const signup=window.supabase.createClient(supabaseUrl,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"ilmnuri-create-account"}});
     const {user}=await checked(signup.auth.signUp({email:recoveryEmail("admEmail"),password,options:{data:{name,login,grade}}}));
     await rpc("manage_account",{target:user.id,new_role:role,new_banned:false});
@@ -1015,7 +1011,7 @@ function reviewStaffRequest(id,approve) {
   });
 }
 async function openChatSpaceEditor(type,id=null){
- if(!id&&type==="channel"&&!["teacher","homeroom","admin"].includes(currentUser?.role))return notify("Kanal yaratish faqat o‘qituvchilar uchun.","error");
+ if(!canManageSpace(type))return notify("Bu amal uchun ruxsat yo‘q.","error");
  const room=DB.rooms.find(r=>r.id===id);
  if(id&&room?.creatorId!==sessionId)return;
  openModal(`<h3>${id?"Tahrirlash":type==="group"?"Guruh yaratish":"Kanal yaratish"}</h3><form id="chatSpaceForm">

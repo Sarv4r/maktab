@@ -43,6 +43,10 @@ def check(page, url):
                 if args["known"].get(name) != tag:
                     result[name] = {"tag":tag, "rows":rows}
             return route.fulfill(json=result)
+        if path.endswith("/functions/v1/ai-ustoz"):
+            if route.request.post_data_json["question"]=="Limit":
+                return route.fulfill(status=429,json={"error":"quota"})
+            return route.fulfill(json={"mode":"semantic","answer":"Fotosintezda <img src=x> matn"})
         if path.endswith("/tests"):
             state["tests"] += 1
             return route.fulfill(json=[dict(id="test",questions=[dict(question="2+2",options=["4","3"],points=5)])])
@@ -116,6 +120,35 @@ def check(page, url):
     page.wait_for_selector("[data-msg-media][src]", state="attached")
     page.evaluate("hydrateMedia();hydrateMedia()")
     assert page.evaluate("mediaCalls===1")
+    page.evaluate("navigate('ai')")
+    assert page.locator("#aiPrompt").bounding_box()["width"]>100
+    page.fill("#aiPrompt","Fotosintez nima?")
+    page.click(".tutor-form button")
+    page.wait_for_selector(".tutor-note:has-text('Fotosintezda')")
+    assert not page.locator(".tutor-note img").count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("showTutorAnswer('80 ning 15 foizi')")
+    assert "= 12" in page.locator(".tutor-note").last.inner_text()
+    page.evaluate("showTutorAnswer('12 × (4 + 1)')")
+    assert "= 60" in page.locator(".tutor-note").last.inner_text()
+    page.evaluate("showTutorAnswer('parolim qanday?')")
+    assert "Maxfiylik" in page.locator(".tutor-note").last.inner_text()
+    page.evaluate("showTutorAnswer('Limit')")
+    assert "50 ta" in page.locator(".tutor-note").last.inner_text()
+    assert page.evaluate("""()=>{
+        for(const pwd of ['12345678','password','school_login','abcabcabc','x'.repeat(73)]){
+          try{validateNewPassword(pwd,'school_login');return false}catch(e){if(e instanceof ReferenceError)throw e}
+        }
+        validateNewPassword("Correct horse and moon");
+        return true;
+    }""")
+    for role in ["teacher","homeroom","admin","student"]:
+        page.evaluate("role=>{currentUser.role=role;openChatCreateMenu()}",role)
+        menu=page.locator(".ilm-new-chat").inner_text()
+        assert ("Guruh yaratish" in menu)==(role in ["teacher","homeroom"])
+        assert ("Kanal yaratish" in menu)==(role!="student")
+        page.evaluate("closeModal()")
+    print("OK passwords, role menu, AI, arithmetic, privacy, throttling")
     assert not errors, errors
     print("OK",page.viewport_size["width"],"px: single-flight, delta, retry, navigation, test cache, draft, reconnect, write")
 

@@ -311,7 +311,7 @@ body,#appScreen {background:var(--bg)}
 #appScreen #mainContent :is(.profile-summary,.ilm-test-head,.ilm-ranking-head) p,
 #appScreen #mainContent[data-page=tasks] .page-sub {color:#e3efec}
 #appScreen #mainContent .profile-summary :is(.profile-camera,.profile-tile) {color:#163938;background:#ffffffeb;border-color:#fff5}
-#mainContent[data-page=ai] #aiPrompt {flex:1;width:0}
+#mainContent[data-page=ai] #aiPrompt {width:100%}
 #mainContent[data-page=ai] #aiPrompt+button {flex:none;white-space:nowrap}
 #appScreen #mainContent[data-page=store] .btn-gold {background:#ffdf98;color:#3f2b10;border:1px solid #ebca85}
 #appScreen #mainContent .ilm-work-row>div {min-width:0}
@@ -493,3 +493,25 @@ body .legend-badge,.ilm-room-copy .legend-badge{display:inline-block;background:
 #appScreen #mainContent .reward-hub .shop-action:disabled{opacity:1;background:var(--bg);color:var(--muted);box-shadow:none}
 #appScreen #mainContent .reward-hub .daily-missions{color:var(--text);background:var(--surface);animation:none}
 .reward-hub .daily-missions .home-reward{display:block;color:var(--muted)}
+
+/* Tutor conversation */
+.tutor-panel {max-width:850px;margin-inline:auto;min-width:0}
+.tutor-suggestions {display:flex;flex-wrap:wrap;gap:8px}
+.tutor-suggestions button {color:var(--ink);background:var(--wash);border:1px solid var(--border-soft);border-radius:24px;padding:9px 14px;font-size:.86rem;font-weight:600}
+.tutor-suggestions button:hover {border-color:var(--ink)}
+.tutor-panel button:disabled {opacity:.65;cursor:wait}
+.tutor-panel .ilm-ai-thread {background:var(--bg);min-height:clamp(170px,32dvh,370px);overscroll-behavior:contain}
+.tutor-note {align-self:flex-start;max-width:min(94%,62ch);padding:12px 16px;border:1px solid var(--border-soft);border-radius:16px 16px 16px 4px;background:var(--surface);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.tutor-note strong {display:block;font-size:.79rem;color:var(--ink);margin-bottom:4px}
+.tutor-question {align-self:flex-end;color:#fff;background:#205e54;border-radius:16px 16px 4px 16px}
+.tutor-question strong {color:#b8f3de}
+.tutor-form {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.tutor-form input,.tutor-form .btn-primary {min-width:0;margin:0;font-size:1rem}
+.tutor-form .btn-primary {width:auto;padding-inline:16px}
+#aiHelp {display:block;color:var(--muted);margin-top:10px;line-height:1.5}
+@media(max-width:480px){
+  .tutor-suggestions {gap:5px}
+  .tutor-suggestions button {font-size:.78rem;padding:8px 10px}
+  .tutor-panel .ilm-ai-thread {padding:8px}
+  .tutor-note {padding:10px 12px;font-size:.92rem}
+}

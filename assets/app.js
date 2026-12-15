@@ -776,7 +776,7 @@ function openChatCreateMenu() {
   openModal(`<section class="ilm-new-chat" role="dialog" aria-modal="true" aria-labelledby="newChatHeading">
     <h3 id="newChatHeading">Yangi suhbat</h3>
     <button type="button" onclick="openDirectChatModal()">${ICONS.user}<span>Shaxsiy chat</span></button>
-    <button type="button" onclick="openChatSpaceEditor('group')">${ICONS.chat}<span>Guruh yaratish</span></button>
+    ${mayCreateGroup()?`<button type="button" onclick="openChatSpaceEditor('group')">${ICONS.chat}<span>Guruh yaratish</span></button>`:""}
     ${["teacher","homeroom","admin"].includes(currentUser.role)?`<button type="button" onclick="openChatSpaceEditor('channel')">${ICONS.news}<span>Kanal yaratish</span></button>`:""}
     <button type="button" class="btn-secondary" onclick="closeModal();document.querySelector('.ilm-chat-fab')?.focus()">Bekor qilish</button>
   </section>`);
@@ -842,7 +842,7 @@ function renderChats(box, incremental = false) {
             <div class="ilm-thread-title"><strong>${contact ? memberLink(contact.id,contact.name) : safeText(activeRoom.name)}</strong>
               <small>${kind(activeRoom)}${contact ? (chatBlocks.includes(contact.id) ? " · Bloklangan" : safeText(chatPresenceLabel(contact.id))) : ""}${activeRoom.type==="direct" ? "" : " · "+(activeRoom.id===generalId ? DB.users.length : activeRoom.members?.length || 0)+" a’zo"}${activeRoom.desc && activeRoom.desc !== kind(activeRoom) ? " · "+safeText(activeRoom.desc) : ""}</small></div>
             <details class="ilm-chat-menu"><summary aria-label="Suhbat amallari">⋮</summary><div>
-              ${activeRoom.type!=="direct" && activeRoom.creatorId===currentUser.id && !activeRoom.is_public ? `<button data-id="${safeText(activeRoom.id)}" onclick="openChatSpaceEditor('${activeRoom.type}',this.dataset.id)">Profilni tahrirlash</button><button data-id="${safeText(activeRoom.id)}" onclick="groupEditor(this.dataset.id)">A’zolar va so‘rovlar</button>`:""}<button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}${contact ? `<button type="button" data-id="${safeText(contact.id)}" onclick="setChatBlock(this.dataset.id,${!chatBlocks.includes(contact.id)})">${chatBlocks.includes(contact.id)?"Blokdan chiqarish":"Bloklash"}</button>`:""}
+              ${canManageSpace(activeRoom.type) && activeRoom.creatorId===currentUser.id && !activeRoom.is_public ? `<button data-id="${safeText(activeRoom.id)}" onclick="openChatSpaceEditor('${activeRoom.type}',this.dataset.id)">Profilni tahrirlash</button><button data-id="${safeText(activeRoom.id)}" onclick="groupEditor(this.dataset.id)">A’zolar va so‘rovlar</button>`:""}<button data-id="${safeText(activeRoom.id)}" onclick="viewRoomMembers(this.dataset.id)">A’zolar</button>${canPost ? '<button onclick="openPollModal()">So‘rovnoma</button>' : ""}${contact ? `<button type="button" data-id="${safeText(contact.id)}" onclick="setChatBlock(this.dataset.id,${!chatBlocks.includes(contact.id)})">${chatBlocks.includes(contact.id)?"Blokdan chiqarish":"Bloklash"}</button>`:""}
             </div></details>
           </header>
           ${activeRoom.pinned ? `
@@ -1326,23 +1326,24 @@ function saveTeacherTest() {
 
 /* ================= 5. AI USTOZ ================= */
 function renderAI(box) {
+  const suggestions = ["Fotosintez nima?", "Pifagor teoremasi", "JavaScript massivlari", "Present Perfect", "Insho rejasi", "80 ning 15 foizi"];
   box.innerHTML = `
-    <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.ai} AI ustoz</h2>
-    <p class="page-sub">Oflayn yordamchi. Mavzuni tanlang yoki arifmetik misol yozing.</p></div></header>
-    <div class="card">
-      <div class="ai-topics" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-        ${AI_TOPICS.map(topic => `<button type="button" class="react-btn">${safeText(topic.title)}</button>`).join("")}
+    <header class="ilm-page-head"><div><h2 class="page-title">${ICONS.ai} AI Ustoz</h2>
+    <p class="page-sub">Mavzuni tushuning, misollar bilan mashq qiling.</p></div></header>
+    <section class="card tutor-panel">
+      <div class="tutor-suggestions" aria-label="Namunaviy savollar">
+        ${suggestions.map(title => `<button type="button">${title}</button>`).join("")}
       </div>
       <div id="aiHistory" class="ilm-ai-thread" role="log" aria-label="Yordamchi bilan suhbat" aria-live="polite">
-        <div class="msg-bubble"><div class="msg-meta"><span>IlmNuri</span></div>
-        <div>Assalomu alaykum, ${safeText(currentUser.name)}! Masalan, (12 + 8) × 3 ni hisoblab beraman.</div></div>
+        <div class="tutor-note"><strong>IlmNuri</strong>Qaysi mavzuni tushuntirib beray? Savolingizni to‘liq yozing yoki yuqoridagi misollardan birini tanlang.</div>
       </div>
-      <form onsubmit="askAI(event)" style="display:flex;gap:8px;">
-        <input aria-label="Savol yoki misol" id="aiPrompt" placeholder="Savol yoki misol yozing…" required />
-        <button type="submit" class="btn-primary" style="width:auto;margin:0;">So‘rash</button>
+      <form onsubmit="askAI(event)" class="tutor-form">
+        <input aria-label="Savol yoki misol" aria-describedby="aiHelp" id="aiPrompt" maxlength="800" autocomplete="off" placeholder="Savol yoki misol yozing…" required>
+        <button type="submit" class="btn-primary">So‘rash</button>
       </form>
-    </div>`;
-  box.querySelector(".ai-topics").addEventListener("click", event => {
+      <small id="aiHelp">Parol, telefon raqami yoki email yozmang. AI javobini darslik bilan solishtiring.</small>
+    </section>`;
+  box.querySelector(".tutor-suggestions").addEventListener("click", event => {
     const button = event.target.closest("button");
     if (button) showTutorAnswer(button.textContent);
   });
@@ -1397,26 +1398,71 @@ function tutorAnswer(question) {
     catch (error) { return error.message; }
   }
   const topic = AI_TOPICS.find(item => item.matches.test(text));
-  return topic ? topic.answer : "Bu savol uchun tayyor javob yo‘q. Yuqoridan biror mavzuni tanlang yoki 18 ÷ (2 + 4) kabi misol yozing.";
+  return topic ? topic.answer : "Bu savol uchun tayyor javob yo‘q. Internetni tekshiring yoki 18 ÷ (2 + 4) kabi misol yozing.";
 }
 
-function showTutorAnswer(question) {
-  const history = document.getElementById("aiHistory");
-  const answer = tutorAnswer(question);
-  for (const [label, text, style] of [["Siz",question," mine"],["IlmNuri",answer,""]]) {
-    history.insertAdjacentHTML("beforeend", `<div class="msg-bubble${style}"><div class="msg-meta"><span>${label}</span></div><div style="white-space:pre-line">${safeText(text)}</div></div>`);
+async function tutorResponse(question) {
+  const percent=question.match(/^(\d{1,9}(?:[.,]\d+)?)\s*ning\s*(\d{1,5}(?:[.,]\d+)?)\s*(?:foizi|%)(?:\s*(?:nech[at]?a?|nechchi|qancha))?\s*\??$/i);
+  if(percent){
+    const [a,b]=percent.slice(1).map(n=>Number(n.replace(",",".")));
+    return ["Hisoblash", `${a} × ${b} ÷ 100 = ${Number((a*b/100).toPrecision(12))}`];
   }
-  history.scrollTop = history.scrollHeight;
+  if(/^(?:hisobla(?:ng)?\s*:?\s*)?[\d+*/().,^×·÷:−=?\s-]+$/i.test(question))return ["Hisoblash", tutorAnswer(question)];
+  if(/\S+@\S+|(?:\d[ ()-]*){9,}|\b(?:parolim|password|api[_ ]?key)\b/i.test(question))
+    return ["Maxfiylik", "Shaxsiy ma’lumotlarni olib tashlab, savolni qayta yozing."];
+  const offline=()=>["Oflayn yordam", tutorAnswer(question)];
+  if(!navigator.onLine)return offline();
+  try {
+    const {data,error}=await client.functions.invoke("ai-ustoz",{body:{question}});
+    const status=error?.context?.status;
+    if(status===429)return ["So‘rovlar chegarasi", "Daqiqasiga 6 ta, kuniga 50 ta savol berish mumkin. Keyinroq urinib ko‘ring."];
+    if(status===401||status===403)return ["IlmNuri","Hisobingizga qayta kiring."];
+    if(status===400||status===413)return ["IlmNuri","Savolni shaxsiy ma’lumotlarsiz, 800 belgigacha yozing."];
+    if(error)return offline();
+    if(data?.mode==="no_match")return ["IlmNuri", "Mos dars topilmadi. Fan va mavzuni aniqroq yozing. Masalan, «Fizikada Om qonuni nima?»"];
+    if(typeof data?.answer!=="string")return offline();
+    return [data.mode==="generative"?"AI Ustoz":"AI qidiruvi · IlmNuri darslari",data.answer];
+  } catch {return offline();}
+}
+
+async function showTutorAnswer(question) {
+  const history=document.getElementById("aiHistory");
+  if(!history || history.ariaBusy==="true")return;
+  const buttons=history.parentNode.querySelectorAll("button");
+  const note=(label,text,mine=false)=>{
+    const item=document.createElement("div");
+    item.className="tutor-note"+(mine?" tutor-question":"");
+    const title=document.createElement("strong");
+    title.textContent=label;
+    item.append(title,document.createTextNode(text));
+    history.append(item);
+    history.scrollTop=history.scrollHeight;
+    return item;
+  };
+  history.ariaBusy="true";
+  buttons.forEach(button=>button.disabled=true);
+  note("Siz",question,true);
+  const wait=note("AI Ustoz","Javob tayyorlanmoqda…");
+  try {
+    const [label,text]=await tutorResponse(question);
+    if(history.isConnected)note(label,text);
+  } finally {
+    wait.remove();
+    history.ariaBusy="false";
+    buttons.forEach(button=>button.disabled=false);
+    history.scrollTop=history.scrollHeight;
+  }
 }
 
 function askAI(event) {
   event.preventDefault();
-  const input = document.getElementById("aiPrompt");
-  const question = input.value.trim();
-  if (!question) return;
+  const input=document.getElementById("aiPrompt");
+  const question=input.value.trim();
+  if(!question || document.getElementById("aiHistory").ariaBusy==="true")return;
   showTutorAnswer(question);
-  input.value = "";
+  input.value="";
 }
+
 
 function animateRankingScores(panel, formatter) {
   if (!motionEnabled()) return;

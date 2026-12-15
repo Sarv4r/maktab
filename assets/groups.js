@@ -1,10 +1,13 @@
 function mayCreateGroup() {
-  return !!currentUser;
+  return ["teacher","homeroom"].includes(currentUser?.role);
+}
+function canManageSpace(type) {
+  return type==="group" ? mayCreateGroup() : type==="channel" && (mayCreateGroup() || currentUser?.role==="admin");
 }
 
 async function groupEditor(id=null) {
   const room=DB.rooms.find(r=>r.id===id);
-  if(!mayCreateGroup() || (id && room?.creatorId!==currentUser.id))return;
+  if(!canManageSpace(room?.type || "group") || (id && room?.creatorId!==currentUser.id))return;
   const students=DB.users.filter(u=>u.id!==currentUser.id&&!u.banned&&!room?.members.includes(u.id))
     .sort((a,b)=>a.name.localeCompare(b.name,"uz"));
   openModal(`<form id="groupEditor"><h3>${id?"Guruhni boshqarish":"Guruh yaratish"}</h3>

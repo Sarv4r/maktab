@@ -32,6 +32,7 @@ summary{font-size:14px;color:#14625b;cursor:pointer}input:focus,select:focus{out
 <p id="msg" role="status"></p>
 <a id="again" hidden href="./tiklash.html">Qayta urinish · </a><a href="./">IlmNuri’ga kirish</a>
 </main>
+<script src="./assets/password.js"></script>
 <script src="./assets/vendor/supabase.min.js"></script>
 <script>
 const supabaseUrl="https://thjqulyoclnjtbvhfdli.supabase.co";
@@ -80,7 +81,7 @@ document.querySelector("#show").onchange=e=>{for(const field of [form.elements.f
 submit(form,async()=>{
   const password=form.elements.first.value;
   if(password!==form.elements.second.value){msg.textContent="Parollar mos kelmadi.";return}
-  if(Array.from(password).length<8||new TextEncoder().encode(password).length>72){msg.textContent="Parol kamida 8 belgi va ko‘pi bilan 72 bayt bo‘lsin.";return}
+  try{validateNewPassword(password)}catch(error){msg.textContent=error.message;return}
   const {error}=await auth.updateUser({password});
   if(error){msg.textContent="Parol saqlanmadi. Boshqa parol tanlang yoki yangi havola so‘rang.";return}
   form.reset();form.hidden=true;msg.textContent="Parol yangilandi. Yangi parol bilan tizimga kiring.";
